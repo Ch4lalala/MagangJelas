@@ -10,19 +10,79 @@
   "Jobs": {
     "title": "Lowongan magang IT",
     "subtitle": "Semuanya dibayar dan sudah dicek sebelum tampil.",
+    "results": "{total, number} <label>hasil</label>",
+    "resultsFor": "{total, number} <label>hasil untuk “{search}”</label>",
+    "noneOpen": "Belum ada lowongan yang buka",
+    "noneOpenHint": "Coba lagi besok.",
+    "noMatch": "Belum ada lowongan yang pas",
+    "noMatchHint": "Coba hapus sebagian saringan.",
+    "resetAll": "Reset semua",
+    "pages": "Halaman lowongan",
+    "showing": "Menampilkan {from}–{to} dari {total, number}",
+    "page": "Halaman {page}",
+    "previous": "Sebelumnya",
+    "next": "Berikutnya"
+  },
+  "Filters": {
+    "search": "Cari",
+    "searchLabel": "Cari posisi atau perusahaan",
+    "clearSearch": "Kosongkan pencarian",
+    "resetAll": "Reset semua",
+    "reset": "Reset",
+    "resetGroup": "Reset {group}",
     "sort": "Urutkan",
     "sortBy": {
       "terbaru": "Terbaru",
       "bayaran": "Bayaran",
       "tutup": "Tanggal tutup"
     },
-    "results": "{total, number} <label>hasil</label>",
-    "empty": "Belum ada lowongan yang buka. Coba lagi besok.",
-    "pages": "Halaman lowongan",
-    "showing": "Menampilkan {from}–{to} dari {total, number}",
-    "page": "Halaman {page}",
-    "previous": "Sebelumnya",
-    "next": "Berikutnya"
+    "posisi": "Posisi",
+    "mode": "Mode kerja",
+    "kota": "Kota",
+    "tayang": "Tayang",
+    "bayaran": "Bayaran",
+    "lama": "Lama magang",
+    "hideJobBoards": "Tanpa aplikasi loker",
+    "andMore": "{first} +{count}",
+    "searchCity": "Cari kota",
+    "cityNote": "Hanya kota yang sedang punya lowongan.",
+    "options": {
+      "posisi": {
+        "software_engineer": "Software Engineer",
+        "mobile": "Mobile",
+        "game": "Game",
+        "ai_ml": "AI/ML",
+        "data": "Data",
+        "devops_cloud": "DevOps/Cloud",
+        "cyber_security": "Cyber Security",
+        "ui_ux": "UI/UX",
+        "qa": "QA",
+        "it_support": "IT Support",
+        "product": "Product"
+      },
+      "mode": {
+        "wfo": "WFO",
+        "hybrid": "Hybrid",
+        "wfh_id": "WFH Indonesia",
+        "wfh_global": "WFH global"
+      },
+      "tayang": {
+        "1": "24 jam terakhir",
+        "7": "7 hari terakhir",
+        "30": "30 hari terakhir"
+      },
+      "bayaran": {
+        "4-ke-atas": "Rp4 juta ke atas",
+        "2-4": "Rp2–4 juta",
+        "di-bawah-2": "Di bawah Rp2 juta",
+        "tanpa-angka": "Paid, tanpa angka"
+      },
+      "lama": {
+        "sampai-3": "Sampai 3 bulan",
+        "4-6": "4–6 bulan",
+        "lebih-6": "Lebih dari 6 bulan"
+      }
+    }
   },
   "JobCard": {
     "posted": "Tayang {days, plural, =0 {{hours, plural, =0 {baru saja} other {# jam lalu}}} =1 {kemarin} other {# hari lalu}}",

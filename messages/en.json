@@ -10,19 +10,79 @@
   "Jobs": {
     "title": "IT internships",
     "subtitle": "All paid, and checked before they go live.",
+    "results": "{total, number} <label>{total, plural, one {result} other {results}}</label>",
+    "resultsFor": "{total, number} <label>{total, plural, one {result} other {results}} for “{search}”</label>",
+    "noneOpen": "No open internships yet",
+    "noneOpenHint": "Try again tomorrow.",
+    "noMatch": "No internships match yet",
+    "noMatchHint": "Try removing some filters.",
+    "resetAll": "Reset all",
+    "pages": "Internship pages",
+    "showing": "Showing {from}–{to} of {total, number}",
+    "page": "Page {page}",
+    "previous": "Previous",
+    "next": "Next"
+  },
+  "Filters": {
+    "search": "Search",
+    "searchLabel": "Search by role or company",
+    "clearSearch": "Clear search",
+    "resetAll": "Reset all",
+    "reset": "Reset",
+    "resetGroup": "Reset {group}",
     "sort": "Sort",
     "sortBy": {
       "terbaru": "Newest",
       "bayaran": "Pay",
       "tutup": "Closing date"
     },
-    "results": "{total, number} <label>{total, plural, one {result} other {results}}</label>",
-    "empty": "No open internships yet. Try again tomorrow.",
-    "pages": "Internship pages",
-    "showing": "Showing {from}–{to} of {total, number}",
-    "page": "Page {page}",
-    "previous": "Previous",
-    "next": "Next"
+    "posisi": "Role",
+    "mode": "Work mode",
+    "kota": "City",
+    "tayang": "Posted",
+    "bayaran": "Pay",
+    "lama": "Duration",
+    "hideJobBoards": "Hide job boards",
+    "andMore": "{first} +{count}",
+    "searchCity": "Search cities",
+    "cityNote": "Only cities with open internships.",
+    "options": {
+      "posisi": {
+        "software_engineer": "Software Engineer",
+        "mobile": "Mobile",
+        "game": "Game",
+        "ai_ml": "AI/ML",
+        "data": "Data",
+        "devops_cloud": "DevOps/Cloud",
+        "cyber_security": "Cyber Security",
+        "ui_ux": "UI/UX",
+        "qa": "QA",
+        "it_support": "IT Support",
+        "product": "Product"
+      },
+      "mode": {
+        "wfo": "On-site",
+        "hybrid": "Hybrid",
+        "wfh_id": "Remote within Indonesia",
+        "wfh_global": "Remote worldwide"
+      },
+      "tayang": {
+        "1": "Last 24 hours",
+        "7": "Last 7 days",
+        "30": "Last 30 days"
+      },
+      "bayaran": {
+        "4-ke-atas": "Rp4M and up",
+        "2-4": "Rp2–4M",
+        "di-bawah-2": "Under Rp2M",
+        "tanpa-angka": "Paid, no figure"
+      },
+      "lama": {
+        "sampai-3": "Up to 3 months",
+        "4-6": "4–6 months",
+        "lebih-6": "More than 6 months"
+      }
+    }
   },
   "JobCard": {
     "posted": "Posted {days, plural, =0 {{hours, plural, =0 {just now} one {# hour ago} other {# hours ago}}} =1 {yesterday} other {# days ago}}",

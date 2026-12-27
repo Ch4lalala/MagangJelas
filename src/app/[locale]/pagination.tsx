@@ -1,8 +1,7 @@
 import { useTranslations } from "next-intl";
 import type { ReactNode } from "react";
-import type { Sort } from "@/db/jobs";
 import { Link } from "@/i18n/navigation";
-import { listHref } from "./list-href";
+import { type JobQuery, jobListHref } from "@/lib/job-query";
 
 const box =
   "flex h-11 min-w-11 items-center justify-center rounded-control border";
@@ -15,12 +14,12 @@ function nearbyPages(page: number, pageCount: number) {
 }
 
 export function Pagination({
-  sort,
+  query,
   page,
   pageCount,
   children,
 }: {
-  sort: Sort;
+  query: JobQuery;
   page: number;
   pageCount: number;
   children: ReactNode;
@@ -30,7 +29,7 @@ export function Pagination({
   const step = (target: number, label: string) =>
     target >= 1 && target <= pageCount ? (
       <Link
-        href={listHref(sort, target)}
+        href={jobListHref({ ...query, halaman: target })}
         className={`${box} border-stone bg-panel px-3.5 font-bold`}
       >
         {label}
@@ -57,7 +56,7 @@ export function Pagination({
               </span>
             )}
             <Link
-              href={listHref(sort, number)}
+              href={jobListHref({ ...query, halaman: number })}
               aria-label={t("page", { page: number })}
               aria-current={number === page ? "page" : undefined}
               className={`${box} ${number === page ? "border-ink bg-ink font-bold text-panel" : "border-stone bg-panel"}`}

@@ -1,4 +1,16 @@
-import { asc, count, desc, eq, sql } from "drizzle-orm";
+import {
+  and,
+  arrayContains,
+  asc,
+  count,
+  desc,
+  eq,
+  ilike,
+  or,
+  type SQL,
+  sql,
+} from "drizzle-orm";
+import { choices, type FilterGroup, type JobQuery } from "@/lib/job-query";
 import { db } from "./index.ts";
 import { companies, exchangeRates, jobs } from "./schema.ts";
 
@@ -9,8 +21,9 @@ const isOpen = sql`${jobs.status} = 'published' and case
   else ${jobs.closesAt} >= (now() at time zone 'Asia/Jakarta')::date
 end`;
 
-// Hanya untuk urutan: bayaran per jam dianggap 160 jam sebulan
-const monthlyPayInIdr = sql`coalesce(${jobs.payMin}, ${jobs.payMax})
+const pay = sql`coalesce(${jobs.payMin}, ${jobs.payMax})`;
+// Hanya untuk urutan dan saringan: bayaran per jam dianggap 160 jam sebulan
+const monthlyPayInIdr = sql`${pay}
   * case ${jobs.payPeriod}
       when 'hour' then 160
       when 'total' then 1.0 / greatest(${jobs.durationMinMonths}, 1)
@@ -18,22 +31,128 @@ const monthlyPayInIdr = sql`coalesce(${jobs.payMin}, ${jobs.payMax})
     end
   * case when ${jobs.payCurrency} = 'IDR' then 1 else ${exchangeRates.rateToIdr} end`;
 
+const shortest = sql`coalesce(${jobs.durationMinMonths}, ${jobs.durationMaxMonths})`;
+const longest = sql`coalesce(${jobs.durationMaxMonths}, ${jobs.durationMinMonths})`;
+
+const cityGroup = sql<string>`case
+  when ${jobs.city} ~* '\\m(jakarta|bogor|depok|tangerang|bekasi)\\M' then 'Jabodetabek'
+  else ${jobs.city}
+end`;
+
+const filters: Record<FilterGroup, (value: string) => SQL | undefined> = {
+  posisi: (value) =>
+    arrayContains(jobs.roleGroups, [
+      value as (typeof jobs.roleGroups._.data)[number],
+    ]),
+  mode: (value) => sql`${jobs.workMode} = ${value}`,
+  kota: (value) => sql`${cityGroup} = ${value}`,
+  tayang: (days) =>
+    sql`${jobs.publishedAt} >= now() - ${days}::int * interval '1 day'`,
+  bayaran: (value) =>
+    ({
+      "4-ke-atas": sql`${monthlyPayInIdr} >= 4000000`,
+      "2-4": sql`${monthlyPayInIdr} >= 2000000 and ${monthlyPayInIdr} < 4000000`,
+      "di-bawah-2": sql`${monthlyPayInIdr} < 2000000`,
+      "tanpa-angka": sql`${pay} is null`,
+    })[value],
+  lama: (value) =>
+    ({
+      "sampai-3": sql`${shortest} <= 3`,
+      "4-6": sql`${shortest} <= 6 and ${longest} >= 4`,
+      "lebih-6": sql`${longest} > 6`,
+    })[value],
+  loker: () => eq(jobs.applyVia, "company"),
+};
+
+const search = (text: string) =>
+  text.split(" ").map((word) => {
+    const pattern = `%${word.replace(/[\\%_]/g, "\\$&")}%`;
+    return or(ilike(jobs.title, pattern), ilike(companies.name, pattern));
+  });
+
+function matches(query: JobQuery, ignored?: FilterGroup) {
+  const groups = Object.keys(filters) as FilterGroup[];
+  return and(
+    isOpen,
+    ...search(query.cari),
+    ...groups
+      .filter((group) => group !== ignored)
+      .map((group) => or(...query[group].map(filters[group]))),
+  );
+}
+
 const orders = {
   terbaru: [],
   bayaran: [sql`${monthlyPayInIdr} desc nulls last`],
   tutup: [asc(jobs.closesAt)],
 };
 
-export type Sort = keyof typeof orders;
-export const sorts = Object.keys(orders) as Sort[];
+const countIf = (condition: SQL | undefined) =>
+  sql`count(*) filter (where ${condition})`.mapWith(Number);
 
-export async function listOpenJobs(sort: Sort, requestedPage: number) {
-  const [{ total }] = await db
-    .select({ total: count() })
-    .from(jobs)
-    .where(isOpen);
+const countedGroups = ["posisi", "mode", "tayang", "bayaran", "lama"] as const;
+
+// Angka di setiap pilihan mengikuti saringan lain, tetapi tidak saringannya sendiri
+async function countOptions(query: JobQuery) {
+  const options = countedGroups.flatMap((group) =>
+    choices[group].map((value) => ({ group, value })),
+  );
+  const [[counts], cities] = await Promise.all([
+    db
+      .select(
+        Object.fromEntries(
+          options.map(({ group, value }) => [
+            `${group}.${value}`,
+            countIf(and(matches(query, group), filters[group](value))),
+          ]),
+        ),
+      )
+      .from(jobs)
+      .innerJoin(companies, eq(companies.id, jobs.companyId))
+      .leftJoin(exchangeRates, eq(exchangeRates.currency, jobs.payCurrency))
+      .where(isOpen),
+    db
+      .select({
+        value: cityGroup,
+        count: countIf(matches(query, "kota")).as("count"),
+      })
+      .from(jobs)
+      .innerJoin(companies, eq(companies.id, jobs.companyId))
+      .leftJoin(exchangeRates, eq(exchangeRates.currency, jobs.payCurrency))
+      .where(and(isOpen, sql`${jobs.city} is not null`))
+      .groupBy(sql`1`)
+      .orderBy(sql`2 desc, 1`),
+  ]);
+  const counted = (group: (typeof countedGroups)[number]) =>
+    choices[group].map((value) => ({
+      value,
+      count: counts[`${group}.${value}`],
+    }));
+
+  return {
+    posisi: counted("posisi"),
+    mode: counted("mode"),
+    kota: cities,
+    tayang: counted("tayang"),
+    bayaran: counted("bayaran"),
+    lama: counted("lama"),
+  };
+}
+
+export type FilterOptions = Awaited<ReturnType<typeof countOptions>>;
+
+export async function listOpenJobs(query: JobQuery) {
+  const [[{ total }], options] = await Promise.all([
+    db
+      .select({ total: count() })
+      .from(jobs)
+      .innerJoin(companies, eq(companies.id, jobs.companyId))
+      .leftJoin(exchangeRates, eq(exchangeRates.currency, jobs.payCurrency))
+      .where(matches(query)),
+    countOptions(query),
+  ]);
   const pageCount = Math.max(1, Math.ceil(total / PAGE_SIZE));
-  const page = Math.min(requestedPage, pageCount);
+  const page = Math.min(query.halaman, pageCount);
   const offset = (page - 1) * PAGE_SIZE;
 
   const items = await db
@@ -57,12 +176,12 @@ export async function listOpenJobs(sort: Sort, requestedPage: number) {
     .from(jobs)
     .innerJoin(companies, eq(companies.id, jobs.companyId))
     .leftJoin(exchangeRates, eq(exchangeRates.currency, jobs.payCurrency))
-    .where(isOpen)
-    .orderBy(...orders[sort], desc(jobs.publishedAt), desc(jobs.id))
+    .where(matches(query))
+    .orderBy(...orders[query.urut], desc(jobs.publishedAt), desc(jobs.id))
     .limit(PAGE_SIZE)
     .offset(offset);
 
-  return { items, total, page, pageCount, offset };
+  return { items, options, total, page, pageCount, offset };
 }
 
 export type ListedJob = Awaited<

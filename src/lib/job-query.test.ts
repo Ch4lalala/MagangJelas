@@ -1,0 +1,60 @@
+import { expect, test } from "vitest";
+import {
+  isFiltered,
+  jobQueryParams,
+  parseJobQuery,
+  reset,
+  resetAll,
+  toggle,
+} from "./job-query";
+
+const empty = parseJobQuery({});
+
+test("alamat ngawur jatuh ke nilai awal", () => {
+  expect(
+    parseJobQuery({
+      cari: " \0 ",
+      posisi: ["xx", "constructor"],
+      kota: ["", " "],
+      tayang: "999",
+      urut: ["tutup", "bayaran"],
+      halaman: "-1",
+      asing: "1",
+    }),
+  ).toEqual(empty);
+  expect(isFiltered(empty)).toBe(false);
+});
+
+test("alamat dan saringan bisa bolak-balik tanpa berubah", () => {
+  const query = parseJobQuery({
+    cari: "  data   intern ",
+    posisi: ["qa", "data", "qa"],
+    kota: "Bandung",
+    tayang: ["7", "30"],
+    urut: "tutup",
+    halaman: "2",
+  });
+  expect(query).toMatchObject({
+    cari: "data intern",
+    posisi: ["data", "qa"],
+    kota: ["Bandung"],
+    tayang: ["7"],
+    halaman: 2,
+  });
+  expect(
+    parseJobQuery({
+      ...jobQueryParams(query),
+      urut: "tutup",
+      halaman: "2",
+    }),
+  ).toEqual(query);
+});
+
+test("mengubah saringan kembali ke halaman 1, dan reset semua menyimpan urutan", () => {
+  const start = parseJobQuery({ halaman: "3", urut: "tutup", posisi: "qa" });
+  const added = toggle(start, "mode", "wfo");
+  expect(added).toMatchObject({ posisi: ["qa"], mode: ["wfo"], halaman: 1 });
+  expect(toggle(added, "mode", "wfo").mode).toEqual([]);
+  expect(reset(added, "posisi")).toMatchObject({ posisi: [], mode: ["wfo"] });
+  expect(resetAll(added)).toEqual({ ...empty, urut: "tutup" });
+});
