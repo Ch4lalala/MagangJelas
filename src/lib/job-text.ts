@@ -26,6 +26,18 @@ export function getMarker(
     : null;
 }
 
+export const dateText = (
+  date: Date | string,
+  locale: string,
+  year?: "numeric",
+) =>
+  new Date(date).toLocaleDateString(locale === "en" ? "en-GB" : "id", {
+    day: "numeric",
+    month: "long",
+    year,
+    timeZone: "UTC",
+  });
+
 export function postedText(publishedAt: Date, now: Date, t: Translate) {
   return t("posted", {
     days: daysBetween(dateInWib(publishedAt), dateInWib(now)),
@@ -79,19 +91,32 @@ function amountText(
     : `Rp${parts.map((part) => t(part.unit, { amount: part.value })).join("–")}`;
 }
 
-function payText(
+export function payText(
   job: Pick<Job, "payMin" | "payMax" | "payCurrency" | "payPeriod">,
   t: Translate,
   locale: string,
+  period: "payPeriod" | "payPeriodLong" = "payPeriod",
 ) {
   if (!job.payPeriod || (job.payMin === null && job.payMax === null))
     return null;
-  const amount = t(`payPeriod.${job.payPeriod}`, {
+  const amount = t(`${period}.${job.payPeriod}`, {
     amount: amountText(job, t, locale),
   });
   if (job.payMax === null) return t("payFrom", { amount });
   if (job.payMin === null) return t("payUpTo", { amount });
   return amount;
+}
+
+export function durationText(
+  job: Pick<Job, "durationMinMonths" | "durationMaxMonths">,
+  t: Translate,
+) {
+  const months = [
+    ...new Set([job.durationMinMonths, job.durationMaxMonths]),
+  ].filter((month) => month !== null);
+  return months.length > 0
+    ? t("duration", { range: months.join("–"), months: Math.max(...months) })
+    : null;
 }
 
 export function termsText(
@@ -107,12 +132,7 @@ export function termsText(
   t: Translate,
   locale: string,
 ) {
-  const months = [
-    ...new Set([job.durationMinMonths, job.durationMaxMonths]),
-  ].filter((month) => month !== null);
-  const duration =
-    months.length > 0 &&
-    t("duration", { range: months.join("–"), months: Math.max(...months) });
+  const duration = durationText(job, t);
   const pay = payText(job, t, locale);
 
   if (!duration) return pay ?? t("paid");

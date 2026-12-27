@@ -1,12 +1,13 @@
 import { type NextRequest, NextResponse } from "next/server";
 import { hasLocale } from "next-intl";
 import createMiddleware from "next-intl/middleware";
+import { getPublishedJob } from "./db/jobs";
 import { routing } from "./i18n/routing";
 
 const LOCALE_COOKIE = "NEXT_LOCALE";
 const handleLocale = createMiddleware(routing);
 
-export function proxy(request: NextRequest) {
+export async function proxy(request: NextRequest) {
   const url = request.nextUrl.clone();
   const prefix = url.pathname.match(/^\/(id|en)(?=\/|$)/)?.[1];
   const requested = url.searchParams.get("bahasa") ?? prefix;
@@ -32,6 +33,17 @@ export function proxy(request: NextRequest) {
   if (!prefix && request.cookies.get(LOCALE_COOKIE)?.value === "en") {
     url.pathname = `/en${url.pathname}`;
     return NextResponse.redirect(url);
+  }
+
+  const slug = url.pathname.match(/^(?:\/en)?\/lowongan\/([^/]+)$/)?.[1];
+  const job = slug && (await getPublishedJob(slug));
+  if (job && !job.isOpen) {
+    // Halaman di App Router tidak bisa memilih kode 410 sendiri
+    if (!prefix) url.pathname = `/id${url.pathname}`;
+    return NextResponse.rewrite(url, {
+      status: 410,
+      headers: handleLocale(request).headers,
+    });
   }
   return handleLocale(request);
 }

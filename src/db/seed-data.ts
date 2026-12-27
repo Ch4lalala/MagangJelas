@@ -80,27 +80,27 @@ export const sampleCompanies: Company[] = [
 const description = {
   engineering: {
     descriptionId:
-      "Tanggung jawab\n- Mengerjakan fitur kecil bersama mentor\n- Menulis tes untuk kode yang diubah\n- Ikut review kode setiap minggu\n\nSyarat\n- Mahasiswa aktif jurusan IT atau yang setara\n- Pernah membuat proyek sendiri dan bisa menjelaskannya\n\nNilai tambah\n- Terbiasa memakai Git",
+      "Yang akan kamu kerjakan\n- Mengerjakan fitur kecil bersama mentor\n- Menulis tes untuk kode yang diubah\n- Ikut review kode setiap minggu\n\nSyaratnya\n- Mahasiswa aktif jurusan IT atau yang setara\n- Pernah membuat proyek sendiri dan bisa menjelaskannya\n\nNilai tambah\n- Terbiasa memakai Git",
     descriptionEn:
-      "Responsibilities\n- Build small features with a mentor\n- Write tests for the code you change\n- Join the weekly code review\n\nRequirements\n- Currently enrolled in an IT degree or similar\n- Have built a project of your own and can explain it\n\nNice to have\n- Comfortable with Git",
+      "What you’ll do\n- Build small features with a mentor\n- Write tests for the code you change\n- Join the weekly code review\n\nRequirements\n- Currently enrolled in an IT degree or similar\n- Have built a project of your own and can explain it\n\nNice to have\n- Comfortable with Git",
   },
   data: {
     descriptionId:
-      "Tanggung jawab\n- Membersihkan dan memeriksa data mingguan\n- Membuat laporan yang dipakai tim produk\n\nSyarat\n- Memahami statistika dasar\n- Bisa menulis kueri SQL\n\nNilai tambah\n- Pernah memakai Python untuk mengolah data",
+      "Yang akan kamu kerjakan\n- Membersihkan dan memeriksa data mingguan\n- Membuat laporan yang dipakai tim produk\n\nSyaratnya\n- Memahami statistika dasar\n- Bisa menulis kueri SQL\n\nNilai tambah\n- Pernah memakai Python untuk mengolah data",
     descriptionEn:
-      "Responsibilities\n- Clean and check weekly data\n- Build reports used by the product team\n\nRequirements\n- Understand basic statistics\n- Can write SQL queries\n\nNice to have\n- Have used Python to process data",
+      "What you’ll do\n- Clean and check weekly data\n- Build reports used by the product team\n\nRequirements\n- Understand basic statistics\n- Can write SQL queries\n\nNice to have\n- Have used Python to process data",
   },
   design: {
     descriptionId:
-      "Tanggung jawab\n- Membuat rancangan layar dan prototipe\n- Ikut mewawancarai pengguna\n\nSyarat\n- Punya portofolio, boleh dari tugas kuliah\n- Terbiasa memakai Figma",
+      "Yang akan kamu kerjakan\n- Membuat rancangan layar dan prototipe\n- Ikut mewawancarai pengguna\n\nSyaratnya\n- Punya portofolio, boleh dari tugas kuliah\n- Terbiasa memakai Figma",
     descriptionEn:
-      "Responsibilities\n- Design screens and prototypes\n- Join user interviews\n\nRequirements\n- Have a portfolio, coursework is fine\n- Comfortable with Figma",
+      "What you’ll do\n- Design screens and prototypes\n- Join user interviews\n\nRequirements\n- Have a portfolio, coursework is fine\n- Comfortable with Figma",
   },
   operations: {
     descriptionId:
-      "Tanggung jawab\n- Memantau sistem dan mencatat gangguan\n- Memperbarui dokumentasi untuk tim\n\nSyarat\n- Memahami dasar jaringan dan Linux\n- Teliti dan bisa bekerja dalam tim",
+      "Yang akan kamu kerjakan\n- Memantau sistem dan mencatat gangguan\n- Memperbarui dokumentasi untuk tim\n\nSyaratnya\n- Memahami dasar jaringan dan Linux\n- Teliti dan bisa bekerja dalam tim",
     descriptionEn:
-      "Responsibilities\n- Monitor systems and log incidents\n- Keep team documentation up to date\n\nRequirements\n- Understand networking and Linux basics\n- Careful and able to work in a team",
+      "What you’ll do\n- Monitor systems and log incidents\n- Keep team documentation up to date\n\nRequirements\n- Understand networking and Linux basics\n- Careful and able to work in a team",
   },
 };
 

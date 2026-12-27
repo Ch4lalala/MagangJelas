@@ -112,7 +112,40 @@
       "month": "{amount}/month",
       "total": "{amount} total"
     },
+    "payPeriodLong": {
+      "hour": "{amount} per hour",
+      "month": "{amount} per month",
+      "total": "{amount} total"
+    },
     "payFrom": "from {amount}",
     "payUpTo": "up to {amount}"
+  },
+  "JobDetail": {
+    "allJobs": "All listings",
+    "apply": "Apply now",
+    "newTab": "(opens in a new tab)",
+    "keyInfo": "Key details",
+    "noDuration": "Duration not stated",
+    "closes": "Closes {date}, {days, plural, =0 {today} =1 {tomorrow} other {# days left}}",
+    "noClosingDate": "Closing date not stated",
+    "applyVia": {
+      "company": "Apply on the company site",
+      "job_board": "Apply on {source}"
+    },
+    "translated": "Translated from Indonesian.",
+    "showOriginal": "Show original",
+    "original": "Original text in Indonesian.",
+    "showTranslation": "Show translation",
+    "readAtSource": "Read the full description on {source}",
+    "skills": "Skills needed",
+    "about": "About {company}",
+    "website": "Visit company website",
+    "careersPage": "{company} careers page",
+    "source": "Source: <link>{source}</link>. Last checked {date}.",
+    "closed": "This listing has closed",
+    "closedOn": "{title} at {company} closed on {date}.",
+    "closedWithoutDate": "{title} at {company} is no longer open.",
+    "seeAllJobs": "See all listings",
+    "otherJobs": "Other listings still open"
   }
 }

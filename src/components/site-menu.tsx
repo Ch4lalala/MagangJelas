@@ -17,7 +17,7 @@ export function SiteMenu() {
         </p>
         <Link
           href="/"
-          aria-current="page"
+          aria-current="true"
           className="flex h-11 items-center gap-3 rounded-control bg-cream px-3 font-bold"
         >
           <IconBriefcase size={20} aria-hidden />

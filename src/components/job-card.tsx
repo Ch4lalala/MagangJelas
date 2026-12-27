@@ -1,7 +1,14 @@
 import { IconCalendar, IconClock, IconMapPin } from "@tabler/icons-react";
 import { useLocale, useTranslations } from "next-intl";
 import type { ListedJob } from "@/db/jobs";
-import { getMarker, locationText, postedText, termsText } from "@/lib/job-text";
+import { Link } from "@/i18n/navigation";
+import {
+  dateText,
+  getMarker,
+  locationText,
+  postedText,
+  termsText,
+} from "@/lib/job-text";
 import { CompanyLogo } from "./company-logo";
 
 const SHOWN_SKILLS = 2;
@@ -14,12 +21,20 @@ export function JobCard({ job, now }: { job: ListedJob; now: Date }) {
   const hiddenSkills = job.skills.length - SHOWN_SKILLS;
 
   return (
-    <article className="flex h-full flex-col justify-between rounded-card border border-line bg-panel">
+    <article className="relative flex h-full flex-col justify-between rounded-card border border-line bg-panel outline-ink outline-offset-2 has-[a:focus-visible]:outline-2">
       <div className="flex flex-col gap-3 px-5 pt-5 pb-[18px]">
         <div className="flex gap-3.5">
           <CompanyLogo name={job.companyName} path={job.companyLogoPath} />
           <div className="min-w-0 flex-1 break-words">
-            <h2 className="line-clamp-3 text-subtitle">{job.title}</h2>
+            <h2 className="line-clamp-3 text-subtitle">
+              <Link
+                href={`/lowongan/${job.slug}`}
+                prefetch={false}
+                className="outline-none! after:absolute after:inset-0"
+              >
+                {job.title}
+              </Link>
+            </h2>
             <p className="mt-0.5 text-ink-muted">{job.companyName}</p>
           </div>
         </div>
@@ -70,14 +85,7 @@ export function JobCard({ job, now }: { job: ListedJob; now: Date }) {
           <p className="font-bold text-ink">{t("new")}</p>
         )}
         {marker?.kind === "closesOn" && (
-          <p>
-            {t("closesOn", {
-              date: marker.date.toLocaleDateString(
-                locale === "en" ? "en-GB" : "id",
-                { day: "numeric", month: "long", timeZone: "UTC" },
-              ),
-            })}
-          </p>
+          <p>{t("closesOn", { date: dateText(marker.date, locale) })}</p>
         )}
       </div>
     </article>

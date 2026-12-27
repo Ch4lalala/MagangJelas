@@ -1,6 +1,7 @@
 import {
   and,
   arrayContains,
+  arrayOverlaps,
   asc,
   count,
   desc,
@@ -155,6 +156,25 @@ async function countOptions(query: JobQuery) {
 
 export type FilterOptions = Awaited<ReturnType<typeof countOptions>>;
 
+const cardColumns = {
+  id: jobs.id,
+  slug: jobs.slug,
+  title: jobs.title,
+  city: jobs.city,
+  workMode: jobs.workMode,
+  durationMinMonths: jobs.durationMinMonths,
+  durationMaxMonths: jobs.durationMaxMonths,
+  payMin: jobs.payMin,
+  payMax: jobs.payMax,
+  payCurrency: jobs.payCurrency,
+  payPeriod: jobs.payPeriod,
+  skills: jobs.skills,
+  closesAt: jobs.closesAt,
+  publishedAt: sql<Date>`${jobs.publishedAt}`.mapWith(jobs.publishedAt),
+  companyName: companies.name,
+  companyLogoPath: companies.logoPath,
+};
+
 export async function listOpenJobs(query: JobQuery) {
   const [[{ total }], options] = await Promise.all([
     db
@@ -170,23 +190,7 @@ export async function listOpenJobs(query: JobQuery) {
   const offset = (page - 1) * PAGE_SIZE;
 
   const items = await db
-    .select({
-      id: jobs.id,
-      title: jobs.title,
-      city: jobs.city,
-      workMode: jobs.workMode,
-      durationMinMonths: jobs.durationMinMonths,
-      durationMaxMonths: jobs.durationMaxMonths,
-      payMin: jobs.payMin,
-      payMax: jobs.payMax,
-      payCurrency: jobs.payCurrency,
-      payPeriod: jobs.payPeriod,
-      skills: jobs.skills,
-      closesAt: jobs.closesAt,
-      publishedAt: sql<Date>`${jobs.publishedAt}`.mapWith(jobs.publishedAt),
-      companyName: companies.name,
-      companyLogoPath: companies.logoPath,
-    })
+    .select(cardColumns)
     .from(jobs)
     .innerJoin(companies, eq(companies.id, jobs.companyId))
     .leftJoin(exchangeRates, eq(exchangeRates.currency, jobs.payCurrency))
@@ -201,3 +205,46 @@ export async function listOpenJobs(query: JobQuery) {
 export type ListedJob = Awaited<
   ReturnType<typeof listOpenJobs>
 >["items"][number];
+
+export async function getPublishedJob(slug: string) {
+  const [job] = await db
+    .select({
+      ...cardColumns,
+      roleGroups: jobs.roleGroups,
+      sourceLanguage: jobs.sourceLanguage,
+      descriptionId: jobs.descriptionId,
+      descriptionEn: jobs.descriptionEn,
+      sourceName: jobs.sourceName,
+      sourceUrl: jobs.sourceUrl,
+      applyUrl: jobs.applyUrl,
+      applyVia: jobs.applyVia,
+      lastCheckedAt: jobs.lastCheckedAt,
+      isOpen: sql<boolean>`${isOpen}`,
+      companyDescriptionId: companies.descriptionId,
+      companyDescriptionEn: companies.descriptionEn,
+      companyWebsiteUrl: companies.websiteUrl,
+    })
+    .from(jobs)
+    .innerJoin(companies, eq(companies.id, jobs.companyId))
+    .where(and(eq(jobs.slug, slug), eq(jobs.status, "published")));
+  return job;
+}
+
+export type JobDetail = NonNullable<
+  Awaited<ReturnType<typeof getPublishedJob>>
+>;
+
+export const listSimilarOpenJobs = ({ roleGroups }: JobDetail) =>
+  db
+    .select(cardColumns)
+    .from(jobs)
+    .innerJoin(companies, eq(companies.id, jobs.companyId))
+    .where(isOpen)
+    .orderBy(
+      ...(roleGroups.length > 0
+        ? [desc(arrayOverlaps(jobs.roleGroups, roleGroups))]
+        : []),
+      desc(jobs.publishedAt),
+      desc(jobs.id),
+    )
+    .limit(3);

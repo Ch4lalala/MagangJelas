@@ -112,7 +112,40 @@
       "month": "{amount}/bulan",
       "total": "{amount} total"
     },
+    "payPeriodLong": {
+      "hour": "{amount} per jam",
+      "month": "{amount} per bulan",
+      "total": "{amount} total"
+    },
     "payFrom": "mulai {amount}",
     "payUpTo": "sampai {amount}"
+  },
+  "JobDetail": {
+    "allJobs": "Semua lowongan",
+    "apply": "Lamar sekarang",
+    "newTab": "(terbuka di tab baru)",
+    "keyInfo": "Info penting",
+    "noDuration": "Lama magang belum ditulis",
+    "closes": "Tutup {date}, {days, plural, =0 {hari ini} =1 {besok} other {# hari lagi}}",
+    "noClosingDate": "Tanggal tutup belum ditulis",
+    "applyVia": {
+      "company": "Lamar lewat web perusahaan",
+      "job_board": "Lamar lewat {source}"
+    },
+    "translated": "Diterjemahkan dari bahasa Inggris.",
+    "showOriginal": "Lihat teks asli",
+    "original": "Teks asli dalam bahasa Inggris.",
+    "showTranslation": "Lihat terjemahan",
+    "readAtSource": "Baca penjelasan lengkap di {source}",
+    "skills": "Keahlian yang dibutuhkan",
+    "about": "Tentang {company}",
+    "website": "Buka situs perusahaan",
+    "careersPage": "Karier {company}",
+    "source": "Sumber: <link>{source}</link>. Terakhir dicek {date}.",
+    "closed": "Lowongan ini sudah tutup",
+    "closedOn": "{title} di {company} ditutup {date}.",
+    "closedWithoutDate": "{title} di {company} sudah tidak dibuka.",
+    "seeAllJobs": "Lihat semua lowongan",
+    "otherJobs": "Lowongan lain yang masih buka"
   }
 }
