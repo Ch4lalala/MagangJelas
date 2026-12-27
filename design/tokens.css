@@ -1,0 +1,49 @@
+@import "tailwindcss";
+
+@theme {
+  --color-*: initial;
+  --color-ink: #2e2822;
+  --color-ink-muted: #62574b;
+  --color-page: #f3eeea;
+  --color-panel: #ffffff;
+  --color-line: #ebe3d5;
+  --color-cream: #ebe3d5;
+  --color-stone: #b0a695;
+  --color-stone-dark: #776b5d;
+  --color-field: #776b5d;
+  --color-ok: #3e6b4b;
+  --color-danger: #9e3b2c;
+  --color-activity-low: #d6cbba;
+
+  --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+
+  --text-screen: 44px;
+  --text-screen--line-height: 48px;
+  --text-screen--letter-spacing: -0.025em;
+  --text-screen--font-weight: 800;
+  --text-title: 26px;
+  --text-title--line-height: 32px;
+  --text-title--letter-spacing: -0.02em;
+  --text-title--font-weight: 800;
+  --text-subtitle: 19px;
+  --text-subtitle--line-height: 24px;
+  --text-subtitle--letter-spacing: -0.01em;
+  --text-subtitle--font-weight: 700;
+  --text-body: 16px;
+  --text-body--line-height: 24px;
+  --text-small: 14px;
+  --text-small--line-height: 20px;
+  --text-number: 28px;
+  --text-number--line-height: 32px;
+  --text-number--letter-spacing: -0.03em;
+  --text-number--font-weight: 800;
+
+  --radius-control: 8px;
+  --radius-card: 12px;
+  --radius-pill: 999px;
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-ink);
+  outline-offset: 2px;
+}

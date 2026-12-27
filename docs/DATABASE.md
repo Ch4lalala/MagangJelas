@@ -1,0 +1,87 @@
+# Database
+
+Ini rancangan awal dari bagian "Data" di PRD. Nama tabel dan kolom boleh disesuaikan, tetapi aturannya tidak. Buat tabel saat tahapnya tiba.
+
+## Aturan umum
+
+- Waktu memakai `timestamptz`. Tanggal tutup dan bulan memakai `date`, karena tidak punya jam.
+- Bayaran disimpan sebagai angka bulat dalam mata uang aslinya. Jangan memakai `float`.
+- Setiap data milik pengguna punya `user_id`, dan setiap kueri menyaringnya.
+- Yang bisa diurungkan punya `deleted_at`. Kueri biasa mengabaikan baris yang terisi. Worker menghapusnya permanen setelah waktu urungkan lewat.
+- Perubahan skema selalu lewat migrasi, tidak pernah langsung di database.
+
+## Tahap 1
+
+### companies
+
+`id`, `name`, `logo_path`, `description_id`, `description_en`, `website_url`, `careers_url`, `fetch_method` (`greenhouse`, `lever`, `ashby`, `careers_page`, `manual`), `manual_reason` (dilarang situs, tidak terbaca), `fetch_key`, `failed_days`, `last_checked_at`, `status` (`new`, `watched`, `blocked`)
+
+### jobs
+
+| Kolom | Catatan |
+| --- | --- |
+| `id`, `slug` | Slug unik dan tidak berubah setelah tayang |
+| `company_id`, `title` | Judul tidak diterjemahkan |
+| `role_groups` | Daftar dari 11 kelompok di PRD, boleh kosong |
+| `city`, `work_mode` | Mode: `wfo`, `hybrid`, `wfh_id`, `wfh_global`, `unknown`. Jabodetabek dihitung dari kota |
+| `duration_min_months`, `duration_max_months` | Boleh kosong |
+| `pay_min`, `pay_max`, `pay_currency`, `pay_period` | Angkanya boleh kosong. Tanpa angka, tampil "Paid" |
+| `source_language` | `id` atau `en` |
+| `description_id`, `description_en` | Tanggung jawab, syarat, dan nilai tambah. Yang asli tetap disimpan. Kosong untuk lowongan yang hanya ada di LinkedIn |
+| `skills` | Daftar nama keahlian yang sudah diseragamkan |
+| `source_name`, `source_url`, `source_job_id` | Selalu terisi. Pasangan nama sumber dan nomornya unik. Yang dibuang tetap dicatat nomornya, supaya tidak dibaca AI lagi besok |
+| `apply_url`, `apply_via` | `company` atau `job_board`, untuk sakelar "Tanpa aplikasi loker" |
+| `status` | `pending`, `published`, `rejected`, `hidden`, `removed` |
+| `reject_reason` | Wajib kalau ditolak |
+| `published_at`, `closes_at`, `last_checked_at` | `last_checked_at` diperbarui setiap kali lowongannya masih terlihat di sumbernya |
+| `verified_by_admin_at` | Wajib terisi sebelum lowongan "Hanya di LinkedIn" bisa disetujui. Tidak ikut diisi otomatis |
+| `evidence` | Kutipan asli untuk bayaran dan tanggal tutup (jsonb) |
+| `missing_since` | Terisi kalau lowongannya hilang dari halaman aslinya |
+
+"Sudah tutup" tidak disimpan sebagai status, tetapi dihitung: `closes_at` sudah lewat menurut WIB, atau `closes_at` kosong dan `last_checked_at` lebih dari 30 hari. Buat satu fungsi untuk ini dan pakai di daftar, detail, peta situs, dan alert.
+
+Status `published` hanya bisa diberikan lewat tindakan setuju oleh admin. Worker hanya boleh membuat baris `pending`. Menyetujui lowongan pertama mengubah perusahaannya dari `new` menjadi `watched` dalam transaksi yang sama.
+
+### reports
+
+`id`, `job_id`, `reason` (meminta uang, mencurigakan, info salah, sudah tutup, lainnya), `note`, `status` (baru, selesai), `created_at`, `resolved_at`
+
+Jangan menyimpan alamat IP pelapor. Batas spam memakai hash yang berganti setiap hari.
+
+### exchange_rates
+
+`currency`, `rate_to_idr`, `updated_at`. Hanya untuk saringan dan urutan Bayaran.
+
+### ai_usage
+
+`job_id`, `input_tokens`, `output_tokens`, `cost_usd`, `created_at`. Dijumlahkan per bulan untuk batas biaya.
+
+### Tabel login
+
+Dibuat oleh Better Auth. Tambahkan `role` (`student`, `admin`) dan `locale` di tabel pengguna. `role` tidak boleh bisa diisi dari sisi pengguna.
+
+## Tahap 2
+
+- **saved_jobs:** `user_id`, `job_id`, `created_at`, `deleted_at`. Unik per pengguna dan lowongan.
+- **alerts:** `id`, `user_id`, `filters` (jsonb, bentuknya sama dengan saringan di alamat halaman), `active`, `last_sent_at`, `deleted_at`.
+- **email_log:** `id`, `kind` (`login`, `alert`), `user_id`, `sent_at`, `status`. Dipakai untuk batas 80 alert per hari dan mencegah email dobel.
+
+## Tahap 3
+
+- **applications:** `id`, `user_id`, `job_id`, `job_snapshot` (jsonb), `status` (`applied`, `interview`, `offer`, `rejected`), `interview_step` (`online_test`, `interview_1`, `interview_2`, `interview_3`), `note`, `applied_at`, `deleted_at`. Unik per pengguna dan lowongan.
+- **activity_events:** `id`, `user_id`, `job_id`, `kind` (`saved`, `applied`, `status_changed`), `from_status`, `to_status`, `created_at`. Sumber untuk kotak aktivitas, tanggal perubahan, dan rata-rata lama dibalas.
+
+`job_snapshot` membuat lamaran tetap bisa dibaca setelah lowongannya hilang. Satu hari di kotak aktivitas dihitung menurut WIB. Mengurungkan hapus mengembalikan catatan dan tanggalnya.
+
+## Tahap 4 dan 5
+
+- **profiles:** `user_id`, `target_roles`, `skills`, `summary`, `contact` (jsonb: nama, email, kota, nomor HP, LinkedIn, GitHub, portofolio).
+- **profile_sections:** `id`, `user_id`, `kind` (`summary`, `education`, `experience`, `project`, `organization`, `languages_skills`, `custom`), `title_id`, `title_en`, `position`, `shown_in_cv`, `deleted_at`.
+- **profile_items:** `id`, `section_id`, `title`, `organization`, `location`, `url`, `extra` (IPK, teknologi), `start_month`, `end_month`, `is_current`, `bullets`, `position`, `deleted_at`.
+- **cover_letters:** `id`, `user_id`, `job_id`, `job_snapshot`, `language`, `recipient_name`, `opening`, `why_company`, `why_me`, `closing`, `updated_at`, `deleted_at`.
+
+CV tidak punya salinan isi. CV dibuat dari profil saat diunduh, jadi perubahan di Profil langsung ikut.
+
+## Menghapus akun
+
+Hapus semua baris milik pengguna dalam satu transaksi, termasuk sesi dan catatan email. Laporan lowongan tidak terhubung ke akun, jadi tetap ada. File CV yang diunggah tidak pernah disimpan ke database atau disk, cukup dibaca di memori.

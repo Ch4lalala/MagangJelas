@@ -1,0 +1,110 @@
+% Template cover letter MagangJelas, seragam dengan template CV.
+% Susunannya: pembuka, kenapa perusahaan ini, kenapa saya cocok, penutup.
+% Jaga tetap satu halaman.
+
+\documentclass[11pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[top=2.4cm,bottom=2.2cm,left=2.5cm,right=2.5cm]{geometry}
+\usepackage[hidelinks,bookmarks=false]{hyperref}
+
+\pagestyle{empty}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{9pt}
+\linespread{1.08}
+% Kata tidak dipenggal, supaya teksnya aman disalin
+\hyphenpenalty=10000
+\exhyphenpenalty=10000
+\emergencystretch=3em
+
+% Bahasa surat: \inggrisfalse untuk Indonesia, \inggristrue untuk Inggris
+\newif\ifinggris
+\inggrisfalse
+\newcommand{\pilih}[2]{\ifinggris #2\else #1\fi}
+
+% \pengirim{nama}{kota}{kontak}: kiri atas, satu baris tiap isian
+\newcommand{\pengirim}[3]{#1\\#2\\#3\par\vspace{4pt}}
+\newcommand{\pemisah}{\ \textbar\ }
+
+% \penerima{nama}: kosongkan kalau namanya tidak diketahui.
+% \perusahaan{nama}: dipakai di sapaan bahasa Indonesia.
+% Sapaan dan salam penutup menyesuaikan sendiri.
+\newif\ifadanama
+\newcommand{\namapenerima}{}
+\newcommand{\namaperusahaan}{}
+\newcommand{\perusahaan}[1]{\renewcommand{\namaperusahaan}{#1}}
+\newcommand{\penerima}[1]{\renewcommand{\namapenerima}{#1}%
+  \if\relax\detokenize{#1}\relax\adanamafalse\else\adanamatrue\fi}
+\newcommand{\sapaan}{\ifadanama\pilih{Kepada \namapenerima,}{Dear \namapenerima,}%
+  \else\pilih{Kepada Tim Rekrutmen \namaperusahaan,}{Dear Hiring Manager,}\fi}
+\newcommand{\salam}{\pilih{Hormat saya,}{\ifadanama Yours sincerely,\else Yours faithfully,\fi}}
+
+% ------------------------------------------------------------------
+% ISI SURAT. Data di bawah ini contoh karangan.
+% ------------------------------------------------------------------
+\penerima{}
+\perusahaan{PT Nusa Data}
+\hypersetup{pdftitle={Cover letter Budi Santoso},pdfauthor={Budi Santoso}}
+
+\begin{document}
+
+\pengirim{Budi Santoso}{Jakarta Barat}{%
+  \href{mailto:budi@email.com}{budi@email.com}\pemisah
+  linkedin.com/in/contoh-budi\pemisah
+  github.com/contoh-budi}
+
+\pilih{27 Desember 2026}{27 December 2026}
+
+\sapaan
+
+\ifinggris
+% 1. Pembuka: siapa kamu, posisi yang dilamar (tambah kode lowongan kalau ada), dan dari mana tahu
+I am Budi Santoso, a seventh-semester Informatics student at Universitas Rekaan. This letter is my
+application for the Software Engineer Intern position listed on the PT Nusa Data careers page.
+
+% 2. Kenapa perusahaan ini: sebut hal yang khusus tentang mereka
+PT Nusa Data stands out to me because its apps serve shops and small businesses, the same kind of
+users I had in mind when I built Aplikasi Kasir, a point-of-sale app. The testing and weekly code
+reviews in your listing are what I most want to learn: how a team looks after software that people
+rely on every day.
+
+% 3. Kenapa kamu cocok: dua atau tiga bukti yang nyambung dengan syaratnya
+My closest experience comes from the web division of my student association. Using React, I built a
+registration page that served four events, and the four of us reviewed each other's code through Git
+before merging. For Aplikasi Kasir, I designed the flow in Figma and stored the sales data with SQL
+so that it could be read as a daily report. As a lab assistant, I also explained code to 30 students
+every week.
+
+% 4. Penutup: ketersediaan, minat, dan terima kasih
+I am available for the full four months, on a hybrid schedule in South Jakarta, and would welcome
+the chance to tell you more in an interview. Thank you for your time and consideration.
+\else
+% 1. Pembuka: siapa kamu, posisi yang dilamar (tambah kode lowongan kalau ada), dan dari mana tahu
+Saya Budi Santoso, mahasiswa S1 Informatika semester 7 di Universitas Rekaan. Lewat surat ini saya
+melamar posisi Software Engineer Intern yang saya temukan di halaman karier PT Nusa Data.
+
+% 2. Kenapa perusahaan ini: sebut hal yang khusus tentang mereka
+PT Nusa Data menarik bagi saya karena aplikasinya dipakai toko dan usaha kecil, pengguna yang juga
+saya bayangkan saat membuat Aplikasi Kasir. Pengujian dan tinjauan kode mingguan di lowongan ini
+adalah hal yang paling ingin saya pelajari: bagaimana sebuah tim menjaga aplikasi yang diandalkan
+orang setiap hari.
+
+% 3. Kenapa kamu cocok: dua atau tiga bukti yang nyambung dengan syaratnya
+Pengalaman saya yang paling dekat ada di Divisi Web himpunan mahasiswa. Dengan React, saya membuat
+halaman pendaftaran yang dipakai untuk 4 acara, dan kami berempat saling memeriksa kode lewat Git
+sebelum digabung. Untuk Aplikasi Kasir, saya merancang alurnya di Figma, lalu menyimpan data
+penjualan dengan SQL supaya bisa dibaca sebagai laporan harian. Sebagai asisten praktikum, saya juga
+terbiasa menjelaskan kode kepada 30 mahasiswa setiap minggu.
+
+% 4. Penutup: ketersediaan, minat, dan terima kasih
+Saya bersedia magang selama 4 bulan secara hybrid di Jakarta Selatan, dan senang kalau bisa bercerita
+lebih lanjut dalam wawancara. Terima kasih atas waktu dan pertimbangannya.
+\fi
+
+\salam
+
+\vspace{10pt}
+Budi Santoso
+
+\end{document}

@@ -1,0 +1,119 @@
+% Template CV MagangJelas
+% Bagian atas (gaya) tidak perlu diubah. Yang diisi web hanya bagian ISI CV.
+% Bagian yang kosong di profil cukup dihapus, judulnya ikut hilang.
+
+\documentclass[11pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[top=1.2cm,bottom=1.3cm,left=1.27cm,right=1.27cm]{geometry}
+\usepackage{titlesec}
+\usepackage{enumitem}
+\usepackage[hidelinks,bookmarks=false]{hyperref}
+
+\pagestyle{empty}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0pt}
+% Kata tidak dipenggal, supaya aman dibaca sistem rekrutmen
+\hyphenpenalty=10000
+\exhyphenpenalty=10000
+\emergencystretch=3em
+
+% Judul bagian: tebal, dengan garis di bawahnya
+\titleformat{\section}{\large\bfseries}{}{0pt}{}[{\vspace{1pt}\titlerule}]
+\titlespacing*{\section}{0pt}{9pt}{4pt}
+
+% Daftar poin yang rapat
+\setlist[itemize]{leftmargin=1.25em,labelsep=0.55em,itemsep=0pt,parsep=0pt,topsep=1pt,partopsep=0pt,
+  label={\raisebox{0.15ex}{\footnotesize\textbullet}}}
+
+% \kepala{nama}{kontak}
+\newcommand{\kepala}[2]{%
+  \begin{center}
+    {\LARGE\bfseries #1}\\[5pt]
+    {\small #2}
+  \end{center}\vspace{-6pt}}
+\newcommand{\pemisah}{\ \textbar\ }
+
+% \pendidikan{kampus, kota}{waktu}{jurusan dan IPK}
+\newcommand{\pendidikan}[3]{\textbf{#1}\hfill #2\\ #3\par}
+
+% \pengalaman{peran}{tempat, kota}{waktu}, dipakai juga untuk organisasi
+\newcommand{\pengalaman}[3]{\vspace{2pt}\textbf{#1} \textbar\ #2\hfill #3\par}
+
+% \proyek{nama}{waktu}, waktu boleh kosong
+\newcommand{\proyek}[2]{\vspace{2pt}\textbf{#1}\hfill #2\par}
+
+% Bahasa judul bagian: \inggrisfalse untuk Indonesia, \inggristrue untuk Inggris.
+% Hanya judul bagian yang berganti. Isi CV tetap seperti yang ditulis pengguna.
+\newif\ifinggris
+\inggrisfalse
+\newcommand{\pilih}[2]{\ifinggris #2\else #1\fi}
+\newcommand{\judulRingkasan}{\section{\texorpdfstring{\pilih{RINGKASAN}{SUMMARY}}{Ringkasan}}}
+\newcommand{\judulPendidikan}{\section{\texorpdfstring{\pilih{PENDIDIKAN}{EDUCATION}}{Pendidikan}}}
+\newcommand{\judulPengalaman}{\section{\texorpdfstring{\pilih{PENGALAMAN KERJA}{WORK EXPERIENCE}}{Pengalaman}}}
+\newcommand{\judulProyek}{\section{\texorpdfstring{\pilih{PROYEK}{PROJECTS}}{Proyek}}}
+\newcommand{\judulOrganisasi}{\section{\texorpdfstring{\pilih{PENGALAMAN ORGANISASI}{ORGANIZATIONAL EXPERIENCE}}{Organisasi}}}
+\newcommand{\judulKeahlian}{\section{\texorpdfstring{\pilih{BAHASA DAN KEAHLIAN}{LANGUAGES AND SKILLS}}{Keahlian}}}
+% \bagian{JUDUL INDONESIA}{JUDUL INGGRIS}: untuk bagian yang ditambah sendiri oleh pengguna.
+% Kalau judul Inggrisnya tidak diisi, web memakai judul Indonesia untuk keduanya.
+% Isinya memakai \pengalaman atau \proyek. Urutan bagian mengikuti urutan di web.
+\newcommand{\bagian}[2]{\section{\texorpdfstring{\pilih{#1}{#2}}{#1}}}
+
+% ------------------------------------------------------------------
+% ISI CV: diambil dari profil. Data di bawah ini contoh karangan.
+% ------------------------------------------------------------------
+\hypersetup{pdftitle={CV Budi Santoso},pdfauthor={Budi Santoso}}
+
+\begin{document}
+
+\kepala{Budi Santoso}{%
+  \href{mailto:budi@email.com}{budi@email.com}\pemisah
+  Jakarta Barat\pemisah
+  linkedin.com/in/contoh-budi\pemisah
+  github.com/contoh-budi}
+
+\judulRingkasan
+Mahasiswa Informatika semester 7 yang terbiasa membuat tampilan web, dari rancangan di Figma sampai
+bisa dipakai. Mencari magang sebagai software engineer atau frontend developer.
+
+\judulPendidikan
+\pendidikan{Universitas Rekaan, Jakarta}{Sep 2023 -- Sekarang}{S1 Informatika \textbar\ IPK: 3,60/4,00}
+
+\judulPengalaman
+\pengalaman{Asisten Praktikum Pemrograman Web}{Universitas Rekaan, Jakarta}{Feb 2026 -- Jun 2026}
+\begin{itemize}
+  \item Mendampingi 30 mahasiswa mengerjakan latihan HTML, CSS, dan JavaScript setiap minggu.
+  \item Memeriksa tugas lewat Git dan memberi catatan perbaikan untuk setiap kelompok.
+\end{itemize}
+
+\judulProyek
+\proyek{Aplikasi Kasir}{Mar 2026 -- Mei 2026}
+\begin{itemize}
+  \item Merancang alur kasir di Figma, lalu membuat tampilannya dengan React.
+  \item Menyimpan data penjualan dengan SQL dan menampilkannya sebagai laporan harian.
+\end{itemize}
+
+\bagian{PRESTASI}{ACHIEVEMENTS}
+\pengalaman{Juara 2 Lomba UI/UX}{Festival Kampus Rekaan}{Okt 2025}
+\begin{itemize}
+  \item Merancang aplikasi peminjaman alat lab bersama dua teman dalam 24 jam.
+\end{itemize}
+
+\judulOrganisasi
+\pengalaman{Divisi Web}{Himpunan Mahasiswa Informatika, Jakarta}{Jan 2026 -- Jun 2026}
+\begin{itemize}
+  \item Membuat halaman pendaftaran acara dengan React, dipakai untuk 4 acara himpunan.
+  \item Bekerja bersama tiga anggota lain lewat Git, termasuk saling memeriksa kode sebelum digabung.
+\end{itemize}
+
+\judulKeahlian
+\begin{itemize}
+  \item \textbf{Bahasa:} Indonesia (bahasa ibu), Inggris (menengah).
+  \item \textbf{Keahlian:} React, Git, Figma, SQL.
+\end{itemize}
+
+\bagian{SERTIFIKAT}{CERTIFICATES}
+\pengalaman{Dasar Pemrograman Web}{Kelas Rekaan}{Agu 2025}
+
+\end{document}
