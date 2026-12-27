@@ -1,33 +1,37 @@
-# Paket panduan MagangJelas untuk agent
+# MagangJelas
 
-Berisi semua yang dibutuhkan agent untuk membangun webnya. Belum ada kode aplikasinya.
+Papan magang IT untuk mahasiswa Indonesia yang hanya menampilkan magang yang membayar pesertanya.
 
-## Cara pakai
+## Menjalankan di komputer sendiri
 
-1. Buat folder proyek kosong, lalu salin seluruh isi paket ini ke dalamnya, termasuk `.claude` dan `.env.example` yang namanya diawali titik.
-2. Buka folder itu dengan agent-mu. Pastikan Figma sudah tersambung.
-3. Kirim perintah pertama ini:
+Yang dibutuhkan: Node.js 22.18 atau lebih baru, dan Docker yang sedang berjalan.
 
-> Baca AGENTS.md, docs/PRD.md, dan docs/INSTRUCT.md. Kerjakan langkah 1.1 saja. Jalankan hasilnya dan tunjukkan buktinya sebelum lanjut.
+```sh
+git clone https://github.com/Ch4lalala/MagangJelas.git
+cd MagangJelas
+cp .env.example .env
+npm install
+docker compose up -d --wait
+npm run db:migrate
+npm run db:seed
+npm run dev
+```
 
-Untuk langkah berikutnya, ganti nomornya.
+Buka <http://localhost:3000> untuk bahasa Indonesia dan <http://localhost:3000/en> untuk bahasa Inggris.
 
-## Isinya
+`npm run db:seed` menghapus isi tabel lowongan, perusahaan, dan laporan di database lokal, lalu mengisinya lagi dengan data contoh.
 
-| File | Untuk apa |
+## Perintah
+
+| Perintah | Gunanya |
 | --- | --- |
-| `AGENTS.md` | Aturan utama yang dibaca agent setiap saat |
-| `CLAUDE.md` | Mengarahkan Claude Code ke `AGENTS.md` |
-| `.claude/agents/pemeriksa.md` | Agent kedua yang mencoba fiturnya dan mencari yang rusak |
-| `docs/PRD.md` | Salinan PRD |
-| `docs/INSTRUCT.md` | Urutan kerja dan cara membuktikan setiap langkah |
-| `docs/STACK.md` | Teknologi dan versinya |
-| `docs/STYLE.md` | Panduan desain dan tulisan |
-| `docs/SCREENS.md` | Tautan Figma untuk setiap komponen dan layar |
-| `docs/DATABASE.md` | Rancangan tabel |
-| `docs/DEPLOY.md` | Pemasangan di VPS |
-| `design/` | Token warna dan huruf, serta logo |
-| `templates/latex/` | Template CV dan cover letter |
-| `.env.example` | Daftar kunci yang perlu diisi |
+| `npm run dev` | Menjalankan web |
+| `npm run worker` | Menjalankan pekerjaan berkala |
+| `npm run check` | Lint, typecheck, dan tes unit |
+| `npm run test:e2e` | Tes di browser sungguhan. Sekali di awal: `npx playwright install chromium` |
+| `npm run db:generate` | Membuat migrasi setelah `src/db/schema.ts` diubah |
+| `npm run db:migrate` | Menjalankan migrasi |
+| `npm run db:seed` | Mengisi data contoh |
+| `docker compose down` | Mematikan database. Tambahkan `-v` untuk menghapus isinya |
 
-Kalau PRD di Claude Docs berubah, perbarui juga `docs/PRD.md`.
+Panduan proyeknya ada di `AGENTS.md` dan folder `docs/`.

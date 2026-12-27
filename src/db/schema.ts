@@ -1,0 +1,169 @@
+import { sql } from "drizzle-orm";
+import {
+  check,
+  date,
+  integer,
+  jsonb,
+  numeric,
+  pgEnum,
+  pgTable,
+  text,
+  timestamp,
+  unique,
+} from "drizzle-orm/pg-core";
+
+export const fetchMethod = pgEnum("fetch_method", [
+  "greenhouse",
+  "lever",
+  "ashby",
+  "careers_page",
+  "manual",
+]);
+export const manualReason = pgEnum("manual_reason", [
+  "forbidden",
+  "unreadable",
+]);
+export const companyStatus = pgEnum("company_status", [
+  "new",
+  "watched",
+  "blocked",
+]);
+export const roleGroup = pgEnum("role_group", [
+  "software_engineer",
+  "mobile",
+  "game",
+  "ai_ml",
+  "data",
+  "devops_cloud",
+  "cyber_security",
+  "ui_ux",
+  "qa",
+  "it_support",
+  "product",
+]);
+export const workMode = pgEnum("work_mode", [
+  "wfo",
+  "hybrid",
+  "wfh_id",
+  "wfh_global",
+  "unknown",
+]);
+export const payPeriod = pgEnum("pay_period", ["hour", "month", "total"]);
+export const language = pgEnum("language", ["id", "en"]);
+export const applyVia = pgEnum("apply_via", ["company", "job_board"]);
+export const jobStatus = pgEnum("job_status", [
+  "pending",
+  "published",
+  "rejected",
+  "hidden",
+  "removed",
+]);
+export const reportReason = pgEnum("report_reason", [
+  "asks_money",
+  "suspicious",
+  "wrong_info",
+  "closed",
+  "other",
+]);
+export const reportStatus = pgEnum("report_status", ["new", "done"]);
+
+const id = () => integer().primaryKey().generatedAlwaysAsIdentity();
+const timestamptz = () => timestamp({ withTimezone: true });
+
+export const companies = pgTable("companies", {
+  id: id(),
+  name: text().notNull(),
+  logoPath: text(),
+  descriptionId: text(),
+  descriptionEn: text(),
+  websiteUrl: text(),
+  careersUrl: text(),
+  fetchMethod: fetchMethod().notNull().default("manual"),
+  manualReason: manualReason(),
+  fetchKey: text(),
+  failedDays: integer().notNull().default(0),
+  lastCheckedAt: timestamptz(),
+  status: companyStatus().notNull().default("new"),
+});
+
+export const jobs = pgTable(
+  "jobs",
+  {
+    id: id(),
+    slug: text().notNull().unique(),
+    companyId: integer()
+      .notNull()
+      .references(() => companies.id),
+    title: text().notNull(),
+    roleGroups: roleGroup().array().notNull().default([]),
+    city: text(),
+    workMode: workMode().notNull().default("unknown"),
+    durationMinMonths: integer(),
+    durationMaxMonths: integer(),
+    payMin: integer(),
+    payMax: integer(),
+    payCurrency: text(),
+    payPeriod: payPeriod(),
+    sourceLanguage: language().notNull(),
+    descriptionId: text(),
+    descriptionEn: text(),
+    skills: text().array().notNull().default([]),
+    sourceName: text().notNull(),
+    sourceUrl: text().notNull(),
+    sourceJobId: text().notNull(),
+    applyUrl: text().notNull(),
+    applyVia: applyVia().notNull(),
+    status: jobStatus().notNull().default("pending"),
+    rejectReason: text(),
+    publishedAt: timestamptz(),
+    closesAt: date(),
+    lastCheckedAt: timestamptz().notNull().defaultNow(),
+    verifiedByAdminAt: timestamptz(),
+    evidence: jsonb().$type<{ pay?: string; closesAt?: string }>(),
+    missingSince: timestamptz(),
+  },
+  (job) => [
+    unique().on(job.sourceName, job.sourceJobId),
+    check(
+      "jobs_rejected_has_reason",
+      sql`${job.status} <> 'rejected' or coalesce(${job.rejectReason}, '') <> ''`,
+    ),
+    check(
+      "jobs_published_has_date",
+      sql`${job.status} <> 'published' or ${job.publishedAt} is not null`,
+    ),
+    check(
+      "jobs_pay_has_unit",
+      sql`coalesce(${job.payMin}, ${job.payMax}) is null or (${job.payCurrency} is not null and ${job.payPeriod} is not null)`,
+    ),
+  ],
+);
+
+export const reports = pgTable("reports", {
+  id: id(),
+  jobId: integer()
+    .notNull()
+    .references(() => jobs.id),
+  reason: reportReason().notNull(),
+  note: text(),
+  status: reportStatus().notNull().default("new"),
+  createdAt: timestamptz().notNull().defaultNow(),
+  resolvedAt: timestamptz(),
+});
+
+export const exchangeRates = pgTable("exchange_rates", {
+  currency: text().primaryKey(),
+  rateToIdr: numeric().notNull(),
+  updatedAt: timestamptz().notNull().defaultNow(),
+});
+
+export const aiUsage = pgTable("ai_usage", {
+  id: id(),
+  jobId: integer()
+    .notNull()
+    .references(() => jobs.id),
+  inputTokens: integer().notNull(),
+  outputTokens: integer().notNull(),
+  costUsd: numeric().notNull(),
+  createdAt: timestamptz().notNull().defaultNow(),
+});

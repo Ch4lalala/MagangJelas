@@ -1,0 +1,20 @@
+name: magangjelas
+
+services:
+  postgres:
+    image: postgres:18
+    environment:
+      POSTGRES_USER: magangjelas
+      POSTGRES_PASSWORD: magangjelas
+      POSTGRES_DB: magangjelas
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - postgres:/var/lib/postgresql
+    healthcheck:
+      test: pg_isready -U magangjelas -h localhost
+      interval: 2s
+      retries: 30
+
+volumes:
+  postgres:
