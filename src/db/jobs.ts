@@ -6,11 +6,17 @@ import {
   desc,
   eq,
   ilike,
+  inArray,
   or,
   type SQL,
   sql,
 } from "drizzle-orm";
-import { choices, type FilterGroup, type JobQuery } from "@/lib/job-query";
+import {
+  choices,
+  type FilterGroup,
+  type JobQuery,
+  MAX_SEARCH_WORDS,
+} from "@/lib/job-query";
 import { db } from "./index.ts";
 import { companies, exchangeRates, jobs } from "./schema.ts";
 
@@ -39,13 +45,15 @@ const cityGroup = sql<string>`case
   else ${jobs.city}
 end`;
 
-const filters: Record<FilterGroup, (value: string) => SQL | undefined> = {
+const filters: Record<
+  Exclude<FilterGroup, "kota">,
+  (value: string) => SQL | undefined
+> = {
   posisi: (value) =>
     arrayContains(jobs.roleGroups, [
       value as (typeof jobs.roleGroups._.data)[number],
     ]),
   mode: (value) => sql`${jobs.workMode} = ${value}`,
-  kota: (value) => sql`${cityGroup} = ${value}`,
   tayang: (days) =>
     sql`${jobs.publishedAt} >= now() - ${days}::int * interval '1 day'`,
   bayaran: (value) =>
@@ -65,16 +73,22 @@ const filters: Record<FilterGroup, (value: string) => SQL | undefined> = {
 };
 
 const search = (text: string) =>
-  text.split(" ").map((word) => {
-    const pattern = `%${word.replace(/[\\%_]/g, "\\$&")}%`;
-    return or(ilike(jobs.title, pattern), ilike(companies.name, pattern));
-  });
+  text
+    .split(" ")
+    .slice(0, MAX_SEARCH_WORDS)
+    .map((word) => {
+      const pattern = `%${word.replace(/[\\%_]/g, "\\$&")}%`;
+      return or(ilike(jobs.title, pattern), ilike(companies.name, pattern));
+    });
 
 function matches(query: JobQuery, ignored?: FilterGroup) {
-  const groups = Object.keys(filters) as FilterGroup[];
+  const groups = Object.keys(filters) as (keyof typeof filters)[];
   return and(
     isOpen,
     ...search(query.cari),
+    ignored !== "kota" && query.kota.length > 0
+      ? inArray(cityGroup, query.kota)
+      : undefined,
     ...groups
       .filter((group) => group !== ignored)
       .map((group) => or(...query[group].map(filters[group]))),

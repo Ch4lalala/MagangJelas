@@ -25,6 +25,13 @@ test("alamat ngawur jatuh ke nilai awal", () => {
   expect(isFiltered(empty)).toBe(false);
 });
 
+test("jumlah kota di alamat dibatasi setelah yang dobel dibuang", () => {
+  const cities = Array.from({ length: 1700 }, (_, index) => `Kota ${index}`);
+  expect(parseJobQuery({ kota: ["Kota 0", ...cities] }).kota).toEqual(
+    cities.slice(0, 20),
+  );
+});
+
 test("alamat dan saringan bisa bolak-balik tanpa berubah", () => {
   const query = parseJobQuery({
     cari: "  data   intern ",

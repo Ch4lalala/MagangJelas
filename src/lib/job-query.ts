@@ -48,6 +48,9 @@ export type JobQuery = Record<FilterGroup, string[]> & {
 type SearchParams = Record<string, string | string[] | undefined>;
 
 const MAX_TEXT = 100;
+// Alamat bisa ditulis siapa saja, dan setiap kota atau kata menambah kerja database
+const MAX_CITIES = 20;
+export const MAX_SEARCH_WORDS = 10;
 // PostgreSQL menolak huruf NUL di dalam teks
 const cleanText = (text: string) =>
   text.replaceAll("\0", "").replace(/\s+/g, " ").trim().slice(0, MAX_TEXT);
@@ -62,7 +65,10 @@ export function parseJobQuery(params: SearchParams): JobQuery {
     cari: cleanText(all("cari")[0] ?? ""),
     posisi: chosen("posisi"),
     mode: chosen("mode"),
-    kota: [...new Set(all("kota").map(cleanText).filter(Boolean))],
+    kota: [...new Set(all("kota").map(cleanText).filter(Boolean))].slice(
+      0,
+      MAX_CITIES,
+    ),
     tayang: chosen("tayang").slice(0, 1),
     bayaran: chosen("bayaran"),
     lama: chosen("lama"),

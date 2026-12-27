@@ -22,6 +22,7 @@ export default async function JobsPage({
     await listOpenJobs(query);
   const t = await getTranslations("Jobs");
   const { Filters } = await getMessages();
+  const filtered = isFiltered(query);
   const now = new Date();
 
   return (
@@ -49,34 +50,30 @@ export default async function JobsPage({
         </FilterBar>
       </NextIntlClientProvider>
       <div className="mt-5">
-        {total === 0 && !isFiltered(query) && (
+        {total === 0 ? (
           <EmptyState
             icon={<IconSearch size={30} aria-hidden />}
-            title={t("noneOpen")}
-            text={t("noneOpenHint")}
-          />
-        )}
-        {total === 0 && isFiltered(query) && (
-          <EmptyState
-            icon={<IconSearch size={30} aria-hidden />}
-            title={t("noMatch")}
-            text={t("noMatchHint")}
+            title={t(filtered ? "noMatch" : "noneOpen")}
+            text={t(filtered ? "noMatchHint" : "noneOpenHint")}
           >
-            <Link
-              href={jobListHref(resetAll(query))}
-              className="flex h-12 items-center rounded-control bg-ink px-5 font-bold text-panel"
-            >
-              {t("resetAll")}
-            </Link>
+            {filtered && (
+              <Link
+                href={jobListHref(resetAll(query))}
+                className="flex h-12 items-center rounded-control bg-ink px-5 font-bold text-panel"
+              >
+                {t("resetAll")}
+              </Link>
+            )}
           </EmptyState>
+        ) : (
+          <ul className="grid gap-x-6 gap-y-4 md:grid-cols-2 xl:grid-cols-3">
+            {items.map((job) => (
+              <li key={job.id} className="min-w-0">
+                <JobCard job={job} now={now} />
+              </li>
+            ))}
+          </ul>
         )}
-        <ul className="grid gap-x-6 gap-y-4 md:grid-cols-2 xl:grid-cols-3">
-          {items.map((job) => (
-            <li key={job.id} className="min-w-0">
-              <JobCard job={job} now={now} />
-            </li>
-          ))}
-        </ul>
       </div>
       {pageCount > 1 && (
         <Pagination query={query} page={page} pageCount={pageCount}>
