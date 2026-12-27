@@ -1,7 +1,59 @@
 {
-  "Home": {
-    "title": "IT internships that pay their interns",
+  "Site": {
     "description": "An IT internship board for students in Indonesia that only lists internships that pay their interns.",
-    "otherLanguage": "Baca dalam bahasa Indonesia"
+    "menu": "Main menu",
+    "internships": "Internships",
+    "jobs": "Browse",
+    "reportHint": "See a problem with a listing? Report it from its page.",
+    "otherLanguage": "Bahasa Indonesia"
+  },
+  "Jobs": {
+    "title": "IT internships",
+    "subtitle": "All paid, and checked before they go live.",
+    "sort": "Sort",
+    "sortBy": {
+      "terbaru": "Newest",
+      "bayaran": "Pay",
+      "tutup": "Closing date"
+    },
+    "results": "{total, number} <label>{total, plural, one {result} other {results}}</label>",
+    "empty": "No open internships yet. Try again tomorrow.",
+    "pages": "Internship pages",
+    "showing": "Showing {from}–{to} of {total, number}",
+    "page": "Page {page}",
+    "previous": "Previous",
+    "next": "Next"
+  },
+  "JobCard": {
+    "posted": "Posted {days, plural, =0 {{hours, plural, =0 {just now} one {# hour ago} other {# hours ago}}} =1 {yesterday} other {# days ago}}",
+    "closingSoon": "Closes {days, plural, =0 {today} =1 {tomorrow} other {in # days}}",
+    "new": "New",
+    "closesOn": "Closes {date}",
+    "moreSkills": "+{count} more",
+    "fromHome": "Remote",
+    "noCity": "City not stated",
+    "workMode": {
+      "wfo": "On-site",
+      "hybrid": "Hybrid",
+      "wfh_id": "Remote within Indonesia",
+      "wfh_global": "Remote worldwide",
+      "unknown": "work mode not stated"
+    },
+    "fromHomeMode": {
+      "wfh_id": "within Indonesia",
+      "wfh_global": "worldwide"
+    },
+    "duration": "{range} {months, plural, one {month} other {months}}",
+    "paid": "Paid",
+    "million": "{amount}M",
+    "thousand": "{amount}K",
+    "one": "{amount}",
+    "payPeriod": {
+      "hour": "{amount}/hour",
+      "month": "{amount}/month",
+      "total": "{amount} total"
+    },
+    "payFrom": "from {amount}",
+    "payUpTo": "up to {amount}"
   }
 }

@@ -1,4 +1,5 @@
 import { sql } from "drizzle-orm";
+import { dateInWib } from "../lib/wib.ts";
 import { assertLocalDatabase } from "./assert-local-database.ts";
 import { db } from "./index.ts";
 import { companies, exchangeRates, jobs } from "./schema.ts";
@@ -7,9 +8,6 @@ import { sampleCompanies, sampleJobs } from "./seed-data.ts";
 assertLocalDatabase(process.env.DATABASE_URL);
 
 const daysFromNow = (days: number) => new Date(Date.now() + days * 86_400_000);
-const dateInWib = new Intl.DateTimeFormat("sv-SE", {
-  timeZone: "Asia/Jakarta",
-});
 const slugify = (text: string) =>
   text
     .toLowerCase()
@@ -74,7 +72,7 @@ await db.transaction(async (tx) => {
           closesAt:
             closesInDays === undefined
               ? null
-              : dateInWib.format(daysFromNow(closesInDays)),
+              : dateInWib(daysFromNow(closesInDays)),
           lastCheckedAt: daysFromNow(-checkedDaysAgo),
         };
       },

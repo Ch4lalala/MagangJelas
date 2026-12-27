@@ -14,6 +14,7 @@ test.each([
   "",
   "postgres://a:b@postgres:5432/magangjelas",
   "postgres://a:b@db.contoh.com:5432/localhost",
+  "postgres://a:b@localhost:5432/magangjelas?host=db.contoh.com",
 ])("menolak %s", (url) => {
   expect(() => assertLocalDatabase(url)).toThrow("database lokal");
 });

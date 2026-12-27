@@ -17,6 +17,7 @@
     "db:seed": "node --env-file-if-exists=.env src/db/seed.ts"
   },
   "dependencies": {
+    "@tabler/icons-react": "3.62.0",
     "drizzle-orm": "0.45.4",
     "next": "16.5.3",
     "next-intl": "4.17.5",

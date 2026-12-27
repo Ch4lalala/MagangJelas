@@ -1,7 +1,59 @@
 {
-  "Home": {
-    "title": "Magang IT yang membayar pesertanya",
+  "Site": {
     "description": "Papan magang IT untuk mahasiswa Indonesia yang hanya menampilkan magang yang membayar pesertanya.",
-    "otherLanguage": "Read in English"
+    "menu": "Menu utama",
+    "internships": "Magang",
+    "jobs": "Lowongan",
+    "reportHint": "Ada lowongan yang bermasalah? Laporkan dari halaman lowongannya.",
+    "otherLanguage": "English"
+  },
+  "Jobs": {
+    "title": "Lowongan magang IT",
+    "subtitle": "Semuanya dibayar dan sudah dicek sebelum tampil.",
+    "sort": "Urutkan",
+    "sortBy": {
+      "terbaru": "Terbaru",
+      "bayaran": "Bayaran",
+      "tutup": "Tanggal tutup"
+    },
+    "results": "{total, number} <label>hasil</label>",
+    "empty": "Belum ada lowongan yang buka. Coba lagi besok.",
+    "pages": "Halaman lowongan",
+    "showing": "Menampilkan {from}–{to} dari {total, number}",
+    "page": "Halaman {page}",
+    "previous": "Sebelumnya",
+    "next": "Berikutnya"
+  },
+  "JobCard": {
+    "posted": "Tayang {days, plural, =0 {{hours, plural, =0 {baru saja} other {# jam lalu}}} =1 {kemarin} other {# hari lalu}}",
+    "closingSoon": "Tutup {days, plural, =0 {hari ini} =1 {besok} other {# hari lagi}}",
+    "new": "Baru",
+    "closesOn": "Tutup {date}",
+    "moreSkills": "+{count} lagi",
+    "fromHome": "Dari rumah",
+    "noCity": "Kota belum ditulis",
+    "workMode": {
+      "wfo": "WFO",
+      "hybrid": "Hybrid",
+      "wfh_id": "WFH Indonesia",
+      "wfh_global": "WFH global",
+      "unknown": "mode kerja belum ditulis"
+    },
+    "fromHomeMode": {
+      "wfh_id": "WFH Indonesia",
+      "wfh_global": "WFH global"
+    },
+    "duration": "{range} bulan",
+    "paid": "Paid",
+    "million": "{amount} juta",
+    "thousand": "{amount} ribu",
+    "one": "{amount}",
+    "payPeriod": {
+      "hour": "{amount}/jam",
+      "month": "{amount}/bulan",
+      "total": "{amount} total"
+    },
+    "payFrom": "mulai {amount}",
+    "payUpTo": "sampai {amount}"
   }
 }
