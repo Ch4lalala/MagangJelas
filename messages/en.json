@@ -47,7 +47,6 @@
     "paid": "Paid",
     "million": "{amount}M",
     "thousand": "{amount}K",
-    "one": "{amount}",
     "payPeriod": {
       "hour": "{amount}/hour",
       "month": "{amount}/month",

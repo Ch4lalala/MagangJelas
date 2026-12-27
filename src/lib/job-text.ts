@@ -70,10 +70,7 @@ function amountText(
         value: number.format(pay / 1_000_000),
       } as const;
     }
-    if (pay >= 1_000) {
-      return { unit: "thousand", value: number.format(pay / 1_000) } as const;
-    }
-    return { unit: "one", value: number.format(pay) } as const;
+    return { unit: "thousand", value: number.format(pay / 1_000) } as const;
   });
   const [first, last] = [parts[0], parts[parts.length - 1]];
 

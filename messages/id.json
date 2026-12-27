@@ -47,7 +47,6 @@
     "paid": "Paid",
     "million": "{amount} juta",
     "thousand": "{amount} ribu",
-    "one": "{amount}",
     "payPeriod": {
       "hour": "{amount}/jam",
       "month": "{amount}/bulan",

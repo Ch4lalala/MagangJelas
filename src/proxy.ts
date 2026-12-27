@@ -1,20 +1,35 @@
 import { type NextRequest, NextResponse } from "next/server";
 import createMiddleware from "next-intl/middleware";
-import { LOCALE_COOKIE, routing } from "./i18n/routing";
+import { localeCookie, routing } from "./i18n/routing";
 
-// Tanpa cookie di sini, supaya yang diingat hanya bahasa yang dipilih lewat tautan bahasa
+// Cookie-nya diatur di bawah, karena membuka alamat /en saja belum berarti memilih bahasa
 const handleLocale = createMiddleware({ ...routing, localeCookie: false });
+
+// Untuk tautan bahasa yang dibuka di tab baru atau tanpa JavaScript.
+// Alamat /id hanya dipakai tautan itu, sedangkan /en juga bisa datang dari situs lain.
+function isPickingLanguage(locale: string, headers: Headers) {
+  return (
+    locale === "id" ||
+    (headers.get("sec-fetch-dest") === "document" &&
+      headers.get("sec-fetch-site") === "same-origin")
+  );
+}
 
 export function proxy(request: NextRequest) {
   const { pathname, search } = request.nextUrl;
-  const hasLocalePrefix = /^\/(id|en)(\/|$)/.test(pathname);
+  const locale = pathname.match(/^\/(id|en)(?=\/|$)/)?.[1];
 
-  if (!hasLocalePrefix && request.cookies.get(LOCALE_COOKIE)?.value === "en") {
+  if (!locale && request.cookies.get(localeCookie.name)?.value === "en") {
     return NextResponse.redirect(
       new URL(`/en${pathname.replace(/\/$/, "")}${search}`, request.url),
     );
   }
-  return handleLocale(request);
+
+  const response = handleLocale(request);
+  if (locale && isPickingLanguage(locale, request.headers)) {
+    response.cookies.set({ ...localeCookie, value: locale });
+  }
+  return response;
 }
 
 export const config = {

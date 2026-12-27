@@ -1,4 +1,4 @@
-import { asc, count, desc, eq, getTableColumns, sql } from "drizzle-orm";
+import { asc, count, desc, eq, sql } from "drizzle-orm";
 import { db } from "./index.ts";
 import { companies, exchangeRates, jobs } from "./schema.ts";
 
@@ -13,7 +13,7 @@ end`;
 const monthlyPayInIdr = sql`coalesce(${jobs.payMin}, ${jobs.payMax})
   * case ${jobs.payPeriod}
       when 'hour' then 160
-      when 'total' then 1.0 / coalesce(${jobs.durationMinMonths}, 1)
+      when 'total' then 1.0 / greatest(${jobs.durationMinMonths}, 1)
       else 1
     end
   * case when ${jobs.payCurrency} = 'IDR' then 1 else ${exchangeRates.rateToIdr} end`;
@@ -38,7 +38,18 @@ export async function listOpenJobs(sort: Sort, requestedPage: number) {
 
   const items = await db
     .select({
-      ...getTableColumns(jobs),
+      id: jobs.id,
+      title: jobs.title,
+      city: jobs.city,
+      workMode: jobs.workMode,
+      durationMinMonths: jobs.durationMinMonths,
+      durationMaxMonths: jobs.durationMaxMonths,
+      payMin: jobs.payMin,
+      payMax: jobs.payMax,
+      payCurrency: jobs.payCurrency,
+      payPeriod: jobs.payPeriod,
+      skills: jobs.skills,
+      closesAt: jobs.closesAt,
       publishedAt: sql<Date>`${jobs.publishedAt}`.mapWith(jobs.publishedAt),
       companyName: companies.name,
       companyLogoPath: companies.logoPath,

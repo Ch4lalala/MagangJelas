@@ -66,3 +66,37 @@ test("ganti bahasa tetap di halaman yang sama dan diingat", async ({
   await page.reload();
   await expect(page.locator("html")).toHaveAttribute("lang", "id");
 });
+
+test("tautan bahasa bekerja di tab baru dan tanpa JavaScript", async ({
+  browser,
+}) => {
+  for (const javaScriptEnabled of [true, false]) {
+    const context = await browser.newContext({ javaScriptEnabled });
+    const page = await context.newPage();
+
+    for (const [link, path, lang] of [
+      ["English", "/en", "en"],
+      ["Bahasa Indonesia", "/", "id"],
+    ]) {
+      await page.goto("/?halaman=2");
+      const [newTab] = await Promise.all([
+        context.waitForEvent("page"),
+        page.getByRole("link", { name: link }).click({ button: "middle" }),
+      ]);
+      await expect(newTab).toHaveURL(`${path}?halaman=2`);
+      await expect(newTab.locator("html")).toHaveAttribute("lang", lang);
+      await newTab.goto("/");
+      await expect(newTab.locator("html")).toHaveAttribute("lang", lang);
+    }
+    await context.close();
+  }
+});
+
+test("membuka alamat /en dari luar belum dianggap memilih bahasa", async ({
+  page,
+}) => {
+  await page.goto("/en");
+  await expect(page.locator("html")).toHaveAttribute("lang", "en");
+  await page.goto("/");
+  await expect(page.locator("html")).toHaveAttribute("lang", "id");
+});
