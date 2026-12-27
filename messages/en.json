@@ -147,5 +147,30 @@
     "closedWithoutDate": "{title} at {company} is no longer open.",
     "seeAllJobs": "See all listings",
     "otherJobs": "Other listings still open"
+  },
+  "Report": {
+    "open": "Report this listing",
+    "close": "Close",
+    "title": "Something wrong with this listing?",
+    "reason": "Reason",
+    "reasons": {
+      "asks_money": "Asks applicants for money",
+      "suspicious": "Suspicious or a scam",
+      "wrong_info": "Wrong or misleading info",
+      "closed": "Already closed",
+      "other": "Another reason"
+    },
+    "note": "Tell us a bit more (optional)",
+    "notePlaceholder": "Example: asked to transfer a deposit",
+    "send": "Send report",
+    "sending": "Sending…",
+    "promise": "We check every report ourselves. If it holds up, we remove the listing.",
+    "status": {
+      "sent": "We’ve got your report. The listing stays up until we finish checking it.",
+      "invalid": "Your report wasn’t sent. Choose a reason, then send it again.",
+      "limited": "Too many reports from your network. Try again in an hour.",
+      "failed": "Your report wasn’t sent. Check your connection or try again shortly."
+    },
+    "thanks": "Thank you"
   }
 }

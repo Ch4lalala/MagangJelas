@@ -1,5 +1,7 @@
 import { defineConfig } from "@playwright/test";
 
+if (!process.env.DATABASE_URL) process.loadEnvFile();
+
 const baseURL = `http://localhost:${process.env.PORT ?? 3000}`;
 
 export default defineConfig({

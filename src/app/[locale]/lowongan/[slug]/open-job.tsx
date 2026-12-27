@@ -7,9 +7,15 @@ import {
   IconExternalLink,
   IconMapPin,
 } from "@tabler/icons-react";
-import { useLocale, useTranslations } from "next-intl";
+import {
+  NextIntlClientProvider,
+  useLocale,
+  useMessages,
+  useTranslations,
+} from "next-intl";
 import { CompanyLogo } from "@/components/company-logo";
 import type { JobDetail } from "@/db/jobs";
+import { reportReason } from "@/db/schema";
 import { Link } from "@/i18n/navigation";
 import {
   dateText,
@@ -18,8 +24,10 @@ import {
   locationText,
   payText,
 } from "@/lib/job-text";
+import { MAX_NOTE_LENGTH } from "@/lib/report-limit";
 import { dateInWib, daysBetween } from "@/lib/wib";
 import { Description } from "./description";
+import { Report } from "./report";
 
 export function OpenJob({
   job,
@@ -31,6 +39,7 @@ export function OpenJob({
   const t = useTranslations("JobDetail");
   const tCard = useTranslations("JobCard");
   const locale = useLocale();
+  const { Report: reportMessages } = useMessages();
   const now = new Date();
   const marker = getMarker(job, now);
   const location = locationText(job, tCard);
@@ -198,17 +207,27 @@ export function OpenJob({
           )}
         </div>
 
-        <p className="border-line border-t pt-5 text-ink-muted">
-          {t.rich("source", {
-            source,
-            date: dateText(dateInWib(job.lastCheckedAt), locale, "numeric"),
-            link: (chunks) => (
-              <a href={job.sourceUrl} className="underline">
-                {chunks}
-              </a>
-            ),
-          })}
-        </p>
+        <div className="flex flex-wrap justify-between gap-4 border-line border-t pt-5">
+          <p className="text-ink-muted">
+            {t.rich("source", {
+              source,
+              date: dateText(dateInWib(job.lastCheckedAt), locale, "numeric"),
+              link: (chunks) => (
+                <a href={job.sourceUrl} className="-my-3 py-3 underline">
+                  {chunks}
+                </a>
+              ),
+            })}
+          </p>
+          <NextIntlClientProvider messages={{ Report: reportMessages }}>
+            <Report
+              slug={job.slug}
+              jobName={`${job.title}, ${job.companyName}`}
+              reasons={reportReason.enumValues}
+              maxNoteLength={MAX_NOTE_LENGTH}
+            />
+          </NextIntlClientProvider>
+        </div>
       </article>
     </main>
   );

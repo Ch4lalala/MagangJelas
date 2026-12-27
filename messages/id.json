@@ -147,5 +147,30 @@
     "closedWithoutDate": "{title} di {company} sudah tidak dibuka.",
     "seeAllJobs": "Lihat semua lowongan",
     "otherJobs": "Lowongan lain yang masih buka"
+  },
+  "Report": {
+    "open": "Laporkan lowongan ini",
+    "close": "Tutup",
+    "title": "Ada yang salah dengan lowongan ini?",
+    "reason": "Alasan",
+    "reasons": {
+      "asks_money": "Meminta uang dari pelamar",
+      "suspicious": "Mencurigakan atau penipuan",
+      "wrong_info": "Infonya salah atau tidak sesuai",
+      "closed": "Sudah tutup",
+      "other": "Alasan lain"
+    },
+    "note": "Ceritakan sedikit (boleh kosong)",
+    "notePlaceholder": "Contoh: diminta transfer deposit",
+    "send": "Kirim laporan",
+    "sending": "Mengirim…",
+    "promise": "Setiap laporan kami periksa sendiri. Kalau terbukti, lowongannya kami hapus.",
+    "status": {
+      "sent": "Laporanmu sudah kami terima. Lowongannya tetap tampil sampai selesai kami periksa.",
+      "invalid": "Laporannya belum terkirim. Pilih satu alasan, lalu kirim lagi.",
+      "limited": "Terlalu banyak laporan dari jaringanmu. Coba lagi satu jam lagi.",
+      "failed": "Laporannya belum terkirim. Periksa internetmu atau coba lagi sebentar lagi."
+    },
+    "thanks": "Terima kasih"
   }
 }
