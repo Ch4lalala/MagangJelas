@@ -92,11 +92,24 @@ test("tautan bahasa bekerja di tab baru dan tanpa JavaScript", async ({
   }
 });
 
-test("membuka alamat /en dari luar belum dianggap memilih bahasa", async ({
-  page,
+test("membuka dan menjelajahi /en tanpa memilih tidak mengubah bahasa", async ({
+  browser,
 }) => {
-  await page.goto("/en");
-  await expect(page.locator("html")).toHaveAttribute("lang", "en");
-  await page.goto("/");
-  await expect(page.locator("html")).toHaveAttribute("lang", "id");
+  for (const javaScriptEnabled of [true, false]) {
+    const context = await browser.newContext({ javaScriptEnabled });
+    const page = await context.newPage();
+    await page.goto("/en");
+    await page.getByRole("link", { name: "Bahasa Indonesia" }).click();
+    await expect(page).toHaveURL("/");
+
+    await page.goto("/en");
+    await page.reload();
+    await page.getByRole("link", { name: "Next" }).click();
+    await expect(page).toHaveURL("/en?halaman=2");
+    await page.reload();
+
+    await page.goto("/");
+    await expect(page.locator("html")).toHaveAttribute("lang", "id");
+    await context.close();
+  }
 });

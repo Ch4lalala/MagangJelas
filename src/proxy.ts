@@ -1,35 +1,39 @@
 import { type NextRequest, NextResponse } from "next/server";
+import { hasLocale } from "next-intl";
 import createMiddleware from "next-intl/middleware";
-import { localeCookie, routing } from "./i18n/routing";
+import { routing } from "./i18n/routing";
 
-// Cookie-nya diatur di bawah, karena membuka alamat /en saja belum berarti memilih bahasa
-const handleLocale = createMiddleware({ ...routing, localeCookie: false });
-
-// Untuk tautan bahasa yang dibuka di tab baru atau tanpa JavaScript.
-// Alamat /id hanya dipakai tautan itu, sedangkan /en juga bisa datang dari situs lain.
-function isPickingLanguage(locale: string, headers: Headers) {
-  return (
-    locale === "id" ||
-    (headers.get("sec-fetch-dest") === "document" &&
-      headers.get("sec-fetch-site") === "same-origin")
-  );
-}
+const LOCALE_COOKIE = "NEXT_LOCALE";
+const handleLocale = createMiddleware(routing);
 
 export function proxy(request: NextRequest) {
-  const { pathname, search } = request.nextUrl;
-  const locale = pathname.match(/^\/(id|en)(?=\/|$)/)?.[1];
+  const url = request.nextUrl.clone();
+  const prefix = url.pathname.match(/^\/(id|en)(?=\/|$)/)?.[1];
+  const requested = url.searchParams.get("bahasa") ?? prefix;
 
-  if (!locale && request.cookies.get(localeCookie.name)?.value === "en") {
-    return NextResponse.redirect(
-      new URL(`/en${pathname.replace(/\/$/, "")}${search}`, request.url),
-    );
+  // Bahasa hanya diingat dari ?bahasa= di tautan bahasa, atau dari awalan /id
+  // yang selalu berarti minta bahasa Indonesia. Membuka /en saja belum memilih.
+  if (
+    hasLocale(routing.locales, requested) &&
+    (requested === "id" || url.searchParams.has("bahasa"))
+  ) {
+    const path = prefix ? url.pathname.slice(3) : url.pathname;
+    url.pathname = requested === "en" ? `/en${path}` : path;
+    url.searchParams.delete("bahasa");
+
+    const response = NextResponse.redirect(url);
+    response.cookies.set(LOCALE_COOKIE, requested, {
+      maxAge: 60 * 60 * 24 * 365,
+      sameSite: "lax",
+    });
+    return response;
   }
 
-  const response = handleLocale(request);
-  if (locale && isPickingLanguage(locale, request.headers)) {
-    response.cookies.set({ ...localeCookie, value: locale });
+  if (!prefix && request.cookies.get(LOCALE_COOKIE)?.value === "en") {
+    url.pathname = `/en${url.pathname}`;
+    return NextResponse.redirect(url);
   }
-  return response;
+  return handleLocale(request);
 }
 
 export const config = {
