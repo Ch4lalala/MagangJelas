@@ -172,8 +172,12 @@ function logosIn($: cheerio.CheerioAPI, pageUrl: string) {
       .sort((one, other) => iconSize(other.attribs) - iconSize(one.attribs))
       .map(({ attribs }) => attribs.href);
   const addresses = [
-    ...jsonLdIn($, /(Organization|Corporation|Business)$/).map(
-      ({ logo }) => logo,
+    // Kalau sama dengan “image”, sering kali isinya foto, bukan logo
+    ...jsonLdIn($, /(Organization|Corporation|Business)$/).flatMap(
+      ({ logo, image }) =>
+        imageAddress(logo, pageUrl) === imageAddress(image, pageUrl)
+          ? []
+          : [logo],
     ),
     ...icons("apple-touch-icon"),
     ...icons("icon"),

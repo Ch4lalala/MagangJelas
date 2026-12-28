@@ -129,7 +129,7 @@ POST https://api.apify.com/v2/actors/valig~linkedin-jobs-scraper/run-sync-get-da
 
 **Logo perusahaan.** Actor LinkedIn tidak memberikannya, jadi ambil dari situs resmi perusahaan, sekali per perusahaan.
 
-- Urutannya: `logo` di data JobPosting atau Organization, `apple-touch-icon`, lalu ikon situs yang paling besar. Abaikan yang lebih kecil dari 64 px. Kalau tidak ada, tampilkan inisial.
+- Urutannya: `logo` di data JobPosting atau Organization, `apple-touch-icon`, lalu ikon situs yang paling besar. Abaikan yang lebih kecil dari 64 px, `logo` yang sama dengan `image` (sering kali foto), dan ikon bawaan template. Kalau tidak ada, tampilkan inisial.
 - Patuhi `robots.txt`. Jangan mengambil logo dari LinkedIn atau aplikasi loker.
 - Ubah semuanya, termasuk SVG, menjadi WebP 256 px lalu simpan sendiri. Batasi ukuran unduhannya 2 MB, dan tolak alamat jaringan dalam.
 - Admin melihat logonya di antrean dan bisa menggantinya. File yang diunggah admin melewati pengubahan yang sama.

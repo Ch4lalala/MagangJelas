@@ -125,3 +125,17 @@ test.each([
 ])("larangan bot di syarat situs: %s", (text, isForbidden) => {
   expect(forbidsBots(text)).toBe(isForbidden);
 });
+
+test("logo yang sama dengan foto situsnya dilewati", () => {
+  const organization = (data: object) =>
+    `<script type="application/ld+json">${JSON.stringify({ "@type": "Organization", ...data })}</script>`;
+  const icon = '<link rel="apple-touch-icon" href="/ikon.png">';
+  const logosOf = (data: object) => page("", icon + organization(data)).logos;
+  expect(logosOf({ logo: "/tim.jpg", image: "/tim.jpg" })).toEqual([
+    "https://lumbung.example/ikon.png",
+  ]);
+  expect(logosOf({ logo: { url: "/logo.png" }, image: "/tim.jpg" })).toEqual([
+    "https://lumbung.example/logo.png",
+    "https://lumbung.example/ikon.png",
+  ]);
+});
