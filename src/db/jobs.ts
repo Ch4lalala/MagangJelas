@@ -17,7 +17,7 @@ import {
   type FilterGroup,
   type JobQuery,
   MAX_SEARCH_WORDS,
-} from "@/lib/job-query";
+} from "../lib/job-query.ts";
 import { db } from "./index.ts";
 import { companies, exchangeRates, jobs } from "./schema.ts";
 

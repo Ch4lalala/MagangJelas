@@ -1,0 +1,127 @@
+import { expect, test } from "vitest";
+import {
+  forbidsBots,
+  internshipLinks,
+  readPage,
+  stillLists,
+} from "./read-page.ts";
+
+const url = "https://lumbung.example/karier";
+const filler = "Kami membuat aplikasi kasir untuk koperasi. ".repeat(8);
+const page = (body: string, head = "") =>
+  readPage({
+    url,
+    html: `<html><head>${head}</head><body>${body}<p>${filler}</p></body></html>`,
+  });
+const jobData = (data: object) =>
+  `<script type="application/ld+json">${JSON.stringify({ "@type": "JobPosting", ...data })}</script>`;
+
+test("data JobPosting dipakai, dan hanya yang magang", () => {
+  const { postings } = page(
+    jobData({
+      title: "Backend Intern",
+      description: "&lt;ul&gt;&lt;li&gt;Membuat API&lt;/li&gt;&lt;/ul&gt;",
+      validThrough: "2027-01-31T23:59:00+07:00",
+      jobLocation: { address: { addressLocality: "Bandung" } },
+      baseSalary: {
+        currency: "IDR",
+        value: { value: 2_500_000, unitText: "MONTH" },
+      },
+      url: "/karier/backend?utm_source=google",
+    }) + jobData({ title: "Senior Accountant" }),
+  );
+  expect(postings).toHaveLength(1);
+  expect(postings[0]).toMatchObject({
+    url: "https://lumbung.example/karier/backend",
+    title: "Backend Intern",
+    text: "- Membuat API",
+    facts: {
+      city: "Bandung",
+      closesAt: "2027-01-31",
+      payMin: 2_500_000,
+      payMax: 2_500_000,
+      payPeriod: "month",
+    },
+  });
+});
+
+test("lowongan di luar Indonesia ditandai, kecuali yang jarak jauh", () => {
+  const place = { jobLocation: { address: { addressCountry: "SG" } } };
+  const isAbroad = (data: object) =>
+    page(jobData({ title: "Web Intern", ...place, ...data })).postings[0]
+      .isAbroad;
+  expect(isAbroad({})).toBe(true);
+  expect(isAbroad({ jobLocationType: "TELECOMMUTE" })).toBe(false);
+});
+
+test("data JobPosting yang rusak tidak menggagalkan halamannya", () => {
+  const broken = page('<script type="application/ld+json">{rusak</script>');
+  expect(broken.postings).toEqual([]);
+  expect(broken.isReadable).toBe(true);
+});
+
+test("tautan magang ditemukan dari teks atau alamatnya", () => {
+  const links = internshipLinks(
+    page(
+      '<a href="/karier/web">Magang Web</a><a href="/job/qa-intern">Details</a><a href="/karier/cto">CTO</a><a href="/brosur-magang.pdf">Magang</a>',
+    ),
+  );
+  expect(links.map((link) => new URL(link.url).pathname)).toEqual([
+    "/karier/web",
+    "/job/qa-intern",
+  ]);
+});
+
+test("halaman tanpa data JobPosting dibaca sebagai teks", () => {
+  const posting = page(
+    "<nav>Menu</nav><h1>QA Intern – Arabic</h1><h2>Syarat</h2><ul><li><p>Teliti</p></li></ul>",
+  ).asSinglePosting();
+  expect(posting?.title).toBe("QA Intern – Arabic");
+  expect(posting?.text).toMatch(/^Syarat\n- Teliti\n/);
+});
+
+test("lowongan lain di bawahnya tidak ikut", () => {
+  const work = "Membuat dan menguji API untuk aplikasi kasir koperasi. ".repeat(
+    8,
+  );
+  const posting = page(
+    `<h1>Web Intern</h1><p>${work}</p><h2>Karier Lainnya</h2><p>Finance Intern</p>`,
+  ).asSinglePosting();
+  expect(posting?.text).toBe(work.trim());
+});
+
+test("berita dan halaman umum bukan lowongan", () => {
+  expect(page("<h1>Program Magang</h1>").asSinglePosting()).toBeNull();
+  const news = page(
+    "<h1>Magang Programmer Dibuka</h1>",
+    '<script type="application/ld+json">{"@type":"NewsArticle"}</script>',
+  );
+  expect(news.asSinglePosting()).toBeNull();
+});
+
+test("ribuan baris kosong tidak membuat worker macet", () => {
+  const start = performance.now();
+  page(`<h1>Web Intern</h1>${"<br>".repeat(100_000)}`).asSinglePosting();
+  expect(performance.now() - start).toBeLessThan(3_000);
+});
+
+test("halaman yang butuh JavaScript dianggap tidak terbaca", () => {
+  const empty = readPage({ url, html: '<div id="root"></div>' });
+  expect(empty.isReadable).toBe(false);
+});
+
+test("lowongan yang hilang atau ditutup dikenali", () => {
+  expect(stillLists(page("<h1>Web Intern</h1>"), "Web Intern")).toBe(true);
+  expect(stillLists(page("<h1>Karier</h1>"), "Web Intern")).toBe(false);
+  const closed = page("<h1>Web Intern</h1>Lowongan ini sudah ditutup");
+  expect(stillLists(closed, "Web Intern")).toBe(false);
+});
+
+test.each([
+  ["Dilarang melakukan scraping pada situs ini", true],
+  ["You may not use any robot or spider", true],
+  ["Akun hanya boleh dipakai satu orang", false],
+  ["Chatbot kami menjawab setiap hari", false],
+])("larangan bot di syarat situs: %s", (text, isForbidden) => {
+  expect(forbidsBots(text)).toBe(isForbidden);
+});

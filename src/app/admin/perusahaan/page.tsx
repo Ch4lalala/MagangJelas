@@ -131,7 +131,8 @@ export default async function CompaniesPage() {
         )}
         <p className="text-ink-muted text-small">
           Perusahaan baru masuk ke sini otomatis setelah lowongan pertamanya
-          kamu setujui. Merah berarti sudah lebih dari 7 hari tidak dicek.
+          kamu setujui. Yang otomatis dicek setiap hari. Merah berarti sudah
+          lebih dari 7 hari tidak dicek.
         </p>
       </main>
     </>

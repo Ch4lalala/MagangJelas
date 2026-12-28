@@ -106,7 +106,7 @@ Buat perintah ini di langkah pertama tahap 1, lalu jaga supaya selalu jalan.
 | Perintah | Gunanya |
 | --- | --- |
 | `npm run dev` | Menjalankan web |
-| `npm run worker` | Menjalankan pekerjaan berkala |
+| `npm run worker` | Menjalankan pekerjaan berkala. Tambahkan `-- --sekarang` untuk mencari lowongan sekali |
 | `npm run check` | Lint, typecheck, dan tes unit |
 | `npm run test:e2e` | Tes di browser sungguhan |
 | `npm run db:migrate` | Menjalankan migrasi |

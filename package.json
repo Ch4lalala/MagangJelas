@@ -19,6 +19,7 @@
   "dependencies": {
     "@tabler/icons-react": "3.62.0",
     "better-auth": "1.7.32",
+    "cheerio": "1.2.0",
     "drizzle-orm": "0.45.4",
     "next": "16.5.3",
     "pg": "8.23.1",
@@ -26,6 +27,7 @@
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "resend": "6.51.2",
+    "robots-parser": "3.1.2",
     "zod": "4.6.7"
   },
   "devDependencies": {

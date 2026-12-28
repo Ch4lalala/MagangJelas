@@ -6,6 +6,8 @@ import {
   eq,
   exists,
   inArray,
+  isNotNull,
+  isNull,
   lte,
   ne,
   or,
@@ -13,13 +15,13 @@ import {
 } from "drizzle-orm";
 import { isOnLinkedIn, jobBoardOf, sourceNameOf } from "@/lib/job-input";
 import { checkRules, mentionsFee } from "@/lib/job-rules";
-import { slugify } from "@/lib/slug";
 import { dateInWib } from "@/lib/wib";
+import { freeSlug, isUsedByOther, type Transaction } from "./free-slug.ts";
 import { db } from "./index.ts";
+import { sameTitle } from "./intake.ts";
 import { isOpen } from "./jobs.ts";
 import { companies, jobs, logos, reports } from "./schema.ts";
 
-type Transaction = Parameters<Parameters<typeof db.transaction>[0]>[0];
 type NewJob = typeof jobs.$inferInsert;
 
 const jobWithCompany = { job: jobs, company: companies };
@@ -46,6 +48,8 @@ export async function listJobSuggestions() {
     db
       .select({ name: companies.name, logoPath: companies.logoPath })
       .from(companies)
+      // Situs yang ditandai worker tanpa pernah punya lowongan
+      .where(or(ne(companies.status, "new"), isNull(companies.manualReason)))
       .orderBy(asc(companies.name)),
     db
       .selectDistinct({ city: jobs.city })
@@ -81,27 +85,6 @@ async function findOrAddCompany(tx: Transaction, name: string) {
   if (known) return known;
   const [added] = await tx.insert(companies).values({ name }).returning();
   return added;
-}
-
-const isUsedByOther = (id: number | null) =>
-  id === null ? undefined : ne(jobs.id, id);
-
-async function freeSlug(tx: Transaction, id: number | null, text: string) {
-  const slug = slugify(text).slice(0, 100).replace(/-$/, "") || "lowongan";
-  const taken = await tx
-    .select({ slug: jobs.slug })
-    .from(jobs)
-    .where(
-      and(
-        or(eq(jobs.slug, slug), sql`${jobs.slug} ~ ${`^${slug}-[0-9]+$`}`),
-        isUsedByOther(id),
-      ),
-    );
-  const slugs = new Set(taken.map((job) => job.slug));
-  if (!slugs.has(slug)) return slug;
-  let number = 2;
-  while (slugs.has(`${slug}-${number}`)) number++;
-  return `${slug}-${number}`;
 }
 
 export type JobInput = Pick<
@@ -245,9 +228,11 @@ export const approveJob = (
         status: "published",
         publishedAt: job.publishedAt ?? now,
         lastCheckedAt: now,
+        missingSince: null,
         ...(isOnLinkedIn(job.sourceUrl) && { verifiedByAdminAt: now }),
       })
       .where(eq(jobs.id, id));
+    if (job.applyVia === "company") await removeLinkedInTwins(tx, job);
     await tx
       .update(companies)
       .set({ status: "watched" })
@@ -255,14 +240,74 @@ export const approveJob = (
     return null;
   });
 
-export async function rejectJob(id: number, rejectReason: string) {
-  const rejected = await db
+export const rejectJob = (
+  id: number,
+  rejectReason: string,
+  isSiteSuspicious: boolean,
+) =>
+  db.transaction(async (tx) => {
+    const [job] = await tx
+      .update(jobs)
+      .set({ status: "rejected", rejectReason })
+      .where(and(eq(jobs.id, id), eq(jobs.status, "pending")))
+      .returning();
+    if (!job) return false;
+    if (!isSiteSuspicious) return true;
+
+    const blocked = await tx
+      .update(companies)
+      .set({ status: "blocked" })
+      .where(and(eq(companies.id, job.companyId), eq(companies.status, "new")))
+      .returning({ id: companies.id });
+    if (blocked.length > 0) {
+      await tx
+        .update(jobs)
+        .set({ status: "rejected", rejectReason })
+        .where(
+          and(eq(jobs.companyId, job.companyId), eq(jobs.status, "pending")),
+        );
+    }
+    return true;
+  });
+
+const isMissing = and(isOpen, isNotNull(jobs.missingSince));
+
+export const listMissingJobs = () =>
+  db
+    .select(jobWithCompany)
+    .from(jobs)
+    .innerJoin(companies, eq(companies.id, jobs.companyId))
+    .where(isMissing)
+    .orderBy(asc(jobs.id));
+
+export async function decideMissingJob(id: number, isStillOpen: boolean) {
+  const now = new Date();
+  const changed = await db
     .update(jobs)
-    .set({ status: "rejected", rejectReason })
-    .where(and(eq(jobs.id, id), eq(jobs.status, "pending")))
+    .set(
+      isStillOpen
+        ? { missingSince: null, lastCheckedAt: now, verifiedByAdminAt: now }
+        : { closesAt: dateInWib(new Date(now.getTime() - 86_400_000)) },
+    )
+    .where(and(eq(jobs.id, id), isMissing))
     .returning({ id: jobs.id });
-  return rejected.length > 0;
+  return changed.length > 0;
 }
+
+const removeLinkedInTwins = (tx: Transaction, job: typeof jobs.$inferSelect) =>
+  tx
+    .update(jobs)
+    .set({ status: "removed" })
+    .where(
+      and(
+        eq(jobs.companyId, job.companyId),
+        eq(jobs.status, "published"),
+        eq(jobs.sourceName, "LinkedIn"),
+        ne(jobs.id, job.id),
+        sameTitle(job.title),
+        job.city ? or(isNull(jobs.city), eq(jobs.city, job.city)) : undefined,
+      ),
+    );
 
 const stillReported = and(
   inArray(jobs.status, ["published", "hidden"]),
@@ -389,7 +434,18 @@ export const saveCompany = (
       .from(companies)
       .where(eq(companies.id, id))
       .for("update");
-    await tx.update(companies).set(values).where(eq(companies.id, id));
+    await tx
+      .update(companies)
+      .set({
+        ...values,
+        // Alamat baru dicoba lagi oleh worker
+        ...(saved.careersUrl !== input.careersUrl && {
+          fetchMethod: "manual",
+          manualReason: null,
+          failedDays: 0,
+        }),
+      })
+      .where(eq(companies.id, id));
     if (saved.name !== input.name) {
       await tx
         .update(jobs)

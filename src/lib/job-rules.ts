@@ -1,7 +1,7 @@
 import type { jobs } from "@/db/schema";
-import { isOnLinkedIn } from "./job-input";
-import { dateText, payText, roleGroupText, workModeText } from "./job-text";
-import { dateInWib } from "./wib";
+import { isOnLinkedIn } from "./job-input.ts";
+import { dateText, payText, roleGroupText, workModeText } from "./job-text.ts";
+import { dateInWib, daysBetween } from "./wib.ts";
 
 type Job = Pick<
   typeof jobs.$inferSelect,
@@ -19,7 +19,13 @@ type Job = Pick<
   | "sourceName"
   | "sourceUrl"
   | "applyVia"
->;
+> &
+  Partial<
+    Pick<
+      typeof jobs.$inferSelect,
+      "evidence" | "foundVia" | "needsOfficialSearch" | "publishedAt"
+    >
+  >;
 
 export type Rule = {
   code: string;
@@ -27,6 +33,8 @@ export type Rule = {
   text: string;
   status: "passed" | "check" | "broken";
 };
+
+const OLD_AFTER_DAYS = 90;
 
 const feeWords =
   /(?<!\p{L})(biaya|deposit|fees?|pendaftaran berbayar|uang (?:jaminan|muka|pangkal|pendaftaran))(?!\p{L})/iu;
@@ -55,16 +63,38 @@ function findWords(job: Job, words: RegExp) {
   return `Ada kata “${found[0]}” di “${line}”.`;
 }
 
-export const mentionsFee = (job: Job) => findWords(job, feeWords) !== null;
+function findFee(job: Job) {
+  if (job.evidence?.mentionsFee) {
+    return "Halaman LinkedIn-nya menyebut biaya. Baca dulu di sana.";
+  }
+  return findWords(job, feeWords);
+}
+
+export const mentionsFee = (job: Job) => findFee(job) !== null;
+
+const quoteText = (quote?: string) => (quote ? ` Kutipannya: “${quote}”.` : "");
+
+function linkedInSourceText(job: Job) {
+  if (!job.foundVia) return "Hanya ada di LinkedIn.";
+  return job.needsOfficialSearch
+    ? "Situs resminya belum sempat dicari."
+    : "Situs resminya tidak ditemukan.";
+}
 
 export function checkRules(job: Job, now: Date): Rule[] {
-  const fee = findWords(job, feeWords);
+  const fee = findFee(job);
   const unpaid = findWords(job, unpaidWords);
   const pay = payText(job, "long");
   const field = [
     ...job.roleGroups.map((group) => roleGroupText[group]),
     ...job.skills,
   ].join(", ");
+  const oldSince =
+    !job.closesAt &&
+    job.publishedAt &&
+    daysBetween(dateInWib(job.publishedAt), dateInWib(now)) > OLD_AFTER_DAYS
+      ? dateText(dateInWib(job.publishedAt), "numeric")
+      : null;
   const isClosed = job.closesAt !== null && job.closesAt < dateInWib(now);
 
   return [
@@ -86,9 +116,13 @@ export function checkRules(job: Job, now: Date): Rule[] {
     {
       code: "A3",
       name: "Dibayar",
-      text: pay
-        ? `Tertulis ${pay}.`
-        : "Angkanya tidak ditulis, jadi tampil sebagai Paid.",
+      text:
+        (pay
+          ? `Tertulis ${pay}.`
+          : job.evidence?.pay
+            ? "Angkanya tidak terbaca pasti, jadi tampil sebagai Paid."
+            : "Angkanya tidak ditulis, jadi tampil sebagai Paid.") +
+        quoteText(job.evidence?.pay),
       status: pay ? "passed" : "check",
     },
     {
@@ -119,16 +153,20 @@ export function checkRules(job: Job, now: Date): Rule[] {
     {
       code: "A7",
       name: "Belum tutup",
-      text: job.closesAt
-        ? `${isClosed ? "Sudah tutup" : "Tutup"} ${dateText(job.closesAt, "numeric")}.`
-        : "Tanggal tutup tidak ditulis. Hilang otomatis setelah 30 hari.",
-      status: isClosed ? "broken" : "passed",
+      text:
+        (job.closesAt
+          ? `${isClosed ? "Sudah tutup" : "Tutup"} ${dateText(job.closesAt, "numeric")}.`
+          : oldSince
+            ? `Tayang sejak ${oldSince}, dan tanggal tutupnya tidak ditulis. Pastikan masih buka.`
+            : "Tanggal tutup tidak ditulis. Hilang otomatis setelah 30 hari.") +
+        quoteText(job.evidence?.closesAt),
+      status: isClosed ? "broken" : oldSince ? "check" : "passed",
     },
     {
       code: "A9",
       name: "Sumber tercatat",
       text: isOnLinkedIn(job.sourceUrl)
-        ? "Hanya ada di LinkedIn."
+        ? linkedInSourceText(job)
         : job.applyVia === "company"
           ? `Situs resmi ${job.sourceName}.`
           : `${job.sourceName}.`,

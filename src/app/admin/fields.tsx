@@ -2,7 +2,7 @@ import { IconCheck } from "@tabler/icons-react";
 import { type ComponentProps, type ReactNode, useId } from "react";
 
 export const buttonStyle = {
-  main: "flex h-12 cursor-pointer items-center justify-center rounded-control bg-ink px-5 font-bold text-panel disabled:cursor-default",
+  main: "flex h-12 cursor-pointer items-center justify-center rounded-control bg-ink px-5 font-bold text-panel disabled:cursor-default disabled:opacity-50",
   outline:
     "flex h-12 cursor-pointer items-center justify-center rounded-control border-[1.5px] border-ink px-5 font-bold",
   danger:
@@ -122,7 +122,7 @@ export function Checkbox({
       <IconCheck
         size={17}
         aria-hidden
-        className="absolute left-[3.5px] hidden text-panel peer-checked:block"
+        className="pointer-events-none absolute left-[3.5px] hidden text-panel peer-checked:block"
       />
       {label}
     </label>

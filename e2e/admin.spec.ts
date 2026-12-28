@@ -280,26 +280,108 @@ test("biaya, mode kerja, dan LinkedIn harus dipastikan sebelum disetujui", async
     workMode: "unknown",
     sourceUrl: `https://id.linkedin.com/jobs/view/${randomInt(1e9)}`,
     applyVia: "job_board",
+    foundVia: "linkedin",
   });
   await signIn(page);
   await page.goto(`/admin?lowongan=${job.id}`);
-  await approve(page);
+  await expect(page.getByText("Situs resminya tidak ditemukan.")).toBeVisible();
+
+  const button = page.getByRole("button", { name: "Setujui dan tampilkan" });
+  const isPaid = page.getByLabel("benar-benar dibayar");
+  // Permintaan langsung ke server, seolah-olah tombolnya tidak mati
+  const forceApproval = () =>
+    page
+      .locator("#review")
+      .evaluate((form: HTMLFormElement) => form.requestSubmit());
+
+  await expect(button).toBeDisabled();
+  await isPaid.check();
+  await expect(button).toBeEnabled();
+  await isPaid.uncheck();
+  await expect(button).toBeDisabled();
+  await forceApproval();
   await expect(page.getByText("Pilih dulu mode kerjanya.")).toBeVisible();
   await page
     .getByRole("group", { name: "Mode kerja" })
     .getByText("Hybrid")
     .click();
-  await approve(page);
+  await forceApproval();
   await expect(page.getByText("Ada kata yang menyebut biaya.")).toBeVisible();
   await page.getByLabel("peserta tidak membayar apa pun").check();
-  await approve(page);
+  await forceApproval();
   await expect(page.getByText("Buka dulu halamannya")).toBeVisible();
-  await page.getByLabel("benar-benar dibayar").check();
+  expect((await savedJob(job.id)).status).toBe("pending");
+  await isPaid.check();
   await approve(page);
   await expect(page).toHaveURL("/admin");
   const saved = await savedJob(job.id);
   expect(saved).toMatchObject({ status: "published", workMode: "hybrid" });
   expect(saved.verifiedByAdminAt).not.toBeNull();
+});
+
+test("perusahaan baru yang mencurigakan diblokir beserta semua lowongannya", async ({
+  page,
+}) => {
+  const job = await insertJob("Curiga", { foundVia: "web_search" });
+  const { id: _, ...copy } = job;
+  const other = await db
+    .insert(jobs)
+    .values({
+      ...copy,
+      slug: `${job.slug}-2`,
+      sourceJobId: randomUUID(),
+    })
+    .returning();
+  await signIn(page);
+  await page.goto(`/admin?lowongan=${job.id}`);
+  await expect(
+    page.getByText("Perusahaan baru, pastikan perusahaannya asli"),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Tolak dengan alasan" }).click();
+  const dialog = page.getByRole("dialog", { name: "Tolak lowongan" });
+  await dialog.getByLabel("Alasan").fill("Alamatnya palsu");
+  await dialog.getByLabel("Perusahaannya mencurigakan").check();
+  await dialog.getByRole("button", { name: "Tolak lowongan" }).click();
+  await expect(page).toHaveURL("/admin");
+
+  for (const id of [job.id, other[0].id]) {
+    expect((await savedJob(id)).status).toBe("rejected");
+  }
+  const [company] = await db
+    .select()
+    .from(companies)
+    .where(eq(companies.id, job.companyId));
+  expect(company.status).toBe("blocked");
+});
+
+test("lowongan yang hilang dari halaman aslinya menunggu keputusan admin", async ({
+  page,
+}) => {
+  const missing = {
+    status: "published",
+    missingSince: new Date(),
+  } as const;
+  const open = await insertJob("Hilang Buka", missing);
+  const closed = await insertJob("Hilang Tutup", missing);
+  await signIn(page);
+  await page.goto(`/admin?lowongan=${open.id}`);
+  await expect(
+    page
+      .getByRole("link", { name: open.title })
+      .getByText("Mungkin sudah tutup"),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Masih buka" }).click();
+  await expect(page).toHaveURL("/admin");
+  expect(await savedJob(open.id)).toMatchObject({
+    status: "published",
+    missingSince: null,
+  });
+
+  await page.goto(`/admin?lowongan=${closed.id}`);
+  await page.getByRole("button", { name: "Sudah tutup" }).click();
+  await expect(page).toHaveURL("/admin");
+  const answer = await page.request.get(`/lowongan/${closed.slug}`);
+  expect(answer.status()).toBe(410);
 });
 
 test("lowongan yang menunggu bisa diubah, dan pilihannya tersimpan sendiri", async ({

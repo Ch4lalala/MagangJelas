@@ -14,7 +14,7 @@ Ini rancangan awal dari bagian "Data" di PRD. Nama tabel dan kolom boleh disesua
 
 ### companies
 
-`id`, `name`, `logo_path`, `description`, `website_url`, `careers_url`, `fetch_method` (`greenhouse`, `lever`, `ashby`, `careers_page`, `manual`), `manual_reason` (dilarang situs, tidak terbaca), `fetch_key`, `failed_days`, `last_checked_at`, `status` (`new`, `watched`, `blocked`)
+`id`, `name`, `logo_path`, `description`, `website_url`, `careers_url`, `fetch_method` (`greenhouse`, `lever`, `ashby`, `careers_page`, `manual`), `manual_reason` (dilarang situs, tidak terbaca), `fetch_key`, `failed_days`, `last_failed_at`, `last_checked_at`, `status` (`new`, `watched`, `blocked`)
 
 ### logos
 
@@ -34,14 +34,16 @@ Ini rancangan awal dari bagian "Data" di PRD. Nama tabel dan kolom boleh disesua
 | `description` | Tanggung jawab, syarat, dan nilai tambah yang tampil di halaman. Kosong untuk lowongan yang hanya ada di LinkedIn |
 | `description_original` | Teks asli bahasa Inggris. Terisi hanya kalau `description` hasil terjemahan, dan itulah yang memunculkan tombol "Lihat teks asli" |
 | `skills` | Daftar nama keahlian yang sudah diseragamkan |
-| `source_name`, `source_url`, `source_job_id` | Selalu terisi. Pasangan nama sumber dan nomornya unik. Yang dibuang tetap dicatat nomornya, supaya tidak dibaca AI lagi besok |
+| `source_name`, `source_url`, `source_job_id` | Selalu terisi. Pasangan nama sumber dan nomornya unik. Yang dibuang dicatat di `skipped_postings` |
 | `apply_url`, `apply_via` | `company` atau `job_board`, untuk sakelar "Tanpa aplikasi loker" |
 | `status` | `pending`, `published`, `rejected`, `hidden`, `removed` |
 | `reject_reason` | Wajib kalau ditolak |
 | `published_at`, `closes_at`, `last_checked_at` | `last_checked_at` diperbarui setiap kali lowongannya masih terlihat di sumbernya |
-| `verified_by_admin_at` | Wajib terisi sebelum lowongan "Hanya di LinkedIn" bisa disetujui. Tidak ikut diisi otomatis |
-| `evidence` | Kutipan asli untuk bayaran dan tanggal tutup (jsonb) |
+| `verified_by_admin_at` | Wajib terisi sebelum lowongan "Hanya di LinkedIn" bisa disetujui. Tidak ikut diisi otomatis. Terisi juga saat admin memastikan lowongan yang hilang ternyata masih buka, lalu worker tidak menandainya lagi selama 7 hari |
+| `evidence` | Kutipan asli untuk bayaran dan tanggal tutup (jsonb). `mentionsFee` menandai halaman LinkedIn yang menyebut biaya, karena isinya tidak disimpan |
 | `missing_since` | Terisi kalau lowongannya hilang dari halaman aslinya |
+| `found_via` | `careers_page`, `web_search`, atau `linkedin`. Kosong kalau ditambahkan admin |
+| `needs_official_search` | Temuan LinkedIn yang belum kebagian jatah pencarian situs resminya. Dicari besok |
 
 "Sudah tutup" tidak disimpan sebagai status, tetapi dihitung: `closes_at` sudah lewat menurut WIB, atau `closes_at` kosong dan `last_checked_at` lebih dari 30 hari. Buat satu fungsi untuk ini dan pakai di daftar, detail, peta situs, dan alert.
 
@@ -59,7 +61,15 @@ Jangan menyimpan alamat IP pelapor. Batas spam memakai hash yang berganti setiap
 
 ### ai_usage
 
-`job_id`, `input_tokens`, `output_tokens`, `cost_usd`, `created_at`. Dijumlahkan per bulan untuk batas biaya.
+`job_id`, `input_tokens`, `output_tokens`, `cost_usd`, `created_at`. Dijumlahkan per bulan untuk batas biaya. `job_id` kosong kalau lowongannya dibuang, karena biayanya tetap dihitung.
+
+### skipped_postings
+
+`source`, `reason`, `created_at`. Lowongan yang dibuang worker, supaya tidak dibaca AI lagi besok. `source` berisi alamat halamannya, atau `LinkedIn:` diikuti nomornya. Isinya tidak disimpan.
+
+### daily_usage
+
+`day`, `service` (`web_search`, `linkedin`), `count`. Batas 30 pencarian web dan satu panggilan Apify per hari menurut WIB.
 
 ### Tabel login
 

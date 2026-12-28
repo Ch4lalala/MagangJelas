@@ -16,6 +16,7 @@ const row =
 export function ReviewForm({
   job,
   needsFeeCheck,
+  isNewCompany,
   children,
 }: {
   job: Pick<
@@ -23,11 +24,14 @@ export function ReviewForm({
     "id" | "workMode" | "roleGroups" | "skills" | "applyVia" | "sourceUrl"
   >;
   needsFeeCheck: boolean;
+  isNewCompany: boolean;
   children: ReactNode;
 }) {
   const { state, isPending, formProps } = useAdminForm(submitApproval);
   const [saveState, setSaveState] = useState<FormState>(null);
   const [asksWorkMode] = useState(job.workMode === "unknown");
+  const needsPaidCheck = isOnLinkedIn(job.sourceUrl);
+  const [isPaid, setIsPaid] = useState(false);
   const editPage = `/admin/lowongan/${job.id}`;
 
   const save = (form: FormData) =>
@@ -108,9 +112,11 @@ export function ReviewForm({
             label="Sudah saya cek: peserta tidak membayar apa pun"
           />
         )}
-        {isOnLinkedIn(job.sourceUrl) && (
+        {needsPaidCheck && (
           <Checkbox
             name="isPaid"
+            checked={isPaid}
+            onChange={(event) => setIsPaid(event.target.checked)}
             label="Saya sudah membuka halamannya, dan magangnya benar-benar dibayar"
           />
         )}
@@ -122,7 +128,7 @@ export function ReviewForm({
         <button
           type="submit"
           form="review"
-          disabled={isPending}
+          disabled={isPending || (needsPaidCheck && !isPaid)}
           className={buttonStyle.main}
         >
           Setujui dan tampilkan
@@ -143,6 +149,12 @@ export function ReviewForm({
             maxLength={500}
             placeholder="Contoh: judulnya menyebut unpaid"
           />
+          {isNewCompany && (
+            <Checkbox
+              name="isSiteSuspicious"
+              label="Perusahaannya mencurigakan. Tolak semua lowongannya dan jangan buka situsnya lagi"
+            />
+          )}
         </ActionDialog>
       </div>
     </>

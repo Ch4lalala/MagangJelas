@@ -113,7 +113,7 @@ POST https://api.apify.com/v2/actors/valig~linkedin-jobs-scraper/run-sync-get-da
   "location": "Indonesia",
   "datePosted": "r86400",
   "limit": 100,
-  "titleInclude": ["intern", "magang"],
+  "titleInclude": ["intern", "internship", "magang"],
   "titleExclude": ["internal", "international", "unpaid"]
 }
 ```

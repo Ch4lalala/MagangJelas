@@ -1,5 +1,5 @@
 import type { jobs, reports } from "@/db/schema";
-import { dateInWib, daysBetween } from "./wib";
+import { dateInWib, daysBetween } from "./wib.ts";
 
 type Job = typeof jobs.$inferSelect;
 

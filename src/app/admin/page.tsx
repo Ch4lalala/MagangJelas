@@ -2,14 +2,17 @@ import { IconChecks } from "@tabler/icons-react";
 import Link from "next/link";
 import { Description } from "@/components/description";
 import { EmptyState } from "@/components/empty-state";
-import { listPendingJobs } from "@/db/admin";
+import { listMissingJobs, listPendingJobs } from "@/db/admin";
 import { requireAdmin } from "@/lib/auth";
 import { isOnLinkedIn } from "@/lib/job-input";
 import { checkRules, mentionsFee, type Rule } from "@/lib/job-rules";
 import { AdminHeader } from "./admin-header";
 import { buttonStyle } from "./fields";
+import { MissingActions } from "./missing-actions";
 import { ReviewForm } from "./review-form";
 import { ReviewedJob, ReviewList } from "./review-list";
+
+type QueueItem = Awaited<ReturnType<typeof listPendingJobs>>[number];
 
 const statusText = {
   passed: "Lolos",
@@ -26,11 +29,39 @@ function summarize(rules: Rule[]) {
   return unsure > 0 ? `${unsure} perlu dicek` : "Semua aturan lolos";
 }
 
+function sourceText({ job }: QueueItem) {
+  if (isOnLinkedIn(job.sourceUrl)) {
+    return job.foundVia ? "Hanya di LinkedIn" : "LinkedIn, manual";
+  }
+  if (job.foundVia === "linkedin")
+    return "LinkedIn, dibaca dari situs resminya";
+  if (job.foundVia === "web_search") return "Pencarian web";
+  const source = job.applyVia === "company" ? "Halaman karier" : job.sourceName;
+  return `${source}, ${job.foundVia ? "otomatis" : "manual"}`;
+}
+
+function noteOf(item: QueueItem, rules: Rule[]) {
+  if (item.job.missingSince) return "Mungkin sudah tutup";
+  const summary =
+    item.job.foundVia && isOnLinkedIn(item.job.sourceUrl)
+      ? "Perlu kamu buka dulu"
+      : summarize(rules);
+  return [
+    sourceText(item),
+    ...(item.company.status === "new" ? ["Perusahaan baru"] : []),
+    summary,
+  ].join(". ");
+}
+
 export default async function QueuePage({ searchParams }: PageProps<"/admin">) {
   await requireAdmin();
   const { lowongan, teks } = await searchParams;
   const now = new Date();
-  const items = (await listPendingJobs()).map((item) => ({
+  const [pending, missing] = await Promise.all([
+    listPendingJobs(),
+    listMissingJobs(),
+  ]);
+  const items = [...pending, ...missing].map((item) => ({
     ...item,
     rules: checkRules(item.job, now),
   }));
@@ -48,11 +79,18 @@ export default async function QueuePage({ searchParams }: PageProps<"/admin">) {
               path="/admin"
               items={items.map(({ rules, ...item }) => ({
                 ...item,
-                note: `${item.job.applyVia === "company" ? "Halaman karier" : item.job.sourceName}. ${summarize(rules)}`,
+                note: noteOf(item, rules),
               }))}
               selectedId={selected.job.id}
             />
-            <Review {...selected} showOriginal={teks === "asli"} />
+            {selected.job.status === "pending" ? (
+              <Review {...selected} showOriginal={teks === "asli"} />
+            ) : (
+              <section className="flex min-w-0 flex-1 flex-col gap-5">
+                <ReviewedJob {...selected} note="Masih tampil di web" />
+                <MissingActions key={selected.job.id} jobId={selected.job.id} />
+              </section>
+            )}
           </>
         ) : (
           <div className="flex-1">
@@ -78,13 +116,25 @@ function Review({
   company,
   rules,
   showOriginal,
-}: Awaited<ReturnType<typeof listPendingJobs>>[number] & {
+}: QueueItem & {
   rules: Rule[];
   showOriginal: boolean;
 }) {
   return (
     <section className="flex min-w-0 flex-1 flex-col gap-5">
-      <ReviewedJob job={job} company={company} />
+      <ReviewedJob
+        job={job}
+        company={company}
+        note={
+          [
+            company.status === "new" &&
+              "Perusahaan baru, pastikan perusahaannya asli",
+            job.missingSince && "Mungkin sudah tutup, buka dulu halamannya",
+          ]
+            .filter(Boolean)
+            .join(". ") || undefined
+        }
+      />
       <ul className="border-ink border-t-3 bg-panel pt-[3px]">
         {rules.map(({ code, name, text, status }) => (
           <li
@@ -102,7 +152,12 @@ function Review({
           </li>
         ))}
       </ul>
-      <ReviewForm key={job.id} job={job} needsFeeCheck={mentionsFee(job)}>
+      <ReviewForm
+        key={job.id}
+        job={job}
+        needsFeeCheck={mentionsFee(job)}
+        isNewCompany={company.status === "new"}
+      >
         <ShownDescription job={job} showOriginal={showOriginal} />
         <div className="flex items-center gap-4">
           <div className="min-w-0 flex-1">
@@ -129,7 +184,7 @@ function ShownDescription({
   job,
   showOriginal,
 }: {
-  job: Awaited<ReturnType<typeof listPendingJobs>>[number]["job"];
+  job: QueueItem["job"];
   showOriginal: boolean;
 }) {
   const isTranslated = job.descriptionOriginal !== null;

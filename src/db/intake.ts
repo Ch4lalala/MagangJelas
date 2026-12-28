@@ -1,0 +1,370 @@
+import { and, eq, inArray, isNull, or, sql } from "drizzle-orm";
+import { isOnLinkedIn, sourceNameOf } from "../lib/job-input.ts";
+import { siteOf } from "../lib/site-of.ts";
+import { dateInWib } from "../lib/wib.ts";
+import { freeSlug, type Transaction } from "./free-slug.ts";
+import { db } from "./index.ts";
+import { isOpen } from "./jobs.ts";
+import {
+  aiUsage,
+  companies,
+  dailyUsage,
+  jobs,
+  skippedPostings,
+} from "./schema.ts";
+
+type Company = typeof companies.$inferSelect;
+type NewJob = typeof jobs.$inferInsert;
+
+const UNREADABLE_AFTER_DAYS = 3;
+const ADMIN_CHECK_LASTS_DAYS = 7;
+
+export async function addAiUsage(usage: typeof aiUsage.$inferInsert) {
+  const [{ id }] = await db
+    .insert(aiUsage)
+    .values(usage)
+    .returning({ id: aiUsage.id });
+  return id;
+}
+
+export async function aiCostThisMonth() {
+  const [{ total }] = await db
+    .select({
+      total: sql`coalesce(sum(${aiUsage.costUsd}), 0)`.mapWith(Number),
+    })
+    .from(aiUsage)
+    .where(
+      sql`${aiUsage.createdAt} >= date_trunc('month', now() at time zone 'Asia/Jakarta') at time zone 'Asia/Jakarta'`,
+    );
+  return total;
+}
+
+// Mengembalikan urutan panggilannya hari ini, atau null kalau jatahnya habis.
+// Dihitung sebelum memanggil, supaya batasnya tetap berlaku walaupun worker dimulai ulang
+export async function takeFromDailyLimit(
+  service: (typeof dailyUsage.$inferSelect)["service"],
+  limit: number,
+) {
+  const [taken] = await db
+    .insert(dailyUsage)
+    .values({ day: dateInWib(new Date()), service, count: 1 })
+    .onConflictDoUpdate({
+      target: [dailyUsage.day, dailyUsage.service],
+      set: { count: sql`${dailyUsage.count} + 1` },
+      setWhere: sql`${dailyUsage.count} < ${limit}`,
+    })
+    .returning();
+  return taken?.count ?? null;
+}
+
+export const listCompanies = () =>
+  db.select().from(companies).orderBy(companies.id);
+
+export async function companyFetched(id: number) {
+  await db
+    .update(companies)
+    .set({
+      fetchMethod: "careers_page",
+      manualReason: null,
+      failedDays: 0,
+      lastCheckedAt: new Date(),
+    })
+    .where(eq(companies.id, id));
+}
+
+export async function companyForbids(id: number) {
+  await db
+    .update(companies)
+    .set({ fetchMethod: "manual", manualReason: "forbidden", failedDays: 0 })
+    .where(eq(companies.id, id));
+}
+
+// Dihitung sekali per hari. Mengembalikan true saat perusahaannya baru saja jadi manual.
+export const companyFailed = (id: number, now: Date) =>
+  db.transaction(async (tx) => {
+    const [company] = await tx
+      .select()
+      .from(companies)
+      .where(eq(companies.id, id))
+      .for("update");
+    const isCounted =
+      company.failedDays > 0 &&
+      company.lastFailedAt !== null &&
+      dateInWib(company.lastFailedAt) === dateInWib(now);
+    if (isCounted) return false;
+    const failedDays = company.failedDays + 1;
+    const isUnreadable = failedDays >= UNREADABLE_AFTER_DAYS;
+    await tx
+      .update(companies)
+      .set({
+        failedDays,
+        lastFailedAt: now,
+        ...(isUnreadable && {
+          fetchMethod: "manual",
+          manualReason: "unreadable",
+        }),
+      })
+      .where(eq(companies.id, id));
+    return isUnreadable;
+  });
+
+export async function addForbiddenCompany(name: string, websiteUrl: string) {
+  await db.insert(companies).values({
+    name,
+    websiteUrl,
+    fetchMethod: "manual",
+    manualReason: "forbidden",
+  });
+}
+
+export async function skipPosting(source: string, reason: string) {
+  await db
+    .insert(skippedPostings)
+    .values({ source, reason })
+    .onConflictDoNothing();
+}
+
+// Nomor atau alamat yang sudah pernah dibaca, jadi tidak perlu dibaca AI lagi
+export async function listKnownPostings() {
+  const [skipped, saved] = await Promise.all([
+    db.select({ source: skippedPostings.source }).from(skippedPostings),
+    db
+      .select({
+        sourceName: jobs.sourceName,
+        sourceUrl: jobs.sourceUrl,
+        sourceJobId: jobs.sourceJobId,
+      })
+      .from(jobs),
+  ]);
+  return new Set([
+    ...skipped.map(({ source }) => source),
+    ...saved.flatMap(({ sourceName, sourceUrl, sourceJobId }) => [
+      sourceUrl,
+      sourceJobId,
+      `${sourceName}:${sourceJobId}`,
+    ]),
+  ]);
+}
+
+export const listTitles = () =>
+  db.select({ title: jobs.title, sourceUrl: jobs.sourceUrl }).from(jobs);
+
+const live = or(eq(jobs.status, "pending"), isOpen);
+
+export const listLiveJobs = (companyId: number) =>
+  db
+    .select({
+      id: jobs.id,
+      title: jobs.title,
+      sourceUrl: jobs.sourceUrl,
+      sourceJobId: jobs.sourceJobId,
+    })
+    .from(jobs)
+    .where(
+      and(eq(jobs.companyId, companyId), eq(jobs.applyVia, "company"), live),
+    );
+
+export async function jobsSeen(ids: number[]) {
+  if (ids.length === 0) return;
+  await db
+    .update(jobs)
+    .set({ lastCheckedAt: new Date(), missingSince: null })
+    .where(inArray(jobs.id, ids));
+}
+
+export async function jobMissing(id: number) {
+  const marked = await db
+    .update(jobs)
+    .set({ missingSince: new Date() })
+    .where(
+      and(
+        eq(jobs.id, id),
+        live,
+        isNull(jobs.missingSince),
+        // Admin baru saja memastikan lowongannya masih buka
+        or(
+          isNull(jobs.verifiedByAdminAt),
+          sql`${jobs.verifiedByAdminAt} < now() - ${ADMIN_CHECK_LASTS_DAYS} * interval '1 day'`,
+        ),
+      ),
+    )
+    .returning({ id: jobs.id });
+  return marked.length > 0;
+}
+
+export const listDueOfficialSearches = () =>
+  db
+    .select({ job: jobs, company: companies })
+    .from(jobs)
+    .innerJoin(companies, eq(companies.id, jobs.companyId))
+    .where(and(eq(jobs.needsOfficialSearch, true), eq(jobs.status, "pending")));
+
+export async function officialSearchDone(id: number) {
+  await db
+    .update(jobs)
+    .set({ needsOfficialSearch: false })
+    .where(eq(jobs.id, id));
+}
+
+type FoundCompany = {
+  id?: number;
+  name: string;
+  websiteUrl: string | null;
+  careersUrl: string | null;
+};
+
+const companyKey = (name: string) =>
+  name
+    .toLowerCase()
+    .replace(/\b(pt|cv|tbk|persero|group|indonesia|inc|ltd|pte)\b/g, "")
+    .replace(/[^\p{L}\d]/gu, "") || name.toLowerCase();
+
+export const isSameCompany = (one: string, other: string) =>
+  companyKey(one) === companyKey(other);
+
+export const isSameSite = (company: Company, address: string) =>
+  [company.websiteUrl, company.careersUrl].some(
+    (url) => url && siteOf(url) === siteOf(address),
+  );
+
+async function findOrAddCompany(tx: Transaction, found: FoundCompany) {
+  const known = await tx.select().from(companies).orderBy(companies.id);
+  const { id, websiteUrl, ...rest } = found;
+  const byId = known.find((company) => company.id === id);
+  if (byId) return byId;
+  const bySite =
+    websiteUrl && known.find((company) => isSameSite(company, websiteUrl));
+  if (bySite) return bySite;
+
+  const namesake = known.find((company) =>
+    isSameCompany(company.name, found.name),
+  );
+  if (namesake && (!websiteUrl || !namesake.websiteUrl)) {
+    if (!websiteUrl) return namesake;
+    const [updated] = await tx
+      .update(companies)
+      .set({ websiteUrl, careersUrl: namesake.careersUrl ?? found.careersUrl })
+      .where(eq(companies.id, namesake.id))
+      .returning();
+    return updated;
+  }
+  // Namanya sama tetapi situsnya berbeda, jadi jangan dianggap perusahaan yang sudah dikenal
+  const [added] = await tx
+    .insert(companies)
+    .values({
+      ...rest,
+      websiteUrl,
+      name:
+        namesake && websiteUrl
+          ? `${found.name} (${siteOf(websiteUrl)})`
+          : found.name,
+    })
+    .returning();
+  return added;
+}
+
+export const sameTitle = (title: string) =>
+  sql`regexp_replace(lower(${jobs.title}), '[^a-z0-9]+', '', 'g') = regexp_replace(lower(${title}), '[^a-z0-9]+', '', 'g')`;
+
+export type FoundJob = Omit<
+  NewJob,
+  | "id"
+  | "slug"
+  | "companyId"
+  | "status"
+  | "sourceName"
+  | "applyUrl"
+  | "applyVia"
+  | "publishedAt"
+> & {
+  company: FoundCompany;
+  publishedOn: string | null;
+  // Lowongan LinkedIn yang situs resminya baru ketemu
+  replaces?: number;
+};
+
+// Worker hanya bisa membuat lowongan yang menunggu diperiksa
+export const addFoundJob = (
+  { company: foundCompany, publishedOn, replaces, ...found }: FoundJob,
+  usageIds: number[],
+) =>
+  db.transaction(async (tx) => {
+    const company = await findOrAddCompany(tx, foundCompany);
+    if (company.status === "blocked") return "blocked";
+
+    const applyVia = isOnLinkedIn(found.sourceUrl) ? "job_board" : "company";
+    const twins = await tx
+      .select()
+      .from(jobs)
+      .where(
+        and(
+          eq(jobs.companyId, company.id),
+          live,
+          or(
+            replaces ? eq(jobs.id, replaces) : undefined,
+            and(
+              sameTitle(found.title),
+              found.city
+                ? or(isNull(jobs.city), eq(jobs.city, found.city))
+                : undefined,
+            ),
+          ),
+        ),
+      )
+      .for("update");
+    // Situs perusahaan diutamakan, jadi hanya kalah oleh sesama situs perusahaan
+    const isRepeated = twins.some(
+      (twin) => applyVia === "job_board" || !isOnLinkedIn(twin.sourceUrl),
+    );
+    if (isRepeated) return "duplicate";
+
+    const now = new Date();
+    const waitingTwin = twins.find(({ status }) => status === "pending");
+    const values = {
+      ...found,
+      companyId: company.id,
+      sourceName: sourceNameOf(found.sourceUrl, applyVia, company.name),
+      applyUrl: found.sourceUrl,
+      applyVia,
+      publishedAt:
+        publishedOn && publishedOn <= dateInWib(now)
+          ? new Date(`${publishedOn}T00:00:00+07:00`)
+          : null,
+      lastCheckedAt: now,
+      needsOfficialSearch: found.needsOfficialSearch ?? false,
+      slug: await freeSlug(
+        tx,
+        waitingTwin?.id ?? null,
+        `${found.title} ${company.name}`,
+      ),
+    } satisfies NewJob;
+
+    const [job] = waitingTwin
+      ? await tx
+          .update(jobs)
+          .set(values)
+          .where(eq(jobs.id, waitingTwin.id))
+          .returning({ id: jobs.id })
+      : await tx
+          .insert(jobs)
+          .values(values)
+          .onConflictDoNothing()
+          .returning({ id: jobs.id });
+    if (!job) return "duplicate";
+    if (waitingTwin) {
+      await tx
+        .insert(skippedPostings)
+        .values({
+          source: `${waitingTwin.sourceName}:${waitingTwin.sourceJobId}`,
+          reason: "ada di situs resminya",
+        })
+        .onConflictDoNothing();
+    }
+    if (usageIds.length > 0) {
+      await tx
+        .update(aiUsage)
+        .set({ jobId: job.id })
+        .where(inArray(aiUsage.id, usageIds));
+    }
+    return "added";
+  });

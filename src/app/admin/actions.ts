@@ -6,6 +6,7 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import {
   approveJob,
+  decideMissingJob,
   decideReports,
   rejectJob,
   saveCompany,
@@ -323,6 +324,7 @@ export async function submitApproval(
 const rejection = z.object({
   id,
   reason: requiredLine(500, "Tulis alasannya dulu."),
+  isSiteSuspicious: isTicked,
 });
 
 export async function submitRejection(
@@ -333,11 +335,31 @@ export async function submitRejection(
   const parsed = rejection.safeParse(Object.fromEntries(form));
   if (!parsed.success) return { message: parsed.error.issues[0].message };
   try {
-    if (!(await rejectJob(parsed.data.id, parsed.data.reason))) {
+    const { id, reason, isSiteSuspicious } = parsed.data;
+    if (!(await rejectJob(id, reason, isSiteSuspicious))) {
       return PROCESSED;
     }
   } catch (error) {
     logError("Lowongan gagal ditolak", error);
+    return NOT_SAVED;
+  }
+  redirect("/admin");
+}
+
+const missingDecision = z.object({ id, decision: z.enum(["open", "closed"]) });
+
+export async function submitMissingDecision(
+  _previous: FormState,
+  form: FormData,
+): Promise<FormState> {
+  await requireAdmin();
+  const parsed = missingDecision.safeParse(Object.fromEntries(form));
+  if (!parsed.success) return NOT_SAVED;
+  try {
+    const { id, decision } = parsed.data;
+    if (!(await decideMissingJob(id, decision === "open"))) return PROCESSED;
+  } catch (error) {
+    logError("Lowongan yang hilang gagal diproses", error);
     return NOT_SAVED;
   }
   redirect("/admin");

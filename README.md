@@ -30,7 +30,8 @@ Isi `ADMIN_EMAIL` dan `BETTER_AUTH_SECRET` di `.env`, jalankan ulang `npm run de
 | Perintah | Gunanya |
 | --- | --- |
 | `npm run dev` | Menjalankan web |
-| `npm run worker` | Menjalankan pekerjaan berkala |
+| `npm run worker` | Menjalankan pekerjaan berkala. Lowongan dicari setiap hari jam 05.00 WIB |
+| `npm run worker -- --sekarang` | Mencari lowongan sekali sekarang, lalu berhenti |
 | `npm run check` | Lint, typecheck, dan tes unit |
 | `npm run test:e2e` | Tes di browser sungguhan. Sekali di awal: `npx playwright install chromium` |
 | `npm run db:generate` | Membuat migrasi setelah `src/db/schema.ts` diubah |

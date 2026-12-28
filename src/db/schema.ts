@@ -10,6 +10,7 @@ import {
   numeric,
   pgEnum,
   pgTable,
+  primaryKey,
   text,
   timestamp,
   unique,
@@ -69,6 +70,12 @@ export const reportReason = pgEnum("report_reason", [
   "other",
 ]);
 export const reportStatus = pgEnum("report_status", ["new", "done"]);
+export const foundVia = pgEnum("found_via", [
+  "careers_page",
+  "web_search",
+  "linkedin",
+]);
+export const dailyService = pgEnum("daily_service", ["web_search", "linkedin"]);
 export const userRole = pgEnum("user_role", ["student", "admin"]);
 
 const id = () => integer().primaryKey().generatedAlwaysAsIdentity();
@@ -87,6 +94,7 @@ export const companies = pgTable("companies", {
   manualReason: manualReason(),
   fetchKey: text(),
   failedDays: integer().notNull().default(0),
+  lastFailedAt: timestamptz(),
   lastCheckedAt: timestamptz(),
   status: companyStatus().notNull().default("new"),
 });
@@ -130,8 +138,15 @@ export const jobs = pgTable(
     closesAt: date(),
     lastCheckedAt: timestamptz().notNull().defaultNow(),
     verifiedByAdminAt: timestamptz(),
-    evidence: jsonb().$type<{ pay?: string; closesAt?: string }>(),
+    evidence: jsonb().$type<{
+      pay?: string;
+      closesAt?: string;
+      mentionsFee?: boolean;
+    }>(),
     missingSince: timestamptz(),
+    // Kosong berarti ditambahkan admin
+    foundVia: foundVia(),
+    needsOfficialSearch: boolean().notNull().default(false),
   },
   (job) => [
     unique().on(job.sourceName, job.sourceJobId),
@@ -170,14 +185,29 @@ export const exchangeRates = pgTable("exchange_rates", {
 
 export const aiUsage = pgTable("ai_usage", {
   id: id(),
-  jobId: integer()
-    .notNull()
-    .references(() => jobs.id),
+  jobId: integer().references(() => jobs.id),
   inputTokens: integer().notNull(),
   outputTokens: integer().notNull(),
   costUsd: numeric().notNull(),
   createdAt: timestamptz().notNull().defaultNow(),
 });
+
+export const skippedPostings = pgTable("skipped_postings", {
+  // Alamat halamannya, atau LinkedIn: diikuti nomor lowongannya
+  source: text().primaryKey(),
+  reason: text().notNull(),
+  createdAt: timestamptz().notNull().defaultNow(),
+});
+
+export const dailyUsage = pgTable(
+  "daily_usage",
+  {
+    day: date().notNull(),
+    service: dailyService().notNull(),
+    count: integer().notNull(),
+  },
+  (usage) => [primaryKey({ columns: [usage.day, usage.service] })],
+);
 
 // Bentuk empat tabel berikut mengikuti Better Auth
 export const users = pgTable("users", {

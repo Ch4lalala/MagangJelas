@@ -1,0 +1,712 @@
+import {
+  addForbiddenCompany,
+  addFoundJob,
+  companyFailed,
+  companyFetched,
+  companyForbids,
+  isSameCompany,
+  isSameSite,
+  jobMissing,
+  jobsSeen,
+  listCompanies,
+  listDueOfficialSearches,
+  listKnownPostings,
+  listLiveJobs,
+  listTitles,
+  officialSearchDone,
+  skipPosting,
+  takeFromDailyLimit,
+} from "../db/intake.ts";
+import type { companies, foundVia } from "../db/schema.ts";
+import { sendEmail } from "../lib/email.ts";
+import { checkRules, mentionsFee } from "../lib/job-rules.ts";
+import { logError } from "../lib/log-error.ts";
+import { siteOf } from "../lib/site-of.ts";
+import { slugify } from "../lib/slug.ts";
+import { dateInWib } from "../lib/wib.ts";
+import { fetchLinkedIn, type LinkedInPosting } from "./linkedin.ts";
+import {
+  careersLink,
+  cleanAddress,
+  forbidsBots,
+  internshipLinks,
+  isFile,
+  isGenericTitle,
+  type PageLink,
+  type Posting,
+  type ReadPage,
+  readPage,
+  stillLists,
+  termsLink,
+} from "./read-page.ts";
+import {
+  isOtherField,
+  mentionsInternship,
+  readFields,
+  remoteTitle,
+  roleGroupsIn,
+} from "./read-text.ts";
+import { readWithAi } from "./read-with-ai.ts";
+import { searchWeb, searchWords } from "./search.ts";
+import { createSiteReader, isSkippedSite, SiteError } from "./site.ts";
+
+type Company = typeof companies.$inferSelect;
+
+const MAX_PAGES_PER_COMPANY = 30;
+const MAX_PAGES_PER_NEW_SITE = 10;
+const MAX_OFFICIAL_PAGES = 3;
+const SITES_AT_ONCE = 5;
+
+function createTally() {
+  const counts = new Map<string, number>();
+  return {
+    add: (outcome: string) =>
+      counts.set(outcome, (counts.get(outcome) ?? 0) + 1),
+    toString: () =>
+      [...counts].map(([outcome, count]) => `${count} ${outcome}`).join(", ") ||
+      "tidak ada",
+  };
+}
+type Tally = ReturnType<typeof createTally>;
+
+const reasonOf = (error: unknown) =>
+  error instanceof SiteError ? error.message : null;
+
+export async function fetchJobs(
+  siteOptions: Omit<Parameters<typeof createSiteReader>[0], "isBlocked"> = {},
+) {
+  const now = new Date();
+  const day = Date.parse(dateInWib(now)) / 86_400_000;
+  const known = await listKnownPostings();
+  const remoteTitles = new Set(
+    (await listTitles()).map(({ title, sourceUrl }) =>
+      remoteKey(title, sourceUrl),
+    ),
+  );
+  const allCompanies = await listCompanies();
+  const blocked = allCompanies.filter(({ status }) => status === "blocked");
+  const openPage = createSiteReader({
+    ...siteOptions,
+    isBlocked: (address) =>
+      blocked.some((company) => isSameSite(company, address)),
+  });
+  const homePages = new Map<string, Promise<ReadPage | null>>();
+
+  async function open(address: string) {
+    const page = readPage(await openPage(cleanAddress(address)));
+    if (!page.isReadable) {
+      throw new SiteError("unreadable", "isinya kosong tanpa JavaScript");
+    }
+    return page;
+  }
+
+  // Syarat situsnya dibaca sebelum isi lowongannya dipakai
+  async function checkTerms(page: ReadPage) {
+    const site = siteOf(page.url);
+    let home = homePages.get(site);
+    if (!home) {
+      home = openHome(page, site);
+      homePages.set(site, home);
+    }
+    return home;
+  }
+
+  async function openHome(page: ReadPage, site: string) {
+    const isShared = site.includes("/");
+    const home = isShared
+      ? null
+      : await open(new URL("/", page.url).href).catch((error) => {
+          if (error instanceof SiteError) return null;
+          throw error;
+        });
+    const link = termsLink(page) ?? (home && termsLink(home));
+    const terms =
+      link &&
+      (await openPage(link.url).then(readPage, (error) => {
+        if (error instanceof SiteError) return null;
+        throw error;
+      }));
+    if (terms && forbidsBots(terms.allText)) {
+      throw new SiteError("forbidden", "syarat situsnya melarang bot");
+    }
+    return home;
+  }
+
+  async function skip(source: string, reason: string) {
+    known.add(source);
+    await skipPosting(source, reason);
+    return reason;
+  }
+
+  // Semua sumber lewat sini: dobel, aturan, lalu antrean. Mengembalikan hasilnya untuk laporan.
+  async function consider(
+    posting: Posting,
+    origin: {
+      foundVia: (typeof foundVia.enumValues)[number];
+      sourceJobId?: string;
+      company: (aiName: string | null) => {
+        id?: number;
+        name: string;
+        websiteUrl: string | null;
+        careersUrl: string | null;
+      };
+      isLinkedInOnly?: boolean;
+      needsOfficialSearch?: boolean;
+      replaces?: number;
+    },
+  ) {
+    const { title, text } = posting;
+    const sourceJobId = origin.sourceJobId ?? posting.url;
+    const source = origin.isLinkedInOnly
+      ? `LinkedIn:${sourceJobId}`
+      : sourceJobId;
+    if (known.has(source)) return "sudah pernah dibaca";
+    if (posting.isAbroad) return skip(source, "di luar Indonesia");
+    if (posting.facts.closesAt && posting.facts.closesAt < dateInWib(now)) {
+      return skip(source, "sudah tutup");
+    }
+    if (isOtherField(title)) return skip(source, "bukan IT");
+    const key = remoteKey(title, posting.url);
+    if (key && !origin.isLinkedInOnly) {
+      if (remoteTitles.has(key)) return skip(source, "dobel");
+      remoteTitles.add(key);
+    }
+
+    const answer = await readWithAi(title, text, !origin.isLinkedInOnly, now);
+    if (answer) {
+      const { isInternship, isIt, isUnpaid, asksFee, isAbroad } = answer;
+      if (!isInternship) return skip(source, "bukan lowongan magang");
+      if (!isIt) return skip(source, "bukan IT");
+      if (isUnpaid) return skip(source, "tidak dibayar");
+      if (asksFee) return skip(source, "memungut biaya");
+      if (isAbroad) return skip(source, "di luar Indonesia");
+    }
+
+    // Tanpa AI, hasil pencarian yang bidangnya tidak jelas kebanyakan artikel. Dicoba lagi nanti.
+    if (
+      !answer &&
+      origin.foundVia === "web_search" &&
+      roleGroupsIn(title).length === 0
+    ) {
+      return "bidangnya tidak jelas";
+    }
+
+    const read = answer?.fields ?? readFields(title, text, now);
+    const fields = {
+      ...read,
+      ...posting.facts,
+      roleGroups:
+        read.roleGroups.length > 0 ? read.roleGroups : roleGroupsIn(title),
+      evidence: { ...read.evidence, ...posting.evidence },
+    };
+    const job = {
+      ...fields,
+      title,
+      description: answer?.translation ?? (text || null),
+      descriptionOriginal: answer?.translation ? text : null,
+      sourceUrl: posting.url,
+    };
+    // Dicek dengan pencarian kata juga, bukan hanya oleh AI
+    const checked = {
+      ...job,
+      sourceName: "",
+      applyVia: origin.isLinkedInOnly
+        ? ("job_board" as const)
+        : ("company" as const),
+    };
+    const broken = checkRules(checked, now).find(
+      ({ status }) => status === "broken",
+    );
+    if (broken) {
+      return skip(
+        source,
+        broken.code === "A4" ? "tidak dibayar" : "sudah tutup",
+      );
+    }
+
+    const outcome = await addFoundJob(
+      {
+        ...job,
+        ...(origin.isLinkedInOnly && {
+          description: null,
+          evidence: {
+            ...fields.evidence,
+            ...(mentionsFee(checked) && { mentionsFee: true }),
+          },
+        }),
+        company: origin.company(answer?.companyName ?? null),
+        publishedOn: posting.publishedOn ?? answer?.postedOn ?? null,
+        sourceJobId,
+        foundVia: origin.foundVia,
+        needsOfficialSearch: origin.needsOfficialSearch,
+        replaces: origin.replaces,
+      },
+      answer?.usageIds ?? [],
+    );
+    if (outcome === "blocked") return skip(source, "perusahaannya diblokir");
+    if (outcome === "duplicate") return skip(source, "dobel");
+    known.add(source);
+    return "masuk antrean";
+  }
+
+  // Satu pembaca untuk semua situs: data JobPosting dulu, lalu tautan bertuliskan magang
+  async function collectPostings(
+    page: ReadPage,
+    maxPages: number,
+    accepts: (link: PageLink) => boolean = () => true,
+  ) {
+    const seen = new Set<string>([cleanAddress(page.url)]);
+    const postings = [...page.postings];
+    const links = internshipLinks(page).filter(
+      ({ url }) => !postings.some((posting) => posting.url === url),
+    );
+    const single = postings.length === 0 ? page.asSinglePosting() : null;
+    if (single && !isListTitle(single.title, links.length)) {
+      postings.push(single);
+    }
+
+    let opened = 0;
+    for (const link of links) {
+      if (seen.has(link.url)) continue;
+      seen.add(link.url);
+      if (
+        known.has(link.url) ||
+        isSkippedSite(link.url) ||
+        isOtherField(link.text) ||
+        !accepts(link)
+      ) {
+        continue;
+      }
+      if (opened === maxPages) break;
+      opened++;
+      try {
+        const sub = await open(link.url);
+        const more = internshipLinks(sub).filter(
+          ({ url }) => !seen.has(url) && !isSkippedSite(url),
+        );
+        const only =
+          sub.postings.length === 0
+            ? sub.asSinglePosting()
+            : sub.postings.length === 1
+              ? sub.postings[0]
+              : null;
+        const isList =
+          sub.postings.length === 0 &&
+          more.length > 0 &&
+          (!only || isListTitle(only.title, more.length));
+        if (isList) links.push(...more);
+        else if (only) postings.push({ ...only, url: link.url });
+        else if (sub.postings.length > 1) postings.push(...sub.postings);
+        else if (!isGenericTitle(link.text)) {
+          await skip(link.url, "bukan lowongan magang");
+        }
+      } catch (error) {
+        const reason = reasonOf(error);
+        if (!reason) throw error;
+        console.warn(`${siteOf(link.url)}: satu halaman dilewati, ${reason}`);
+      }
+    }
+    // Satu situs tidak boleh menghabiskan jatah AI
+    let fresh = 0;
+    const kept = withIds(postings).filter(
+      ({ sourceJobId }) => known.has(sourceJobId) || ++fresh <= maxPages,
+    );
+    return { postings: kept, seen };
+  }
+
+  // Beberapa lowongan bisa ditulis di satu halaman yang sama
+  function withIds(postings: Posting[]) {
+    return postings.map((posting) => {
+      const isShared =
+        postings.filter(({ url }) => url === posting.url).length > 1;
+      return {
+        posting,
+        sourceJobId: isShared
+          ? `${posting.url}#${slugify(posting.title)}`
+          : posting.url,
+      };
+    });
+  }
+
+  async function readCompany(company: Company, tally: Tally) {
+    const careersUrl = company.careersUrl ?? "";
+    const page = await open(careersUrl);
+    await checkTerms(page);
+    const { postings, seen } = await collectPostings(
+      page,
+      MAX_PAGES_PER_COMPANY,
+    );
+    for (const { posting, sourceJobId } of postings) {
+      seen.add(posting.url).add(sourceJobId);
+      try {
+        tally.add(
+          await consider(posting, {
+            foundVia: "careers_page",
+            sourceJobId,
+            company: () => ({
+              id: company.id,
+              name: company.name,
+              websiteUrl: company.websiteUrl,
+              careersUrl,
+            }),
+          }),
+        );
+      } catch (error) {
+        logError(`${company.name}: satu lowongan gagal disimpan`, error);
+      }
+    }
+    await checkMissing(company, seen, tally);
+    await companyFetched(company.id);
+  }
+
+  async function checkMissing(
+    company: Company,
+    seen: Set<string>,
+    tally: Tally,
+  ) {
+    const seenIds: number[] = [];
+    for (const job of await listLiveJobs(company.id)) {
+      if (seen.has(job.sourceJobId)) {
+        seenIds.push(job.id);
+        continue;
+      }
+      try {
+        const page = await open(job.sourceUrl);
+        if (stillLists(page, job.title)) {
+          seenIds.push(job.id);
+          continue;
+        }
+      } catch (error) {
+        if (!(error instanceof SiteError)) throw error;
+        // Halaman yang sedang bermasalah belum tentu lowongannya hilang
+        if (error.reason !== "gone") continue;
+      }
+      if (await jobMissing(job.id)) tally.add("mungkin sudah tutup");
+    }
+    await jobsSeen(seenIds);
+  }
+
+  async function readWatchedCompanies() {
+    const watched = allCompanies.filter(
+      ({ status, careersUrl, manualReason }) =>
+        status === "watched" && careersUrl && !manualReason,
+    );
+    for (const company of watched) {
+      const tally = createTally();
+      try {
+        await readCompany(company, tally);
+        console.log(`${company.name}: ${tally}`);
+      } catch (error) {
+        const reason = reasonOf(error);
+        if (!reason) {
+          logError(`${company.name}: gagal diproses`, error);
+          continue;
+        }
+        console.warn(`${company.name}: tidak dibaca, ${reason}`);
+        if (
+          error instanceof SiteError &&
+          ["forbidden", "skipped"].includes(error.reason)
+        ) {
+          await companyForbids(company.id);
+        } else if (await companyFailed(company.id, now)) {
+          await tellAdmin(company);
+        }
+      }
+    }
+  }
+
+  async function readNewSite(address: string, tally: Tally) {
+    const page = await open(address);
+    const home = await checkTerms(page);
+    const { postings } = await collectPostings(page, MAX_PAGES_PER_NEW_SITE);
+    const employers = new Set(
+      postings.flatMap(({ posting }) => posting.companyName ?? []),
+    );
+    if (employers.size > 2) {
+      tally.add("situs loker lain");
+      return;
+    }
+    for (const { posting, sourceJobId } of postings) {
+      tally.add(
+        await consider(posting, {
+          foundVia: "web_search",
+          sourceJobId,
+          company: (aiName) => ownerOf(page, home, posting, aiName),
+        }),
+      );
+    }
+    if (postings.length === 0) tally.add("tanpa lowongan magang");
+  }
+
+  function ownerOf(
+    page: ReadPage,
+    home: ReadPage | null,
+    posting: Posting,
+    aiName: string | null,
+  ) {
+    const site = siteOf(page.url);
+    const { origin } = new URL(page.url);
+    const careers = (home && careersLink(home)) ?? careersLink(page);
+    return {
+      name:
+        posting.companyName ??
+        aiName ??
+        page.siteName ??
+        home?.siteName ??
+        site,
+      websiteUrl: site.includes("/")
+        ? `${origin}/${site.split("/")[1]}`
+        : `${origin}/`,
+      careersUrl: careers?.url ?? page.url,
+    };
+  }
+
+  async function searchNewCompanies() {
+    const tally = createTally();
+    const visited = new Set<string>();
+    let searches = 0;
+    try {
+      for (; ; searches++) {
+        const results = await searchWeb((turn) => searchWords(day, turn));
+        if (!results) break;
+        while (results.length > 0) {
+          await Promise.all(results.splice(0, SITES_AT_ONCE).map(visitResult));
+        }
+      }
+    } finally {
+      console.log(`Pencarian perusahaan baru, ${searches} pencarian: ${tally}`);
+    }
+
+    async function visitResult(address: string) {
+      const site = siteOf(address);
+      if (isSkippedSite(address))
+        return tally.add("aplikasi loker atau medsos");
+      if (isFile(address)) return tally.add("berkas, bukan halaman");
+      if (visited.has(site)) return;
+      visited.add(site);
+      const isFamiliar = allCompanies.some(
+        (company) =>
+          isSameSite(company, address) &&
+          (company.status !== "new" || company.manualReason),
+      );
+      if (isFamiliar) return tally.add("sudah dikenal");
+      try {
+        await readNewSite(address, tally);
+      } catch (error) {
+        const reason = reasonOf(error);
+        if (!reason) {
+          logError(`${site}: gagal diproses`, error);
+          return;
+        }
+        tally.add(`dilewati karena ${reason}`);
+        if (error instanceof SiteError && error.reason === "forbidden") {
+          await addForbiddenCompany(site, new URL("/", address).href);
+        }
+      }
+    }
+  }
+
+  // Mencari halaman resmi satu lowongan LinkedIn. null berarti jatah pencariannya habis.
+  async function findOfficialPage(
+    wanted: { title: string; companyName: string; applyUrl: string },
+    replaces?: number,
+  ) {
+    const hasAddress =
+      URL.canParse(wanted.applyUrl) && !isSkippedSite(wanted.applyUrl);
+    const results = hasAddress
+      ? [wanted.applyUrl]
+      : process.env.BRAVE_SEARCH_API_KEY
+        ? await searchWeb(() => `${wanted.companyName} ${wanted.title} karier`)
+        : null;
+    if (!results) return null;
+
+    const candidates = results
+      .filter(
+        (address) =>
+          !isSkippedSite(address) &&
+          (hasAddress || isSiteOf(wanted.companyName, address)),
+      )
+      .slice(0, MAX_OFFICIAL_PAGES);
+    for (const address of candidates) {
+      try {
+        const page = await open(address);
+        const home = await checkTerms(page);
+        const { postings } = await collectPostings(
+          page,
+          MAX_OFFICIAL_PAGES,
+          (link) => isSimilar(link.text, wanted.title),
+        );
+        const match =
+          postings.find(({ posting }) => isSimilar(posting.title, wanted.title))
+            ?.posting ??
+          (stillLists(page, wanted.title)
+            ? page.asSinglePosting(wanted.title)
+            : null);
+        if (!match) continue;
+        return await consider(match, {
+          foundVia: "linkedin",
+          company: () => ({
+            ...ownerOf(page, home, match, null),
+            name: wanted.companyName,
+          }),
+          replaces,
+        });
+      } catch (error) {
+        const reason = reasonOf(error);
+        if (!reason) throw error;
+        console.warn(`${siteOf(address)}: tidak dibaca, ${reason}`);
+      }
+    }
+    return "tidak ketemu";
+  }
+
+  async function considerLinkedIn(item: LinkedInPosting) {
+    const source = `LinkedIn:${item.id}`;
+    const url = `https://www.linkedin.com/jobs/view/${item.id}`;
+    if (known.has(source) || known.has(url)) return "sudah pernah dibaca";
+    if (!mentionsInternship(item.title)) {
+      return skip(source, "bukan lowongan magang");
+    }
+    const company = allCompanies.find(({ name }) =>
+      isSameCompany(name, item.companyName),
+    );
+    if (company?.status === "blocked") {
+      return skip(source, "perusahaannya diblokir");
+    }
+    if (isOtherField(item.title)) return skip(source, "bukan IT");
+
+    // Judul di LinkedIn sering sedikit berbeda dari judul di situs perusahaannya
+    const isOnSite =
+      company &&
+      (await listLiveJobs(company.id)).some((job) =>
+        isSimilar(job.title, item.title),
+      );
+    if (isOnSite) return skip(source, "dobel");
+
+    const isWatched = company?.status === "watched";
+    const mayHaveOfficialPage =
+      item.applyType.toUpperCase().includes("EXTERNAL") && !isWatched;
+    const official = mayHaveOfficialPage ? await findOfficialPage(item) : "";
+    if (official && official !== "tidak ketemu") {
+      await skip(source, "ada di situs resminya");
+      return `ketemu di situs resmi (${official})`;
+    }
+
+    return consider(
+      {
+        url,
+        title: item.title,
+        text: `${item.location}\n${item.description}`,
+        companyName: item.companyName,
+        publishedOn: item.postedDate,
+        isAbroad: false,
+        facts: {},
+        evidence: {},
+      },
+      {
+        foundVia: "linkedin",
+        sourceJobId: item.id,
+        isLinkedInOnly: true,
+        needsOfficialSearch: official === null,
+        company: () => ({
+          name: item.companyName,
+          websiteUrl: null,
+          careersUrl: null,
+        }),
+      },
+    );
+  }
+
+  async function searchLeftOvers() {
+    for (const { job, company } of await listDueOfficialSearches()) {
+      const outcome = await findOfficialPage(
+        { title: job.title, companyName: company.name, applyUrl: "" },
+        job.id,
+      );
+      if (outcome === null) return;
+      await officialSearchDone(job.id);
+    }
+  }
+
+  async function readLinkedIn() {
+    if (!(await takeFromDailyLimit("linkedin", 1))) {
+      console.log("LinkedIn: sudah diambil hari ini");
+      return;
+    }
+    const items = await fetchLinkedIn(day);
+    const tally = createTally();
+    for (const item of items) {
+      try {
+        tally.add(await considerLinkedIn(item));
+      } catch (error) {
+        logError(`LinkedIn ${item.id}: gagal diproses`, error);
+      }
+    }
+    console.log(`LinkedIn, ${items.length} hasil: ${tally}`);
+  }
+
+  async function run(name: string, source: () => Promise<void>) {
+    try {
+      await source();
+    } catch (error) {
+      logError(`${name} gagal, dicoba lagi besok`, error);
+    }
+  }
+
+  await run("Halaman karier", readWatchedCompanies);
+  if (process.env.BRAVE_SEARCH_API_KEY) {
+    await run("Pencarian halaman resmi", searchLeftOvers);
+  }
+  if (process.env.APIFY_TOKEN) await run("LinkedIn", readLinkedIn);
+  if (process.env.BRAVE_SEARCH_API_KEY) {
+    await run("Pencarian perusahaan baru", searchNewCompanies);
+  }
+}
+
+// “Magang di Lumbung Kode” dengan banyak tautan magang adalah daftar, bukan lowongan
+const isListTitle = (title: string, linkCount: number) =>
+  linkCount >= 3 && roleGroupsIn(title).length === 0;
+
+function remoteKey(title: string, address: string) {
+  const name = remoteTitle(title);
+  return name && `${siteOf(address)} ${name}`;
+}
+
+const words = (text: string) =>
+  text
+    .toLowerCase()
+    .replace(/\b(magang|interns?|internships?|program|the|and|dan)\b/g, " ")
+    .split(/[^\p{L}\d+#]+/u)
+    .filter(Boolean);
+
+function isSimilar(one: string, other: string) {
+  const [first, second] = [new Set(words(one)), new Set(words(other))];
+  if (first.size === 0 || second.size === 0) return false;
+  const shared = [...first].filter((word) => second.has(word)).length;
+  return shared / Math.min(first.size, second.size) >= 0.6;
+}
+
+function isSiteOf(companyName: string, address: string) {
+  const site = siteOf(address).replace(/[^a-z\d]/g, "");
+  return words(companyName).some(
+    (word) =>
+      word.length > 3 &&
+      !["indonesia", "teknologi", "digital", "group"].includes(word) &&
+      site.includes(word),
+  );
+}
+
+async function tellAdmin(company: Company) {
+  try {
+    await sendEmail({
+      to: process.env.ADMIN_EMAIL ?? "",
+      subject: `Halaman karier ${company.name} tidak terbaca`,
+      text: `Halaman karier ${company.name} gagal dibaca tiga hari berturut-turut, jadi sekarang dicek manual.
+
+Halamannya: ${company.careersUrl}
+Ubah alamatnya di sini kalau sudah pindah: ${process.env.APP_URL}/admin/perusahaan/${company.id}`,
+    });
+  } catch (error) {
+    logError(`Email tentang ${company.name} gagal dikirim`, error);
+  }
+}

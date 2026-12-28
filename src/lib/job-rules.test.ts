@@ -56,6 +56,13 @@ test.each([
   expect(statusOf({ description }, "A4")).toBe("passed");
 });
 
+test("A7 meminta lowongan lama tanpa tanggal tutup dicek", () => {
+  const old = { closesAt: null, publishedAt: new Date("2023-01-06") };
+  expect(statusOf(old, "A7")).toBe("check");
+  expect(statusOf({ ...old, publishedAt: now }, "A7")).toBe("passed");
+  expect(statusOf({ ...old, closesAt: "2026-12-28" }, "A7")).toBe("passed");
+});
+
 test.each([
   ["Peserta membayar deposit Rp200 ribu", true],
   ["Biaya pendaftaran Rp50 ribu", true],
