@@ -236,6 +236,65 @@ test("pengisian awal membagi jatahnya, dan berhenti tanpa mencatat saat AI mati"
   vi.stubEnv("AI_BASE_URL", "https://ai.example");
   vi.stubEnv("AI_MODEL", "uji");
   await run(50);
+  expect(searches).toBe(100);
   expect(vi.mocked(intake.addFoundJob).mock.calls.length).toBeLessThan(3);
   expect(intake.skipPosting).not.toHaveBeenCalled();
+});
+
+test("halaman resmi hanya dicari untuk temuan LinkedIn yang lolos saringan", async () => {
+  vi.mocked(intake.listCompanies).mockResolvedValue([]);
+  vi.mocked(intake.listCompaniesWithoutLogo).mockResolvedValue([]);
+  vi.mocked(intake.takeFromDailyLimit).mockResolvedValue(1);
+  vi.stubEnv("APIFY_TOKEN", "uji");
+  vi.stubEnv("BRAVE_SEARCH_API_KEY", "uji");
+  const posting = {
+    title: "React Web Intern",
+    applyType: "EXTERNAL",
+    description: work,
+  };
+  const searched: string[] = [];
+  vi.stubGlobal("fetch", async (url: string) => {
+    if (url.includes("apify")) {
+      return Response.json([
+        { ...posting, id: 1, companyName: "Kasirku" },
+        { ...posting, id: 2, companyName: "Kasirku" },
+        { ...posting, id: 3, companyName: "Ditolak", description: "Unpaid." },
+        { ...posting, id: 4, companyName: "Nirsitus" },
+      ]);
+    }
+    const words = new URL(url).searchParams.get("q") ?? "";
+    if (!words.endsWith("karier")) {
+      vi.mocked(intake.takeFromDailyLimit).mockResolvedValue(null);
+      return Response.json({});
+    }
+    searched.push(words);
+    return Response.json({
+      web: {
+        results: words.startsWith("Kasirku")
+          ? [{ url: `http://kasirku.example:${port}/magang-web` }]
+          : [],
+      },
+    });
+  });
+  await run();
+  expect(searched).toEqual([
+    "Kasirku React Web Intern karier",
+    "Nirsitus React Web Intern karier",
+  ]);
+  expect(
+    vi
+      .mocked(intake.addFoundJob)
+      .mock.calls.map(([{ company, sourceUrl }]) => [company.name, sourceUrl]),
+  ).toEqual([
+    ["Kasirku", `http://kasirku.example:${port}/magang-web`],
+    ["Nirsitus", "https://www.linkedin.com/jobs/view/4"],
+  ]);
+  expect(vi.mocked(intake.skipPosting).mock.calls).toEqual([
+    ["LinkedIn:1", "ada di situs resminya"],
+    ["LinkedIn:2", "ada di situs resminya"],
+    ["LinkedIn:3", "tidak dibayar"],
+  ]);
+  expect(console.log).toHaveBeenLastCalledWith(
+    "Pencarian Brave: 2 halaman resmi, 1 perusahaan baru",
+  );
 });

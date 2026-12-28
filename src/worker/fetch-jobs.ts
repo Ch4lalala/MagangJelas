@@ -113,6 +113,8 @@ export async function fetchJobs(
   const homePages = new Map<string, Promise<ReadPage | null>>();
   const postingLogos = new Map<string, string>();
 
+  const officialResults = new Map<string, string[]>();
+  const searchTally = createTally();
   let initialSearches = 0;
   const takeSearch = async () =>
     isInitialFill
@@ -122,9 +124,13 @@ export async function fetchJobs(
       : takeFromDailyLimit("web_search", SEARCHES_PER_DAY);
 
   // null berarti jatah pencariannya sudah habis
-  async function search(wordsFor: (turn: number) => string) {
+  async function search(purpose: string, wordsFor: (turn: number) => string) {
+    // Hasilnya tidak akan terbaca, jadi jatahnya disimpan
+    if (isInitialFill && hasAiStopped()) return null;
     const turn = await takeSearch();
-    return turn === null ? null : searchWeb(wordsFor(turn));
+    if (turn === null) return null;
+    searchTally.add(purpose);
+    return searchWeb(wordsFor(turn));
   }
 
   async function open(address: string) {
@@ -189,7 +195,7 @@ export async function fetchJobs(
         careersUrl: string | null;
       };
       isLinkedInOnly?: boolean;
-      needsOfficialSearch?: boolean;
+      findOfficial?: () => Promise<string | null>;
       replaces?: number;
     },
   ) {
@@ -211,13 +217,20 @@ export async function fetchJobs(
     if (read.unclear !== undefined) return read.unclear;
     if (read.refused !== undefined) return skip(source, read.refused);
 
+    // Sesudah saringan, supaya jatah pencarian tidak terbuang
+    const official = await origin.findOfficial?.();
+    if (official && official !== "tidak ketemu") {
+      await skip(source, "ada di situs resminya");
+      return `ketemu di situs resmi (${official})`;
+    }
+
     const outcome = await addFoundJob(
       {
         ...read.job,
         company: origin.company(read.companyName),
         sourceJobId,
         foundVia: origin.foundVia,
-        needsOfficialSearch: origin.needsOfficialSearch,
+        needsOfficialSearch: official === null,
         replaces: origin.replaces,
       },
       read.usageIds,
@@ -451,7 +464,9 @@ export async function fetchJobs(
     let searches = 0;
     try {
       for (; ; searches++) {
-        const results = await search((turn) => searchWords(day, turn));
+        const results = await search("perusahaan baru", (turn) =>
+          searchWords(day, turn),
+        );
         if (!results) break;
         while (results.length > 0) {
           await Promise.all(results.splice(0, SITES_AT_ONCE).map(visitResult));
@@ -497,12 +512,16 @@ export async function fetchJobs(
   ) {
     const hasAddress =
       URL.canParse(wanted.applyUrl) && !isSkippedSite(wanted.applyUrl);
+    const words = `${wanted.companyName} ${wanted.title} karier`;
     const results = hasAddress
       ? [wanted.applyUrl]
       : process.env.BRAVE_SEARCH_API_KEY
-        ? await search(() => `${wanted.companyName} ${wanted.title} karier`)
+        ? (officialResults.get(words) ??
+          (await search("halaman resmi", () => words)))
         : null;
     if (!results) return null;
+    // Lowongan yang sama sering tayang beberapa kali di LinkedIn
+    officialResults.set(words, results);
 
     const candidates = results
       .filter(
@@ -570,11 +589,6 @@ export async function fetchJobs(
     const isWatched = company?.status === "watched";
     const mayHaveOfficialPage =
       item.applyType.toUpperCase().includes("EXTERNAL") && !isWatched;
-    const official = mayHaveOfficialPage ? await findOfficialPage(item) : "";
-    if (official && official !== "tidak ketemu") {
-      await skip(source, "ada di situs resminya");
-      return `ketemu di situs resmi (${official})`;
-    }
 
     return consider(
       {
@@ -592,7 +606,13 @@ export async function fetchJobs(
         foundVia: "linkedin",
         sourceJobId: item.id,
         isLinkedInOnly: true,
-        needsOfficialSearch: official === null,
+        findOfficial: mayHaveOfficialPage
+          ? () =>
+              findOfficialPage(item).catch((error) => {
+                logError(`LinkedIn ${item.id}: situs resminya gagal`, error);
+                return null;
+              })
+          : undefined,
         company: () => ({
           name: item.companyName,
           websiteUrl: null,
@@ -643,7 +663,10 @@ export async function fetchJobs(
   }
 
   async function findOfficialSite(companyName: string) {
-    const results = await search(() => `${companyName} situs resmi`);
+    const results = await search(
+      "situs untuk logo",
+      () => `${companyName} situs resmi`,
+    );
     return (
       results &&
       (results.find(
@@ -719,18 +742,15 @@ export async function fetchJobs(
 
   await run("Halaman karier", readWatchedCompanies);
   if (process.env.BRAVE_SEARCH_API_KEY) {
-    // Di PRD, jatah pengisian awal untuk perusahaan baru. Sisanya dicari jadwal harian
-    if (isInitialFill) {
-      await run("Pencarian perusahaan baru", searchNewCompanies);
-    }
     await run("Pencarian halaman resmi", searchLeftOvers);
   }
   if (process.env.APIFY_TOKEN) await run("LinkedIn", readLinkedIn);
   // Sebelum pencarian perusahaan baru, yang selalu menghabiskan jatah pencarian
   await run("Logo perusahaan", findLogos);
-  if (process.env.BRAVE_SEARCH_API_KEY && !isInitialFill) {
+  if (process.env.BRAVE_SEARCH_API_KEY) {
     await run("Pencarian perusahaan baru", searchNewCompanies);
     await run("Logo perusahaan", findLogos);
+    console.log(`Pencarian Brave: ${searchTally}`);
   }
 }
 

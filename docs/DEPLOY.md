@@ -65,6 +65,7 @@ Dijalankan di VPS, 2 sampai 3 hari sebelum web diumumkan, supaya webnya tidak ko
 | Halaman karier | Semua perusahaan pantauan | Sama |
 | Batas biaya AI | US$1, terpisah dari batas bulanan | `AI_MONTHLY_LIMIT_USD` |
 
+- Situs resmi dan logo hanya dicari untuk lowongan yang lolos saringan. Sisa jatah Brave dipakai mencari perusahaan baru, dan jumlahnya ditulis di log.
 - Terima `--batas=50` untuk percobaan. Batas ini berlaku untuk jumlah lowongan LinkedIn.
 - Pakai kode, saringan, dan pemeriksaan data dobel yang sama dengan jadwal harian. Hasilnya tetap `pending`.
 - Aman dijalankan ulang kalau terhenti di tengah: yang sudah tercatat tidak dibaca AI lagi.

@@ -198,7 +198,7 @@ Cara web membaca halaman karier:
 - Lowongan yang hilang dari halaman aslinya masuk antrean sebagai “mungkin sudah tutup”.
 - Kalau satu halaman gagal dibaca tiga hari berturut-turut, perusahaannya diubah menjadi “Manual, tidak terbaca” dan admin diberi tahu lewat email.
 - Waktu “Tayang” dan tanda “Baru” memakai tanggal di halaman aslinya, bukan tanggal masuk ke web ini.
-- Sebelum web diumumkan, pengisian awal dijalankan sekali: lowongan LinkedIn dari 30 hari terakhir, paling banyak 1.000, dan 100 pencarian perusahaan baru. Hasilnya tetap masuk antrean. Jadwal harian baru menyala setelah web diumumkan.
+- Sebelum web diumumkan, pengisian awal dijalankan sekali: lowongan LinkedIn dari 30 hari terakhir, paling banyak 1.000, dan paling banyak 100 pencarian Brave. Jatahnya dipakai dulu untuk situs resmi dan logo dari lowongan yang lolos saringan, lalu sisanya untuk perusahaan baru. Hasilnya tetap masuk antrean. Jadwal harian baru menyala setelah web diumumkan.
 
 Cara web memakai petunjuk dari LinkedIn:
 
