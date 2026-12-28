@@ -86,7 +86,7 @@ src/
   lib/              logika tanpa tampilan
   worker/           pekerjaan berkala
   proxy.ts          kode 410
-deploy/             halaman 503 untuk Caddy
+deploy/             susunan container, Caddy, halaman 503, dan cadangan untuk VPS
 drizzle/            migrasi
 e2e/                tes Playwright
 templates/latex/    template CV dan cover letter

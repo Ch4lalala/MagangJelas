@@ -1,0 +1,10 @@
+*
+!deploy/backup.sh
+!design
+!drizzle
+!next.config.ts
+!package.json
+!package-lock.json
+!public
+!src
+!tsconfig.json
