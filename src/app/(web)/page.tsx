@@ -1,4 +1,5 @@
-import { IconSearch } from "@tabler/icons-react";
+import { IconRefresh, IconSearch } from "@tabler/icons-react";
+import type { Metadata } from "next";
 import Link from "next/link";
 import { EmptyState } from "@/components/empty-state";
 import { JobCard } from "@/components/job-card";
@@ -9,13 +10,18 @@ import {
   parseJobQuery,
   resetAll,
 } from "@/lib/job-query";
+import { logError } from "@/lib/log-error";
 import { FilterBar } from "./filter-bar";
 import { Pagination } from "./pagination";
 
+export const metadata: Metadata = { title: "Lowongan magang IT yang dibayar" };
+
 export default async function JobsPage({ searchParams }: PageProps<"/">) {
   const query = parseJobQuery(await searchParams);
-  const { items, options, total, page, pageCount, offset } =
-    await listOpenJobs(query);
+  const list = await listOpenJobs(query).catch((error) => {
+    logError("Daftar lowongan gagal dimuat", error);
+    return null;
+  });
   const filtered = isFiltered(query);
   const now = new Date();
 
@@ -27,19 +33,36 @@ export default async function JobsPage({ searchParams }: PageProps<"/">) {
       <p className="mt-2.5 text-ink-muted">
         Semuanya dibayar dan sudah dicek sebelum tampil.
       </p>
-      <FilterBar query={query} options={options}>
-        <p
-          role="status"
-          className="min-w-0 flex-1 break-words text-[32px]/9 font-extrabold tracking-tight lg:text-right lg:text-screen"
-        >
-          {total.toLocaleString("id")}{" "}
-          <span className="ml-1 text-ink-muted text-subtitle">
-            hasil{query.cari && ` untuk “${query.cari}”`}
-          </span>
-        </p>
+      <FilterBar query={query} options={list?.options}>
+        {list && (
+          <p
+            role="status"
+            className="min-w-0 flex-1 break-words text-[32px]/9 font-extrabold tracking-tight lg:text-right lg:text-screen"
+          >
+            {list.total.toLocaleString("id")}{" "}
+            <span className="ml-1 text-ink-muted text-subtitle">
+              hasil{query.cari && ` untuk “${query.cari}”`}
+            </span>
+          </p>
+        )}
       </FilterBar>
-      <div className="mt-5">
-        {total === 0 ? (
+      <div className="mt-5" role={list ? undefined : "alert"}>
+        {!list ? (
+          <EmptyState
+            icon={
+              <IconRefresh size={30} aria-hidden className="text-stone-dark" />
+            }
+            title="Lowongan gagal dimuat"
+            text="Saringanmu masih tersimpan. Coba muat ulang."
+          >
+            <a
+              href={jobListHref(query)}
+              className="flex h-12 items-center rounded-control bg-ink px-5 font-bold text-panel"
+            >
+              Muat ulang
+            </a>
+          </EmptyState>
+        ) : list.total === 0 ? (
           <EmptyState
             icon={<IconSearch size={30} aria-hidden />}
             title={
@@ -62,7 +85,7 @@ export default async function JobsPage({ searchParams }: PageProps<"/">) {
           </EmptyState>
         ) : (
           <ul className="grid gap-x-6 gap-y-4 md:grid-cols-2 xl:grid-cols-3">
-            {items.map((job) => (
+            {list.items.map((job) => (
               <li key={job.id} className="min-w-0">
                 <JobCard job={job} now={now} />
               </li>
@@ -70,10 +93,10 @@ export default async function JobsPage({ searchParams }: PageProps<"/">) {
           </ul>
         )}
       </div>
-      {pageCount > 1 && (
-        <Pagination query={query} page={page} pageCount={pageCount}>
-          Menampilkan {offset + 1}–{offset + items.length} dari{" "}
-          {total.toLocaleString("id")}
+      {list && list.pageCount > 1 && (
+        <Pagination query={query} page={list.page} pageCount={list.pageCount}>
+          Menampilkan {list.offset + 1}–{list.offset + list.items.length} dari{" "}
+          {list.total.toLocaleString("id")}
         </Pagination>
       )}
     </main>

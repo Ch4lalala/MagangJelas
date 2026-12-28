@@ -76,6 +76,7 @@ Kunci versinya lewat `package-lock.json`.
 ```
 src/
   app/(web)/        halaman untuk pengguna
+  app/(info)/       aturan lowongan dan privasi
   app/masuk/        halaman masuk, tanpa menu kiri
   app/admin/        halaman admin
   app/api/          login dan unduhan
@@ -85,6 +86,7 @@ src/
   lib/              logika tanpa tampilan
   worker/           pekerjaan berkala
   proxy.ts          kode 410
+deploy/             halaman 503 untuk Caddy
 drizzle/            migrasi
 e2e/                tes Playwright
 templates/latex/    template CV dan cover letter

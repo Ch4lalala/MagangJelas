@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Plus_Jakarta_Sans } from "next/font/google";
+import { OfflineSupport } from "@/components/offline-support";
 import "../../design/tokens.css";
 
 const plusJakartaSans = Plus_Jakarta_Sans({
@@ -8,7 +9,7 @@ const plusJakartaSans = Plus_Jakarta_Sans({
 });
 
 export const metadata: Metadata = {
-  title: "MagangJelas",
+  title: { default: "MagangJelas", template: "%s | MagangJelas" },
   description:
     "Papan magang IT untuk mahasiswa Indonesia yang hanya menampilkan magang yang membayar pesertanya.",
 };
@@ -16,7 +17,10 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="id" className={plusJakartaSans.className}>
-      <body className="bg-page text-body text-ink">{children}</body>
+      <body className="bg-page text-body text-ink">
+        {children}
+        <OfflineSupport />
+      </body>
     </html>
   );
 }

@@ -26,6 +26,7 @@ import {
 } from "react";
 import type { FilterOptions } from "@/db/jobs";
 import {
+  choices,
   isFiltered,
   type JobQuery,
   jobListHref,
@@ -90,7 +91,7 @@ export function FilterBar({
   children,
 }: {
   query: JobQuery;
-  options: FilterOptions;
+  options?: FilterOptions;
   children: ReactNode;
 }) {
   const router = useRouter();
@@ -124,10 +125,13 @@ export function FilterBar({
     const chosen = query[group];
     const isSingle = group === "tayang";
     const labelOf = (value: string) => optionLabels[group]?.[value] ?? value;
-    const listed = options[group].map(({ value }) => value);
+    // Tanpa options, daftarnya gagal dimuat: pilihannya tetap ada, angkanya tidak
+    const listed: { value: string; count?: number }[] =
+      options?.[group] ??
+      (group === "kota" ? [] : choices[group]).map((value) => ({ value }));
     const missing = chosen
-      .filter((value) => !listed.includes(value))
-      .map((value) => ({ value, count: 0 }));
+      .filter((value) => !listed.some((option) => option.value === value))
+      .map((value) => ({ value, count: options && 0 }));
 
     return (
       <FilterMenu
@@ -153,12 +157,12 @@ export function FilterBar({
         }
       >
         <OptionList
-          options={[...options[group], ...missing].map((option) => ({
+          options={[...listed, ...missing].map((option) => ({
             ...option,
             label: labelOf(option.value),
           }))}
           searchLabel={
-            group === "kota" && options.kota.length >= CITY_SEARCH_FROM
+            group === "kota" && listed.length >= CITY_SEARCH_FROM
               ? "Cari kota"
               : undefined
           }
@@ -343,7 +347,7 @@ function SearchBox({
   );
 }
 
-type Option = { value: string; label: string; count: number };
+type Option = { value: string; label: string; count?: number };
 
 function OptionList({
   options,

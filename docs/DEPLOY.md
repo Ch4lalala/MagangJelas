@@ -44,7 +44,7 @@ Migrasi harus tetap cocok dengan versi aplikasi sebelumnya, supaya langkah 5 bis
 
 ## Halaman saat aplikasi mati
 
-Caddy menampilkan file HTML biasa untuk 502, 503, dan 504, dengan CSS di dalam filenya. Halamannya mencoba lagi setiap 30 detik. Desainnya `error-503`.
+Caddy menampilkan file HTML biasa untuk 502, 503, dan 504, dengan CSS di dalam filenya. Halamannya mencoba lagi setiap 30 detik. Desainnya `error-503`, filenya `deploy/503.html`, dan ketiganya dijawab dengan kode 503.
 
 ## Cadangan
 

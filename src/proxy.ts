@@ -8,7 +8,16 @@ export async function proxy(request: NextRequest) {
     return NextResponse.rewrite(request.url, { status: 429 });
   }
 
-  const job = await getPublishedJob(pathname.split("/")[2]);
+  let slug: string;
+  try {
+    slug = decodeURIComponent(pathname.split("/")[2]);
+  } catch {
+    // Tanda % yang salah ketik dijawab 500 oleh Next.js kalau sampai ke halamannya
+    return NextResponse.rewrite(new URL("/404", request.url), { status: 404 });
+  }
+
+  // Kalau database mati, halamannya sendiri yang menampilkan kode 500
+  const job = await getPublishedJob(slug).catch(() => null);
   if (job && !job.isOpen) {
     return NextResponse.rewrite(request.url, { status: 410 });
   }
