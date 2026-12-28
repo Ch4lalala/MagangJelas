@@ -111,7 +111,7 @@ POST https://api.apify.com/v2/actors/valig~linkedin-jobs-scraper/run-sync-get-da
 {
   "keywords": "software engineer intern",
   "location": "Indonesia",
-  "datePosted": "r86400",
+  "datePosted": "r604800",
   "limit": 100,
   "titleInclude": ["intern", "internship", "magang"],
   "titleExclude": ["internal", "international", "unpaid"]

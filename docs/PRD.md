@@ -200,7 +200,7 @@ Cara web membaca halaman karier:
 
 Cara web memakai petunjuk dari LinkedIn:
 
-- Sekali sehari web meminta lowongan magang IT di Indonesia yang tayang dalam 24 jam terakhir lewat Apify, paling banyak 100.
+- Sekali sehari web meminta lowongan magang IT di Indonesia yang tayang dalam 7 hari terakhir lewat Apify, paling banyak 100.
 - AI membaca isinya sekali untuk mengambil data: posisi, kota, mode kerja, lama magang, bayaran, dan keahlian. Yang bukan IT, unpaid, atau memungut biaya langsung dibuang. Isi aslinya dan nama perekrut tidak disimpan.
 - Kalau lamarannya lewat situs perusahaan, web mencari halaman resminya. Kalau ketemu, halaman itulah yang dibaca dan masuk antrean, lalu perusahaannya ikut dipantau setelah disetujui.
 - Kalau tidak ketemu, lowongannya masuk antrean dengan tanda “Hanya di LinkedIn”. Tombol setujunya aktif setelah admin membuka halamannya dan mencentang bahwa magangnya benar-benar dibayar. Yang tampil hanya datanya, dengan tautan ke LinkedIn untuk penjelasan lengkapnya.

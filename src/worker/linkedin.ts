@@ -60,7 +60,7 @@ export async function fetchLinkedIn(day: number) {
       body: JSON.stringify({
         keywords: keywords[day % keywords.length],
         location: "Indonesia",
-        datePosted: "r86400",
+        datePosted: "r604800",
         limit: MAX_ITEMS,
         titleInclude: ["intern", "internship", "magang"],
         titleExclude: ["internal", "international", "unpaid"],
