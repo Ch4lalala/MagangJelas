@@ -1,6 +1,5 @@
-import { useTranslations } from "next-intl";
+import Link from "next/link";
 import type { ReactNode } from "react";
-import { Link } from "@/i18n/navigation";
 import { type JobQuery, jobListHref } from "@/lib/job-query";
 
 const box =
@@ -24,8 +23,6 @@ export function Pagination({
   pageCount: number;
   children: ReactNode;
 }) {
-  const t = useTranslations("Jobs");
-
   const step = (target: number, label: string) =>
     target >= 1 && target <= pageCount ? (
       <Link
@@ -44,10 +41,10 @@ export function Pagination({
     <div className="mt-8 flex flex-wrap items-center justify-between gap-4">
       <p className="text-ink-muted">{children}</p>
       <nav
-        aria-label={t("pages")}
+        aria-label="Halaman lowongan"
         className="flex flex-wrap items-center gap-1.5"
       >
-        {step(page - 1, t("previous"))}
+        {step(page - 1, "Sebelumnya")}
         {nearbyPages(page, pageCount).map((number, index, numbers) => (
           <span key={number} className="contents">
             {number - (numbers[index - 1] ?? 0) > 1 && (
@@ -57,7 +54,7 @@ export function Pagination({
             )}
             <Link
               href={jobListHref({ ...query, halaman: number })}
-              aria-label={t("page", { page: number })}
+              aria-label={`Halaman ${number}`}
               aria-current={number === page ? "page" : undefined}
               className={`${box} ${number === page ? "border-ink bg-ink font-bold text-panel" : "border-stone bg-panel"}`}
             >
@@ -65,7 +62,7 @@ export function Pagination({
             </Link>
           </span>
         ))}
-        {step(page + 1, t("next"))}
+        {step(page + 1, "Berikutnya")}
       </nav>
     </div>
   );

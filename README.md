@@ -17,7 +17,7 @@ npm run db:seed
 npm run dev
 ```
 
-Buka <http://localhost:3000> untuk bahasa Indonesia dan <http://localhost:3000/en> untuk bahasa Inggris.
+Buka <http://localhost:3000>.
 
 `npm run db:seed` menghapus isi tabel lowongan, perusahaan, dan laporan di database lokal, lalu mengisinya lagi dengan data contoh.
 

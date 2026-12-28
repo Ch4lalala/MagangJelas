@@ -1,7 +1,7 @@
 import { SiteFooter } from "@/components/site-footer";
 import { SiteMenu } from "@/components/site-menu";
 
-export default function SiteLayout({ children }: LayoutProps<"/[locale]">) {
+export default function SiteLayout({ children }: LayoutProps<"/">) {
   return (
     <div className="flex min-h-dvh flex-col lg:flex-row">
       <SiteMenu />

@@ -1,9 +1,7 @@
-import type { useTranslations } from "next-intl";
 import type { jobs } from "@/db/schema";
 import { dateInWib, daysBetween } from "./wib";
 
 type Job = typeof jobs.$inferSelect;
-export type Translate = ReturnType<typeof useTranslations<"JobCard">>;
 
 const CLOSING_SOON_DAYS = 7;
 const NEW_DAYS = 2;
@@ -26,97 +24,98 @@ export function getMarker(
     : null;
 }
 
-export const dateText = (
-  date: Date | string,
-  locale: string,
-  year?: "numeric",
-) =>
-  new Date(date).toLocaleDateString(locale === "en" ? "en-GB" : "id", {
+export const dateText = (date: Date | string, year?: "numeric") =>
+  new Date(date).toLocaleDateString("id", {
     day: "numeric",
     month: "long",
     year,
     timeZone: "UTC",
   });
 
-export function postedText(publishedAt: Date, now: Date, t: Translate) {
-  return t("posted", {
-    days: daysBetween(dateInWib(publishedAt), dateInWib(now)),
-    hours: Math.floor((now.getTime() - publishedAt.getTime()) / 3_600_000),
-  });
+export function daysLeftText(days: number) {
+  if (days === 0) return "hari ini";
+  return days === 1 ? "besok" : `${days} hari lagi`;
 }
 
-export function locationText(
-  { city, workMode }: Pick<Job, "city" | "workMode">,
-  t: Translate,
-) {
-  if (city) return { place: city, mode: t(`workMode.${workMode}`) };
-  if (workMode === "wfh_id" || workMode === "wfh_global") {
-    return { place: t("fromHome"), mode: t(`fromHomeMode.${workMode}`) };
-  }
-  return { place: t("noCity"), mode: t(`workMode.${workMode}`) };
+export function postedText(publishedAt: Date, now: Date) {
+  const days = daysBetween(dateInWib(publishedAt), dateInWib(now));
+  if (days > 1) return `Tayang ${days} hari lalu`;
+  if (days === 1) return "Tayang kemarin";
+  const hours = Math.floor((now.getTime() - publishedAt.getTime()) / 3_600_000);
+  return hours === 0 ? "Tayang baru saja" : `Tayang ${hours} jam lalu`;
 }
 
-function amountText(
-  {
-    payMin,
-    payMax,
-    payCurrency,
-  }: Pick<Job, "payMin" | "payMax" | "payCurrency">,
-  t: Translate,
-  locale: string,
-) {
-  const number = new Intl.NumberFormat(locale, {
-    maximumFractionDigits: 2,
-    roundingMode: "floor",
-  });
+export const workModeText: Record<Job["workMode"], string> = {
+  wfo: "WFO",
+  hybrid: "Hybrid",
+  wfh_id: "WFH Indonesia",
+  wfh_global: "WFH global",
+  unknown: "mode kerja belum ditulis",
+};
+
+export function locationText({
+  city,
+  workMode,
+}: Pick<Job, "city" | "workMode">) {
+  const isFromHome = workMode === "wfh_id" || workMode === "wfh_global";
+  return {
+    place: city ?? (isFromHome ? "Dari rumah" : "Kota belum ditulis"),
+    mode: workModeText[workMode],
+  };
+}
+
+const number = new Intl.NumberFormat("id", {
+  maximumFractionDigits: 2,
+  roundingMode: "floor",
+});
+
+function amountText({
+  payMin,
+  payMax,
+  payCurrency,
+}: Pick<Job, "payMin" | "payMax" | "payCurrency">) {
   const amounts = [...new Set([payMin, payMax])].filter((pay) => pay !== null);
 
   if (payCurrency !== "IDR") {
     return `${payCurrency} ${amounts.map((pay) => number.format(pay)).join("–")}`;
   }
 
-  const parts = amounts.map((pay) => {
-    if (pay >= 1_000_000) {
-      return {
-        unit: "million",
-        value: number.format(pay / 1_000_000),
-      } as const;
-    }
-    return { unit: "thousand", value: number.format(pay / 1_000) } as const;
-  });
+  const parts = amounts.map((pay) =>
+    pay >= 1_000_000
+      ? { unit: "juta", value: number.format(pay / 1_000_000) }
+      : { unit: "ribu", value: number.format(pay / 1_000) },
+  );
   const [first, last] = [parts[0], parts[parts.length - 1]];
 
   return first.unit === last.unit
-    ? `Rp${t(first.unit, { amount: parts.map((part) => part.value).join("–") })}`
-    : `Rp${parts.map((part) => t(part.unit, { amount: part.value })).join("–")}`;
+    ? `Rp${parts.map((part) => part.value).join("–")} ${first.unit}`
+    : `Rp${parts.map((part) => `${part.value} ${part.unit}`).join("–")}`;
 }
+
+const periodText = {
+  short: { hour: "/jam", month: "/bulan", total: " total" },
+  long: { hour: " per jam", month: " per bulan", total: " total" },
+};
 
 export function payText(
   job: Pick<Job, "payMin" | "payMax" | "payCurrency" | "payPeriod">,
-  t: Translate,
-  locale: string,
-  period: "payPeriod" | "payPeriodLong" = "payPeriod",
+  length: keyof typeof periodText = "short",
 ) {
   if (!job.payPeriod || (job.payMin === null && job.payMax === null))
     return null;
-  const amount = t(`${period}.${job.payPeriod}`, {
-    amount: amountText(job, t, locale),
-  });
-  if (job.payMax === null) return t("payFrom", { amount });
-  if (job.payMin === null) return t("payUpTo", { amount });
+  const amount = amountText(job) + periodText[length][job.payPeriod];
+  if (job.payMax === null) return `mulai ${amount}`;
+  if (job.payMin === null) return `sampai ${amount}`;
   return amount;
 }
 
 export function durationText(
   job: Pick<Job, "durationMinMonths" | "durationMaxMonths">,
-  t: Translate,
 ) {
   const months = [
     ...new Set([job.durationMinMonths, job.durationMaxMonths]),
   ].filter((month) => month !== null);
-  return months.length > 0
-    ? t("duration", { range: months.join("–"), months: Math.max(...months) })
-    : null;
+  return months.length > 0 ? `${months.join("–")} bulan` : null;
 }
 
 export function termsText(
@@ -129,12 +128,10 @@ export function termsText(
     | "payCurrency"
     | "payPeriod"
   >,
-  t: Translate,
-  locale: string,
 ) {
-  const duration = durationText(job, t);
-  const pay = payText(job, t, locale);
+  const duration = durationText(job);
+  const pay = payText(job);
 
-  if (!duration) return pay ?? t("paid");
-  return pay ? `${duration}, ${pay}` : `${duration} (${t("paid")})`;
+  if (!duration) return pay ?? "Paid";
+  return pay ? `${duration}, ${pay}` : `${duration} (Paid)`;
 }

@@ -1,10 +1,9 @@
 "use client";
 
 import { IconX } from "@tabler/icons-react";
-import { useTranslations } from "next-intl";
 import { type MouseEvent, useActionState, useState } from "react";
 import type { reportReason } from "@/db/schema";
-import { sendReport } from "./actions";
+import { type ReportStatus, sendReport } from "./actions";
 
 type ReportState = Awaited<ReturnType<typeof sendReport>> | null;
 
@@ -23,6 +22,23 @@ async function sendFromBrowser(previous: ReportState, form: FormData) {
 // Server merender aksi aslinya, supaya formulirnya jalan sebelum atau tanpa
 // JavaScript. Di browser, kiriman yang gagal karena internet putus ditangkap.
 const action = typeof window === "undefined" ? sendReport : sendFromBrowser;
+
+const reasonText: Record<(typeof reportReason.enumValues)[number], string> = {
+  asks_money: "Meminta uang dari pelamar",
+  suspicious: "Mencurigakan atau penipuan",
+  wrong_info: "Infonya salah atau tidak sesuai",
+  closed: "Sudah tutup",
+  other: "Alasan lain",
+};
+
+const statusText: Record<ReportStatus, string> = {
+  sent: "Laporanmu sudah kami terima. Lowongannya tetap tampil sampai selesai kami periksa.",
+  invalid: "Laporannya belum terkirim. Pilih satu alasan, lalu kirim lagi.",
+  limited: "Terlalu banyak laporan dari jaringanmu. Coba lagi satu jam lagi.",
+  failed:
+    "Laporannya belum terkirim. Periksa internetmu atau coba lagi sebentar lagi.",
+  closed: "Lowongan ini sudah tidak dibuka, jadi tidak perlu dilaporkan lagi.",
+};
 
 const PANEL_ID = "report-panel";
 const openPanel = { command: "show-modal", commandfor: PANEL_ID };
@@ -43,7 +59,6 @@ export function Report({
   reasons: typeof reportReason.enumValues;
   maxNoteLength: number;
 }) {
-  const t = useTranslations("Report");
   const [state, formAction, isSending] = useActionState<ReportState, FormData>(
     action,
     null,
@@ -61,7 +76,7 @@ export function Report({
         onClick={openInOlderBrowser}
         className="-my-3 cursor-pointer py-3 font-bold underline"
       >
-        {t("open")}
+        Laporkan lowongan ini
       </button>
       <dialog
         id={PANEL_ID}
@@ -75,14 +90,14 @@ export function Report({
         <div className="flex items-start gap-4">
           <div className="min-w-0 flex-1">
             <h2 id="report-title" className="text-title">
-              {t(isSent ? "thanks" : "title")}
+              {isSent ? "Terima kasih" : "Ada yang salah dengan lowongan ini?"}
             </h2>
             <p className="mt-1.5 text-ink-muted">{jobName}</p>
           </div>
           <form method="dialog">
             <button
               type="submit"
-              aria-label={t("close")}
+              aria-label="Tutup"
               className="-mt-0.5 -mr-0.5 flex size-11 cursor-pointer items-center justify-center rounded-control"
             >
               <IconX size={24} aria-hidden />
@@ -93,7 +108,7 @@ export function Report({
           role="status"
           className={`empty:hidden ${isSent ? "" : "font-bold text-danger"}`}
         >
-          {state && !isSending && t(`status.${state.status}`)}
+          {state && !isSending && statusText[state.status]}
         </p>
         {isSent ? (
           <form method="dialog">
@@ -103,14 +118,14 @@ export function Report({
               autoFocus
               className="h-12 w-full cursor-pointer rounded-control bg-ink font-bold text-panel"
             >
-              {t("close")}
+              Tutup
             </button>
           </form>
         ) : (
           <form action={formAction} className="flex flex-col gap-6">
             <input type="hidden" name="slug" value={slug} />
             <fieldset>
-              <legend className="sr-only">{t("reason")}</legend>
+              <legend className="sr-only">Alasan</legend>
               {reasons.map((reason) => (
                 <label
                   key={reason}
@@ -124,17 +139,17 @@ export function Report({
                     defaultChecked={state?.reason === reason}
                     className="size-[22px] shrink-0 appearance-none rounded-full border-[1.5px] border-field checked:border-[7px] checked:border-ink"
                   />
-                  {t(`reasons.${reason}`)}
+                  {reasonText[reason]}
                 </label>
               ))}
             </fieldset>
             <label className="font-bold text-small">
-              {t("note")}
+              Ceritakan sedikit (boleh kosong)
               <input
                 name="note"
                 defaultValue={state?.note?.toString()}
                 maxLength={maxNoteLength}
-                placeholder={t("notePlaceholder")}
+                placeholder="Contoh: diminta transfer deposit"
                 autoComplete="off"
                 className="mt-1.5 h-[50px] w-full rounded-control border-[1.5px] border-field px-3.5 font-normal text-body placeholder:text-ink-muted placeholder:opacity-100"
               />
@@ -144,9 +159,12 @@ export function Report({
               disabled={isSending}
               className="h-12 cursor-pointer rounded-control bg-ink font-bold text-panel disabled:cursor-default"
             >
-              {t(isSending ? "sending" : "send")}
+              {isSending ? "Mengirim…" : "Kirim laporan"}
             </button>
-            <p className="text-ink-muted text-small">{t("promise")}</p>
+            <p className="text-ink-muted text-small">
+              Setiap laporan kami periksa sendiri. Kalau terbukti, lowongannya
+              kami hapus.
+            </p>
           </form>
         )}
       </dialog>

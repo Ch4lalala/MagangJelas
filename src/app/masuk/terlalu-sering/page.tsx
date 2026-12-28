@@ -1,11 +1,8 @@
 import { IconHourglass } from "@tabler/icons-react";
-import { useTranslations } from "next-intl";
+import Link from "next/link";
 import { EmptyState } from "@/components/empty-state";
-import { Link } from "@/i18n/navigation";
 
 export default function TooManyAttemptsPage() {
-  const t = useTranslations("Login");
-
   return (
     <div className="mb-6 w-full max-w-[640px]">
       <EmptyState
@@ -13,16 +10,16 @@ export default function TooManyAttemptsPage() {
         icon={
           <IconHourglass size={30} aria-hidden className="text-stone-dark" />
         }
-        title={t("tooMany")}
-        text={t("tooManyHint")}
+        title="Terlalu banyak percobaan masuk"
+        text="Tunggu 15 menit, lalu coba lagi. Lowongan tetap bisa dibaca tanpa masuk."
       >
         <Link
           href="/"
           className="flex h-12 items-center rounded-control bg-ink px-5 font-bold text-panel"
         >
-          {t("seeJobs")}
+          Lihat lowongan
         </Link>
-        <p className="text-ink-muted text-small">{t("code", { code: 429 })}</p>
+        <p className="text-ink-muted text-small">Kode 429</p>
       </EmptyState>
     </div>
   );

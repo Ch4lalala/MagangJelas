@@ -6,7 +6,7 @@ import { OpenJob } from "./open-job";
 export default async function JobPage({
   params,
   searchParams,
-}: PageProps<"/[locale]/lowongan/[slug]">) {
+}: PageProps<"/lowongan/[slug]">) {
   const { slug } = await params;
   const job = await getPublishedJob(slug);
   if (!job) notFound();

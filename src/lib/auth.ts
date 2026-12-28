@@ -4,11 +4,8 @@ import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { magicLink } from "better-auth/plugins";
 import { headers } from "next/headers";
 import { notFound } from "next/navigation";
-import type { Locale } from "next-intl";
-import { getTranslations } from "next-intl/server";
 import { db } from "@/db";
 import { accounts, sessions, users, verifications } from "@/db/schema";
-import { getPathname } from "@/i18n/navigation";
 import { sendEmail } from "./email";
 import { logError } from "./log-error";
 
@@ -24,7 +21,6 @@ export const auth = betterAuth({
   user: {
     additionalFields: {
       role: { type: "string", required: false, input: false },
-      locale: { type: "string", required: false, input: false },
     },
   },
   advanced: { ipAddress: { disableIpTracking: true } },
@@ -33,22 +29,18 @@ export const auth = betterAuth({
       expiresIn: 15 * 60,
       storeToken: "hashed",
       disableSignUp: true,
-      async sendMagicLink({ email, url, metadata }) {
-        const t = await getTranslations({
-          locale: metadata?.locale,
-          namespace: "LoginEmail",
-        });
+      async sendMagicLink({ email, url }) {
         await sendEmail({
           to: email,
-          subject: t("subject"),
-          text: t("text", { url }),
+          subject: "Tautan masuk MagangJelas",
+          text: `Buka tautan ini untuk masuk ke MagangJelas:\n\n${url}\n\nTautannya berlaku 15 menit dan hanya bisa dipakai sekali. Kalau kamu tidak memintanya, abaikan email ini.`,
         });
       },
     }),
   ],
 });
 
-export async function sendLoginLink(email: string, locale: Locale) {
+export async function sendLoginLink(email: string) {
   if (email !== adminEmail) return;
 
   try {
@@ -61,11 +53,7 @@ export async function sendLoginLink(email: string, locale: Locale) {
       body: {
         email,
         callbackURL: "/admin",
-        errorCallbackURL: getPathname({
-          href: "/masuk/tautan-kedaluwarsa",
-          locale,
-        }),
-        metadata: { locale },
+        errorCallbackURL: "/masuk/tautan-kedaluwarsa",
       },
     });
   } catch (error) {

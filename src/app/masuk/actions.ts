@@ -1,10 +1,9 @@
 "use server";
 
 import { cookies, headers } from "next/headers";
+import { redirect } from "next/navigation";
 import { after } from "next/server";
-import { getLocale } from "next-intl/server";
 import { z } from "zod";
-import { redirect } from "@/i18n/navigation";
 import { sendLoginLink } from "@/lib/auth";
 import { logError } from "@/lib/log-error";
 import { takeLoginSlot } from "@/lib/login-limit";
@@ -18,7 +17,6 @@ async function send(form: FormData) {
   const { data: email } = emailField.safeParse(typed);
   if (!email) return { status: "invalid", email: typed } as const;
 
-  const locale = await getLocale();
   let isAllowed: boolean;
   try {
     isAllowed = await takeLoginSlot(senderNetwork(await headers()));
@@ -26,11 +24,11 @@ async function send(form: FormData) {
     logError("Batas percobaan masuk gagal dibaca", error);
     return { status: "failed", email } as const;
   }
-  if (!isAllowed) redirect({ href: "/masuk/terlalu-sering", locale });
+  if (!isAllowed) redirect("/masuk/terlalu-sering");
 
   // Dikirim setelah halamannya dijawab, supaya email admin tidak bisa ditebak
   // dari jawabannya yang lebih lama
-  after(() => sendLoginLink(email, locale));
+  after(() => sendLoginLink(email));
   return { status: "sent", email } as const;
 }
 
@@ -44,7 +42,7 @@ export async function requestLink(_previous: unknown, form: FormData) {
     secure: process.env.NODE_ENV === "production",
     maxAge: 60 * 60,
   });
-  return redirect({ href: "/masuk/cek-email", locale: await getLocale() });
+  redirect("/masuk/cek-email");
 }
 
 export async function resendLink(_previous: unknown, form: FormData) {

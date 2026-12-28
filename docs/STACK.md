@@ -74,6 +74,7 @@ Kunci versinya lewat `package-lock.json`.
 ```
 src/
   app/(web)/        halaman untuk pengguna
+  app/masuk/        halaman masuk, tanpa menu kiri
   app/admin/        halaman admin
   app/api/          login dan unduhan
   components/       komponen yang dipakai di lebih dari satu halaman

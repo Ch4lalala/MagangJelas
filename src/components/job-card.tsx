@@ -1,9 +1,9 @@
 import { IconCalendar, IconClock, IconMapPin } from "@tabler/icons-react";
-import { useLocale, useTranslations } from "next-intl";
+import Link from "next/link";
 import type { ListedJob } from "@/db/jobs";
-import { Link } from "@/i18n/navigation";
 import {
   dateText,
+  daysLeftText,
   getMarker,
   locationText,
   postedText,
@@ -14,9 +14,7 @@ import { CompanyLogo } from "./company-logo";
 const SHOWN_SKILLS = 2;
 
 export function JobCard({ job, now }: { job: ListedJob; now: Date }) {
-  const t = useTranslations("JobCard");
-  const locale = useLocale();
-  const location = locationText(job, t);
+  const location = locationText(job);
   const marker = getMarker(job, now);
   const hiddenSkills = job.skills.length - SHOWN_SKILLS;
 
@@ -55,7 +53,7 @@ export function JobCard({ job, now }: { job: ListedJob; now: Date }) {
             aria-hidden
             className="mt-0.5 shrink-0 text-stone-dark"
           />
-          <p>{termsText(job, t, locale)}</p>
+          <p>{termsText(job)}</p>
         </div>
         {job.skills.length > 0 && (
           <ul className="flex flex-wrap items-center gap-2 pt-1 text-ink-muted text-small">
@@ -67,26 +65,20 @@ export function JobCard({ job, now }: { job: ListedJob; now: Date }) {
                 {skill}
               </li>
             ))}
-            {hiddenSkills > 0 && (
-              <li>{t("moreSkills", { count: hiddenSkills })}</li>
-            )}
+            {hiddenSkills > 0 && <li>+{hiddenSkills} lagi</li>}
           </ul>
         )}
       </div>
       <div className="flex items-center gap-2 border-line border-t px-5 py-3 text-ink-muted text-small">
         <IconClock size={20} aria-hidden className="shrink-0 text-stone-dark" />
-        <p className="flex-1">{postedText(job.publishedAt, now, t)}</p>
+        <p className="flex-1">{postedText(job.publishedAt, now)}</p>
         {marker?.kind === "closingSoon" && (
           <p className="font-bold text-danger">
-            {t("closingSoon", { days: marker.days })}
+            Tutup {daysLeftText(marker.days)}
           </p>
         )}
-        {marker?.kind === "new" && (
-          <p className="font-bold text-ink">{t("new")}</p>
-        )}
-        {marker?.kind === "closesOn" && (
-          <p>{t("closesOn", { date: dateText(marker.date, locale) })}</p>
-        )}
+        {marker?.kind === "new" && <p className="font-bold text-ink">Baru</p>}
+        {marker?.kind === "closesOn" && <p>Tutup {dateText(marker.date)}</p>}
       </div>
     </article>
   );

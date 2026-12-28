@@ -15,6 +15,13 @@
       "when": 1798424345926,
       "tag": "0001_noisy_oracle",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1798426344031,
+      "tag": "0002_woozy_steel_serpent",
+      "breakpoints": true
     }
   ]
 }

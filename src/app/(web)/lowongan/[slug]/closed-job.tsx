@@ -1,18 +1,15 @@
 import { IconClock } from "@tabler/icons-react";
-import { getLocale, getTranslations } from "next-intl/server";
+import Link from "next/link";
 import { EmptyState } from "@/components/empty-state";
 import { JobCard } from "@/components/job-card";
 import { type JobDetail, listSimilarOpenJobs } from "@/db/jobs";
-import { Link } from "@/i18n/navigation";
 import { dateText } from "@/lib/job-text";
 import { dateInWib } from "@/lib/wib";
 
 export async function ClosedJob({ job }: { job: JobDetail }) {
-  const t = await getTranslations("JobDetail");
-  const locale = await getLocale();
   const otherJobs = await listSimilarOpenJobs(job);
   const now = new Date();
-  const names = { title: job.title, company: job.companyName };
+  const name = `${job.title} di ${job.companyName}`;
   const closedThisYear =
     job.closesAt?.slice(0, 4) === dateInWib(now).slice(0, 4);
 
@@ -22,30 +19,25 @@ export async function ClosedJob({ job }: { job: JobDetail }) {
         titleAs="h1"
         compact
         icon={<IconClock size={30} aria-hidden className="text-stone-dark" />}
-        title={t("closed")}
+        title="Lowongan ini sudah tutup"
         text={
           job.closesAt
-            ? t("closedOn", {
-                ...names,
-                date: dateText(
-                  job.closesAt,
-                  locale,
-                  closedThisYear ? undefined : "numeric",
-                ),
-              })
-            : t("closedWithoutDate", names)
+            ? `${name} ditutup ${dateText(job.closesAt, closedThisYear ? undefined : "numeric")}.`
+            : `${name} sudah tidak dibuka.`
         }
       >
         <Link
           href="/"
           className="flex h-12 items-center rounded-control bg-ink px-5 font-bold text-panel"
         >
-          {t("seeAllJobs")}
+          Lihat semua lowongan
         </Link>
       </EmptyState>
       {otherJobs.length > 0 && (
         <>
-          <h2 className="mt-6 mb-4 text-subtitle">{t("otherJobs")}</h2>
+          <h2 className="mt-6 mb-4 text-subtitle">
+            Lowongan lain yang masih buka
+          </h2>
           <ul className="grid gap-x-6 gap-y-4 md:grid-cols-2 xl:grid-cols-3">
             {otherJobs.map((otherJob) => (
               <li key={otherJob.id} className="min-w-0">

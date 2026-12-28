@@ -70,15 +70,15 @@ test("hasil kosong bisa direset", async ({ page }) => {
 test("saringan bekerja tanpa JavaScript", async ({ browser }) => {
   const context = await browser.newContext({ javaScriptEnabled: false });
   const page = await context.newPage();
-  await page.goto("/en?mode=wfo");
-  await page.getByLabel("Search by role or company").fill("intern");
+  await page.goto("/?mode=wfo");
+  await page.getByLabel("Cari posisi atau perusahaan").fill("intern");
   await page.keyboard.press("Enter");
-  await expect(page).toHaveURL("/en?cari=intern&mode=wfo");
-  await page.getByRole("switch", { name: "Hide job boards" }).click();
-  await expect(page).toHaveURL("/en?cari=intern&mode=wfo&loker=sembunyi");
-  await page.getByRole("button", { name: /^Work mode/ }).click();
-  await page.getByRole("link", { name: "Reset Work mode" }).click();
-  await expect(page).toHaveURL("/en?cari=intern&loker=sembunyi");
+  await expect(page).toHaveURL("/?cari=intern&mode=wfo");
+  await page.getByRole("switch", { name: "Tanpa aplikasi loker" }).click();
+  await expect(page).toHaveURL("/?cari=intern&mode=wfo&loker=sembunyi");
+  await page.getByRole("button", { name: /^Mode kerja/ }).click();
+  await page.getByRole("link", { name: "Reset Mode kerja" }).click();
+  await expect(page).toHaveURL("/?cari=intern&loker=sembunyi");
   await context.close();
 });
 

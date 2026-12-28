@@ -47,69 +47,28 @@ test("urutan dipilih dari menunya dan kembali ke halaman 1", async ({
   await expect(page.getByRole("link", { name: "Tanggal tutup" })).toBeHidden();
 });
 
-test("ganti bahasa tetap di halaman yang sama dan diingat", async ({
+test("hanya ada bahasa Indonesia, juga untuk browser berbahasa Inggris", async ({
   page,
+  request,
 }) => {
-  await page.goto("/?urut=tutup&halaman=2");
-  await expect(page.locator("html")).toHaveAttribute("lang", "id");
-
-  await page.getByRole("link", { name: "English" }).click();
-  await expect(page).toHaveURL("/en?urut=tutup&halaman=2");
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
-    "IT internships",
-  );
-  await page.goto("/?halaman=2");
-  await expect(page).toHaveURL("/en?halaman=2");
-
-  await page.getByRole("link", { name: "Bahasa Indonesia" }).click();
-  await expect(page).toHaveURL("/?halaman=2");
-  await page.reload();
-  await expect(page.locator("html")).toHaveAttribute("lang", "id");
-});
-
-test("tautan bahasa bekerja di tab baru dan tanpa JavaScript", async ({
-  browser,
-}) => {
-  for (const javaScriptEnabled of [true, false]) {
-    const context = await browser.newContext({ javaScriptEnabled });
-    const page = await context.newPage();
-
-    for (const [link, path, lang] of [
-      ["English", "/en", "en"],
-      ["Bahasa Indonesia", "/", "id"],
-    ]) {
-      await page.goto("/?halaman=2");
-      const [newTab] = await Promise.all([
-        context.waitForEvent("page"),
-        page.getByRole("link", { name: link }).click({ button: "middle" }),
-      ]);
-      await expect(newTab).toHaveURL(`${path}?halaman=2`);
-      await expect(newTab.locator("html")).toHaveAttribute("lang", lang);
-      await newTab.goto("/");
-      await expect(newTab.locator("html")).toHaveAttribute("lang", lang);
-    }
-    await context.close();
+  for (const path of [
+    "/en",
+    "/en?halaman=2",
+    "/en/lowongan/frontend-developer-intern-lumbung-kode",
+    "/en/masuk",
+    "/id",
+  ]) {
+    expect((await request.get(path)).status()).toBe(404);
   }
-});
 
-test("membuka dan menjelajahi /en tanpa memilih tidak mengubah bahasa", async ({
-  browser,
-}) => {
-  for (const javaScriptEnabled of [true, false]) {
-    const context = await browser.newContext({ javaScriptEnabled });
-    const page = await context.newPage();
-    await page.goto("/en");
-    await page.getByRole("link", { name: "Bahasa Indonesia" }).click();
-    await expect(page).toHaveURL("/");
-
-    await page.goto("/en");
-    await page.reload();
-    await page.getByRole("link", { name: "Next" }).click();
-    await expect(page).toHaveURL("/en?halaman=2");
-    await page.reload();
-
-    await page.goto("/");
-    await expect(page.locator("html")).toHaveAttribute("lang", "id");
-    await context.close();
-  }
+  await page
+    .context()
+    .addCookies([
+      { name: "NEXT_LOCALE", value: "en", domain: "localhost", path: "/" },
+    ]);
+  const response = await page.goto("/?bahasa=en");
+  expect(response?.headers().link ?? "").not.toContain("hreflang");
+  await expect(page).toHaveURL("/?bahasa=en");
+  await expect(page.locator("html")).toHaveAttribute("lang", "id");
+  await expect(page.getByRole("link", { name: "English" })).toHaveCount(0);
 });

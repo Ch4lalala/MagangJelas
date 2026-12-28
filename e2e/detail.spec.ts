@@ -33,7 +33,6 @@ test("lowongan tutup menjawab 410 dan menawarkan lowongan yang masih buka", asyn
 }) => {
   for (const path of [
     closedJob,
-    `/en${closedJob}`,
     "/lowongan/site-reliability-intern-awan-lestari",
   ]) {
     expect((await request.head(path)).status()).toBe(410);
@@ -75,6 +74,9 @@ test("teks asli bisa dilihat dan dikembalikan, juga tanpa JavaScript", async ({
     await page.getByRole("link", { name: "Lihat teks asli" }).click();
     await expect(page).toHaveURL(`${englishJob}?teks=asli`);
     await expect(original).toBeVisible();
+    await expect(
+      page.locator("[lang=en]").filter({ has: original }),
+    ).toHaveCount(1);
     await expect(translated).toHaveCount(0);
     await page.reload();
     await expect(original).toBeVisible();
@@ -82,10 +84,21 @@ test("teks asli bisa dilihat dan dikembalikan, juga tanpa JavaScript", async ({
     await page.getByRole("link", { name: "Lihat terjemahan" }).click();
     await expect(translated).toBeVisible();
 
-    await page.goto(`/en${englishJob}`);
-    await expect(original).toBeVisible();
-    await expect(page.getByText("Translated from")).toHaveCount(0);
     await context.close();
+  }
+});
+
+test("lowongan berbahasa Indonesia tidak punya keterangan dan tombol terjemahan", async ({
+  page,
+}) => {
+  const indonesianJob = "/lowongan/frontend-developer-intern-lumbung-kode";
+  for (const path of [indonesianJob, `${indonesianJob}?teks=asli`]) {
+    await page.goto(path);
+    await expect(
+      page.getByText("Menulis tes untuk kode yang diubah"),
+    ).toBeVisible();
+    await expect(page.getByText("bahasa Inggris")).toHaveCount(0);
+    await expect(page.getByRole("link", { name: /^Lihat te/ })).toHaveCount(0);
   }
 });
 

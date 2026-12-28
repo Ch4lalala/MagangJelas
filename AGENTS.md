@@ -11,7 +11,7 @@ Papan magang IT untuk mahasiswa Indonesia yang hanya menampilkan magang yang mem
 | `docs/STACK.md` | Teknologi, versi, dan struktur folder |
 | `docs/DATABASE.md` | Tabel dan aturan data |
 | `docs/STYLE.md` | Warna, huruf, ukuran komponen, dan gaya tulisan |
-| `docs/SCREENS.md` | Cara memakai Figma, serta tautan ke setiap komponen dan 93 layar |
+| `docs/SCREENS.md` | Cara memakai Figma, serta tautan ke setiap komponen dan 92 layar |
 | `docs/DEPLOY.md` | Cara memasang di VPS |
 
 Baca PRD dan INSTRUCT penuh sekali di awal. Yang lain dibuka saat bagiannya dikerjakan. Setiap langkah di INSTRUCT punya daftar "Desain di Figma". Buka semua tautannya sebelum menulis tampilannya. File Figma hanya dibaca, jangan diubah.
@@ -91,7 +91,7 @@ Hal kecil yang tidak disebut di PRD boleh diputuskan sendiri, lalu dicatat di la
 
 ## Kebiasaan kode
 
-- Nama di kode memakai bahasa Inggris. Teks yang dibaca pengguna ada di file terjemahan, bahasa Indonesia dan Inggris, tidak ditulis langsung di komponen.
+- Nama di kode memakai bahasa Inggris. Teks yang dibaca pengguna berbahasa Indonesia dan ditulis langsung di komponennya.
 - Server Component secara bawaan. `"use client"` hanya untuk bagian yang memang interaktif.
 - Semua isian divalidasi di server.
 - Saringan, urutan, dan nomor halaman disimpan di alamat halaman, supaya bisa dibagikan dan tombol kembali berfungsi.

@@ -13,7 +13,8 @@ import {
   IconSearch,
   IconX,
 } from "@tabler/icons-react";
-import { useTranslations } from "next-intl";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
 import {
   type ComponentProps,
   type ReactNode,
@@ -24,7 +25,6 @@ import {
   useState,
 } from "react";
 import type { FilterOptions } from "@/db/jobs";
-import { Link, useRouter } from "@/i18n/navigation";
 import {
   isFiltered,
   type JobQuery,
@@ -35,17 +35,57 @@ import {
   sorts,
   toggle,
 } from "@/lib/job-query";
+import { workModeText } from "@/lib/job-text";
 import { FilterMenu } from "./filter-menu";
 
 const CITY_SEARCH_FROM = 9;
 
-const icons = {
-  posisi: IconCode,
-  mode: IconBuilding,
-  kota: IconMapPin,
-  tayang: IconClock,
-  bayaran: IconCash,
-  lama: IconCalendar,
+const groups = {
+  posisi: { Icon: IconCode, label: "Posisi" },
+  mode: { Icon: IconBuilding, label: "Mode kerja" },
+  kota: { Icon: IconMapPin, label: "Kota" },
+  tayang: { Icon: IconClock, label: "Tayang" },
+  bayaran: { Icon: IconCash, label: "Bayaran" },
+  lama: { Icon: IconCalendar, label: "Lama magang" },
+};
+
+const optionLabels: Record<string, Record<string, string>> = {
+  posisi: {
+    software_engineer: "Software Engineer",
+    mobile: "Mobile",
+    game: "Game",
+    ai_ml: "AI/ML",
+    data: "Data",
+    devops_cloud: "DevOps/Cloud",
+    cyber_security: "Cyber Security",
+    ui_ux: "UI/UX",
+    qa: "QA",
+    it_support: "IT Support",
+    product: "Product",
+  },
+  mode: workModeText,
+  tayang: {
+    1: "24 jam terakhir",
+    7: "7 hari terakhir",
+    30: "30 hari terakhir",
+  },
+  bayaran: {
+    "4-ke-atas": "Rp4 juta ke atas",
+    "2-4": "Rp2–4 juta",
+    "di-bawah-2": "Di bawah Rp2 juta",
+    "tanpa-angka": "Paid, tanpa angka",
+  },
+  lama: {
+    "sampai-3": "Sampai 3 bulan",
+    "4-6": "4–6 bulan",
+    "lebih-6": "Lebih dari 6 bulan",
+  },
+};
+
+const sortLabels = {
+  terbaru: "Terbaru",
+  bayaran: "Bayaran",
+  tutup: "Tanggal tutup",
 };
 
 const row =
@@ -65,7 +105,6 @@ export function FilterBar({
   options: FilterOptions;
   children: ReactNode;
 }) {
-  const t = useTranslations("Filters");
   const router = useRouter();
   // Pilihan langsung terlihat, dan klik berikutnya tidak menghapus klik yang masih dimuat
   const [query, setQuery] = useOptimistic(savedQuery);
@@ -92,12 +131,11 @@ export function FilterBar({
       },
     }) satisfies ComponentProps<typeof Link>;
 
-  const menu = (group: keyof typeof icons) => {
-    const Icon = icons[group];
+  const menu = (group: keyof typeof groups) => {
+    const { Icon, label: groupLabel } = groups[group];
     const chosen = query[group];
     const isSingle = group === "tayang";
-    const labelOf = (value: string) =>
-      group === "kota" ? value : t(`options.${group}.${value}`);
+    const labelOf = (value: string) => optionLabels[group]?.[value] ?? value;
     const listed = options[group].map(({ value }) => value);
     const missing = chosen
       .filter((value) => !listed.includes(value))
@@ -107,13 +145,10 @@ export function FilterBar({
       <FilterMenu
         id={`filter-${group}`}
         icon={<Icon size={20} aria-hidden />}
-        label={t(group)}
+        label={groupLabel}
         value={
           chosen.length > 1
-            ? t("andMore", {
-                first: labelOf(chosen[0]),
-                count: chosen.length - 1,
-              })
+            ? `${labelOf(chosen[0])} +${chosen.length - 1}`
             : chosen.map(labelOf)[0]
         }
         className={group === "posisi" ? "sm:w-[520px]" : ""}
@@ -121,10 +156,10 @@ export function FilterBar({
           chosen.length > 0 && (
             <Link
               {...link(reset(query, group))}
-              aria-label={t("resetGroup", { group: t(group) })}
+              aria-label={`Reset ${groupLabel}`}
               className="-my-3 py-3 text-ink underline min-w-11 text-right"
             >
-              {t("reset")}
+              Reset
             </Link>
           )
         }
@@ -136,7 +171,7 @@ export function FilterBar({
           }))}
           searchLabel={
             group === "kota" && options.kota.length >= CITY_SEARCH_FROM
-              ? t("searchCity")
+              ? "Cari kota"
               : undefined
           }
           className={
@@ -166,7 +201,7 @@ export function FilterBar({
         </OptionList>
         {group === "kota" && (
           <p className="border-line border-t px-3 py-2.5 text-ink-muted text-small">
-            {t("cityNote")}
+            Hanya kota yang sedang punya lowongan.
           </p>
         )}
       </FilterMenu>
@@ -184,11 +219,11 @@ export function FilterBar({
             {...link(resetAll(query))}
             className="flex h-11 items-center rounded-control"
           >
-            {t("resetAll")}
+            Reset semua
           </Link>
         ) : (
           <span className="flex h-11 items-center text-stone-dark">
-            {t("resetAll")}
+            Reset semua
           </span>
         )}
       </div>
@@ -196,8 +231,8 @@ export function FilterBar({
         <FilterMenu
           id="sort-menu"
           icon={<IconArrowsSort size={20} aria-hidden />}
-          label={t("sort")}
-          value={t(`sortBy.${query.urut}`)}
+          label="Urutkan"
+          value={sortLabels[query.urut]}
           isSort
         >
           <ul>
@@ -210,7 +245,7 @@ export function FilterBar({
                   className={optionStyle}
                 >
                   <RadioMark />
-                  {t(`sortBy.${urut}`)}
+                  {sortLabels[urut]}
                 </Link>
               </li>
             ))}
@@ -232,7 +267,7 @@ export function FilterBar({
             className={`flex h-11 shrink-0 items-center gap-2.5 rounded-pill border pr-3 pl-4 ${isHidingBoards ? "border-cream bg-cream" : "border-stone bg-panel"}`}
           >
             <IconApps size={20} aria-hidden className="text-ink-muted" />
-            {t("hideJobBoards")}
+            Tanpa aplikasi loker
             <span
               aria-hidden
               className={`flex w-[42px] rounded-pill p-[3px] ${isHidingBoards ? "justify-end bg-ink" : "bg-stone-dark"}`}
@@ -256,7 +291,6 @@ function SearchBox({
   onSearch: (next: JobQuery) => void;
   clearLink: (next: JobQuery) => ComponentProps<typeof Link>;
 }) {
-  const t = useTranslations("Filters");
   const input = useRef<HTMLInputElement>(null);
   const shownSearch = useRef(query.cari);
   // Tidak memakai value, supaya ketikan sebelum JavaScript selesai dimuat tidak hilang
@@ -279,7 +313,7 @@ function SearchBox({
       >
         <button
           type="submit"
-          aria-label={t("search")}
+          aria-label="Cari"
           className="flex h-full cursor-pointer items-center rounded-[10px] pr-3 pl-[17px] text-ink-muted"
         >
           <IconSearch size={20} aria-hidden />
@@ -291,8 +325,8 @@ function SearchBox({
           maxLength={100}
           autoComplete="off"
           enterKeyHint="search"
-          aria-label={t("searchLabel")}
-          placeholder={t("searchLabel")}
+          aria-label="Cari posisi atau perusahaan"
+          placeholder="Cari posisi atau perusahaan"
           className="h-full min-w-0 flex-1 outline-none placeholder:text-ink-muted placeholder:opacity-100"
         />
         {Object.entries(otherParams).flatMap(([name, value]) =>
@@ -310,7 +344,7 @@ function SearchBox({
         {query.cari && (
           <Link
             {...clearLink({ ...query, cari: "", halaman: 1 })}
-            aria-label={t("clearSearch")}
+            aria-label="Kosongkan pencarian"
             className="flex h-full items-center rounded-[10px] px-[17px]"
           >
             <IconX size={20} aria-hidden />

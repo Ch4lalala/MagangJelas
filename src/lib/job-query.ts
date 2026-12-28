@@ -85,10 +85,14 @@ export const jobQueryParams = ({ cari, urut, halaman, ...rest }: JobQuery) => ({
   ...(halaman > 1 && { halaman }),
 });
 
-export const jobListHref = (query: JobQuery) => ({
-  pathname: "/",
-  query: jobQueryParams(query),
-});
+export function jobListHref(query: JobQuery) {
+  const params = new URLSearchParams(
+    Object.entries(jobQueryParams(query)).flatMap(([name, value]) =>
+      [value].flat().map((item) => [name, String(item)]),
+    ),
+  );
+  return params.size > 0 ? `/?${params}` : "/";
+}
 
 export const isFiltered = (query: JobQuery) =>
   query.cari !== "" || groups.some((group) => query[group].length > 0);

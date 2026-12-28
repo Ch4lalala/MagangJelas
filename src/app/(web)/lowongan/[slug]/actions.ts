@@ -19,7 +19,9 @@ const reportForm = z.object({
     .transform((note) => note.replaceAll("\0", "") || null),
 });
 
-async function saveReport(form: FormData) {
+export type ReportStatus = "sent" | "invalid" | "closed" | "limited" | "failed";
+
+async function saveReport(form: FormData): Promise<ReportStatus> {
   const report = reportForm.safeParse(Object.fromEntries(form));
   if (!report.success) return "invalid";
 
