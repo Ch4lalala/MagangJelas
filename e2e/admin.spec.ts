@@ -1,0 +1,521 @@
+import { createHmac, randomInt, randomUUID } from "node:crypto";
+import { expect, type Page, test } from "@playwright/test";
+import { eq, inArray, like } from "drizzle-orm";
+import { db } from "../src/db";
+import {
+  companies,
+  jobs,
+  logos,
+  reports,
+  sessions,
+  users,
+} from "../src/db/schema";
+import { dateInWib } from "../src/lib/wib";
+
+const adminEmail = process.env.ADMIN_EMAIL?.trim().toLowerCase() ?? "";
+const secret = process.env.BETTER_AUTH_SECRET ?? "";
+const mark = `Uji ${randomInt(1_000_000)}`;
+const tokens: string[] = [];
+
+test.skip(
+  !adminEmail || !secret,
+  "ADMIN_EMAIL atau BETTER_AUTH_SECRET belum diisi di .env",
+);
+
+test.afterAll(async () => {
+  const company = await db
+    .select({ id: companies.id, logoPath: companies.logoPath })
+    .from(companies)
+    .where(like(companies.name, `${mark}%`));
+  const ids = company.map(({ id }) => id);
+  const jobIds = db
+    .select({ id: jobs.id })
+    .from(jobs)
+    .where(inArray(jobs.companyId, ids));
+  await db.delete(reports).where(inArray(reports.jobId, jobIds));
+  await db.delete(jobs).where(inArray(jobs.companyId, ids));
+  await db.delete(companies).where(inArray(companies.id, ids));
+  await db.delete(logos).where(
+    inArray(
+      logos.path,
+      company.flatMap(({ logoPath }) => logoPath ?? []),
+    ),
+  );
+  await db.delete(sessions).where(inArray(sessions.token, tokens));
+  await db.$client.end();
+});
+
+// Login lewat email sudah diuji di login.spec.ts, jadi di sini sesinya dibuat langsung
+async function signIn(page: Page) {
+  const [user] = await db
+    .insert(users)
+    .values({ id: randomUUID(), name: "", email: adminEmail, role: "admin" })
+    .onConflictDoUpdate({ target: users.email, set: { role: "admin" } })
+    .returning();
+  const token = randomUUID();
+  tokens.push(token);
+  await db.insert(sessions).values({
+    id: randomUUID(),
+    token,
+    userId: user.id,
+    expiresAt: new Date(Date.now() + 3_600_000),
+  });
+  const signature = createHmac("sha256", secret).update(token).digest("base64");
+  await page.context().addCookies([
+    {
+      name: "better-auth.session_token",
+      value: encodeURIComponent(`${token}.${signature}`),
+      domain: "localhost",
+      path: "/",
+      httpOnly: true,
+    },
+  ]);
+}
+
+const companyName = (name: string) => `${mark} ${name}`;
+const addressOf = (name: string) =>
+  `https://${companyName(name).toLowerCase().replaceAll(" ", "-")}.example/karier`;
+
+async function insertJob(
+  name: string,
+  values: Partial<typeof jobs.$inferInsert> = {},
+) {
+  const [company] = await db
+    .insert(companies)
+    .values({ name: companyName(name) })
+    .returning();
+  const [job] = await db
+    .insert(jobs)
+    .values({
+      companyId: company.id,
+      slug: companyName(name).toLowerCase().replaceAll(" ", "-"),
+      title: `Magang ${companyName(name)}`,
+      roleGroups: ["software_engineer"],
+      workMode: "wfo",
+      city: "Depok",
+      payMin: 2_000_000,
+      payMax: 2_000_000,
+      payCurrency: "IDR",
+      payPeriod: "month",
+      sourceLanguage: "id",
+      sourceName: company.name,
+      sourceUrl: addressOf(name),
+      sourceJobId: randomUUID(),
+      applyUrl: addressOf(name),
+      applyVia: "company",
+      publishedAt: new Date(),
+      ...values,
+    })
+    .returning();
+  return job;
+}
+
+const savedJob = async (id: number) =>
+  (await db.select().from(jobs).where(eq(jobs.id, id)))[0];
+
+const approve = (page: Page) =>
+  page.getByRole("button", { name: "Setujui dan tampilkan" }).click();
+
+async function fillJob(page: Page, name: string) {
+  await page.goto("/admin/tambah");
+  await page
+    .getByLabel("Tautan halaman lowongan")
+    .fill(addressOf(name).replace("https://", ""));
+  await page.getByLabel("Perusahaan", { exact: true }).fill(companyName(name));
+  await page.getByLabel("Posisi", { exact: true }).fill("Backend Intern");
+  await page.getByRole("button", { name: /Kelompok posisi/ }).click();
+  await page.getByLabel("Software Engineer").check();
+  await page.keyboard.press("Escape");
+  await page.getByLabel("Kota").fill("Depok");
+  await page
+    .getByRole("group", { name: "Mode kerja" })
+    .getByText("Hybrid")
+    .click();
+  await page.getByLabel("Bayaran per bulan, dari").fill("2.500.000");
+  await page.getByLabel("Lama magang").fill("3-6 bulan");
+  await page.getByLabel("Tidak ada tanggal tutup").check();
+  await page
+    .getByRole("textbox", { name: "Tambah keahlian" })
+    .or(page.getByRole("combobox", { name: "Tambah keahlian" }))
+    .fill("Node.js");
+  await page.keyboard.press("Enter");
+  await page.getByLabel("Yang akan dikerjakan, poin 1").fill("Membuat API");
+  await page.keyboard.press("Enter");
+  await page.keyboard.type("Menulis tes");
+  await page.getByLabel("Syarat, poin 1").fill("Paham SQL");
+  await page.getByLabel("peserta tidak membayar apa pun").check();
+}
+
+test("lowongan baru tampil di daftar hanya setelah disetujui", async ({
+  page,
+}) => {
+  await signIn(page);
+  await fillJob(page, "Awan");
+  const card = page.getByRole("complementary").getByRole("article");
+  await expect(card).toContainText("Backend Intern");
+  await expect(card).toContainText("Node.js");
+  await page.getByRole("button", { name: "Simpan ke Antrean" }).click();
+  await expect(page).toHaveURL(/\/admin\?lowongan=\d+/);
+  const id = Number(new URL(page.url()).searchParams.get("lowongan"));
+  const job = await savedJob(id);
+  expect(job).toMatchObject({
+    status: "pending",
+    sourceUrl: addressOf("Awan"),
+    payMin: 2_500_000,
+    durationMinMonths: 3,
+    durationMaxMonths: 6,
+    skills: ["Node.js"],
+    description:
+      "Yang akan kamu kerjakan\n- Membuat API\n- Menulis tes\n\nSyaratnya\n- Paham SQL",
+  });
+
+  const list = await page.context().newPage();
+  await list.goto("/");
+  await expect(list.getByText(companyName("Awan"))).toHaveCount(0);
+  expect((await list.goto(`/lowongan/${job.slug}`))?.status()).toBe(404);
+
+  await approve(page);
+  await expect(page).toHaveURL("/admin");
+  await list.goto("/");
+  await expect(list.getByText(companyName("Awan"))).toBeVisible();
+  expect((await list.goto(`/lowongan/${job.slug}`))?.status()).toBe(200);
+
+  await page.goto("/admin/perusahaan");
+  await expect(
+    page.getByRole("row", { name: companyName("Awan") }),
+  ).toContainText("1 tampil");
+
+  await fillJob(page, "Awan");
+  await page.getByRole("button", { name: "Simpan ke Antrean" }).click();
+  await expect(page.getByText("sudah disetujui")).toBeVisible();
+});
+
+test("isian yang kurang atau berbahaya ditolak di server tanpa menghapus isinya", async ({
+  page,
+}) => {
+  await signIn(page);
+  await page.goto("/admin/tambah");
+  await page.getByRole("button", { name: "Simpan ke Antrean" }).click();
+  for (const text of [
+    "Isi tautan halaman lowongannya.",
+    "Isi nama perusahaannya.",
+    "Isi nama posisinya.",
+    "Pilih mode kerjanya.",
+    "Isi bayarannya, atau centang di bawah.",
+    "Isi tanggalnya, atau centang di bawah.",
+    "Centang setelah kamu mengeceknya.",
+  ]) {
+    await expect(page.getByText(text)).toBeVisible();
+  }
+  await expect(page.getByLabel("Tautan halaman lowongan")).toBeFocused();
+
+  await fillJob(page, "Bahaya");
+  const source = page.getByLabel("Tautan halaman lowongan");
+  for (const address of ["javascript:alert(1)", "ftp://a.com/x"]) {
+    await source.fill(address);
+    await page.getByRole("button", { name: "Simpan ke Antrean" }).click();
+    await expect(page.getByText("Alamatnya belum benar")).toBeVisible();
+    await expect(source).toHaveValue(address);
+  }
+
+  await source.fill("https://id.linkedin.com/jobs/view/1");
+  await page.getByRole("button", { name: "Simpan ke Antrean" }).click();
+  await expect(page.getByText("Pilih Aplikasi loker.")).toBeVisible();
+  await expect(page.getByText("tidak boleh disalin")).toBeVisible();
+  await expect(page.getByLabel("Yang akan dikerjakan, poin 1")).toHaveValue(
+    "Membuat API",
+  );
+
+  await page.context().setOffline(true);
+  await page.getByRole("button", { name: "Simpan ke Antrean" }).click();
+  await expect(page.getByText("Periksa internetmu")).toBeVisible();
+  await expect(source).toHaveValue("https://id.linkedin.com/jobs/view/1");
+  expect(
+    await db
+      .select()
+      .from(companies)
+      .where(eq(companies.name, companyName("Bahaya"))),
+  ).toEqual([]);
+});
+
+test("lowongan unpaid tidak bisa disetujui walaupun angka gajinya ada", async ({
+  page,
+}) => {
+  const job = await insertJob("Unpaid", {
+    title: `Unpaid Intern ${companyName("Unpaid")}`,
+  });
+  await signIn(page);
+  await page.goto(`/admin?lowongan=${job.id}`);
+  await expect(page.getByText("Melanggar", { exact: true })).toBeVisible();
+  await approve(page);
+  await expect(
+    page.getByText("Tidak bisa disetujui karena melanggar aturan A4"),
+  ).toBeVisible();
+  expect((await savedJob(job.id)).status).toBe("pending");
+
+  await page.getByRole("button", { name: "Tolak dengan alasan" }).click();
+  const dialog = page.getByRole("dialog", { name: "Tolak lowongan" });
+  const reject = dialog.getByRole("button", { name: "Tolak lowongan" });
+  await reject.click();
+  await expect(dialog.getByText("Tulis alasannya dulu.")).toBeVisible();
+  await dialog.getByLabel("Alasan").fill("   ");
+  await reject.click();
+  await expect(dialog.getByText("Tulis alasannya dulu.")).toBeVisible();
+  expect((await savedJob(job.id)).status).toBe("pending");
+
+  await dialog.getByLabel("Alasan").fill("Judulnya menyebut unpaid");
+  await reject.click();
+  await expect(page).toHaveURL("/admin");
+  expect(await savedJob(job.id)).toMatchObject({
+    status: "rejected",
+    rejectReason: "Judulnya menyebut unpaid",
+  });
+});
+
+test("biaya, mode kerja, dan LinkedIn harus dipastikan sebelum disetujui", async ({
+  page,
+}) => {
+  const job = await insertJob("LinkedIn", {
+    title: `Deposit Platform Intern ${companyName("LinkedIn")}`,
+    workMode: "unknown",
+    sourceUrl: `https://id.linkedin.com/jobs/view/${randomInt(1e9)}`,
+    applyVia: "job_board",
+  });
+  await signIn(page);
+  await page.goto(`/admin?lowongan=${job.id}`);
+  await approve(page);
+  await expect(page.getByText("Pilih dulu mode kerjanya.")).toBeVisible();
+  await page
+    .getByRole("group", { name: "Mode kerja" })
+    .getByText("Hybrid")
+    .click();
+  await approve(page);
+  await expect(page.getByText("Ada kata yang menyebut biaya.")).toBeVisible();
+  await page.getByLabel("peserta tidak membayar apa pun").check();
+  await approve(page);
+  await expect(page.getByText("Buka dulu halamannya")).toBeVisible();
+  await page.getByLabel("benar-benar dibayar").check();
+  await approve(page);
+  await expect(page).toHaveURL("/admin");
+  const saved = await savedJob(job.id);
+  expect(saved).toMatchObject({ status: "published", workMode: "hybrid" });
+  expect(saved.verifiedByAdminAt).not.toBeNull();
+});
+
+test("lowongan yang menunggu bisa diubah, dan pilihannya tersimpan sendiri", async ({
+  page,
+}) => {
+  const job = await insertJob("Ubah", {
+    description: "Syaratnya\n- Paham SQL",
+    closesAt: dateInWib(new Date()),
+  });
+  await signIn(page);
+  await page.goto(`/admin?lowongan=${job.id}`);
+  await page.getByRole("button", { name: /Kelompok posisi/ }).click();
+  await page.getByLabel("Data").first().check();
+  await expect
+    .poll(async () => (await savedJob(job.id)).roleGroups.length)
+    .toBe(2);
+  await page.keyboard.press("Escape");
+
+  await page.getByRole("link", { name: "Ubah isi" }).click();
+  await page.getByLabel("Bayaran per bulan, dari").fill("3.000.000");
+  await page.getByLabel("Penjelasan").fill("Syaratnya\n- Paham Python");
+  await page.getByRole("button", { name: "Simpan perubahan" }).click();
+  await expect(page).toHaveURL(`/admin?lowongan=${job.id}`);
+  await expect(page.getByText("Paham Python")).toBeVisible();
+  expect(await savedJob(job.id)).toMatchObject({
+    status: "pending",
+    payMin: 3_000_000,
+    payMax: 3_000_000,
+    description: "Syaratnya\n- Paham Python",
+    closesAt: job.closesAt,
+  });
+});
+
+test("tiga laporan menjadi satu baris, lalu lowongannya disembunyikan", async ({
+  page,
+}) => {
+  const job = await insertJob("Laporan", { status: "published" });
+  await db.insert(reports).values(
+    (["asks_money", "asks_money", "other"] as const).map((reason, index) => ({
+      jobId: job.id,
+      reason,
+      note: `${mark} catatan ${index + 1}`,
+    })),
+  );
+  await signIn(page);
+  await page.goto(`/admin/laporan?lowongan=${job.id}`);
+  const row = page.getByRole("listitem").filter({ hasText: job.title });
+  await expect(row).toHaveCount(1);
+  await expect(row).toContainText("3 laporan.");
+  await expect(page.getByText(`${mark} catatan`)).toHaveCount(3);
+
+  const list = await page.context().newPage();
+  await list.goto("/");
+  await expect(list.getByText(job.title)).toBeVisible();
+
+  await page.getByRole("button", { name: "Sembunyikan dulu" }).click();
+  await expect(page.getByText("Sedang disembunyikan")).toBeVisible();
+  await list.goto("/");
+  await expect(list.getByText(job.title)).toHaveCount(0);
+  await expect(row).toHaveCount(1);
+
+  await page
+    .getByRole("button", { name: "Abaikan dan tampilkan lagi" })
+    .click();
+  await expect(row).toHaveCount(0);
+  await list.goto("/");
+  await expect(list.getByText(job.title)).toBeVisible();
+
+  await db.insert(reports).values({ jobId: job.id, reason: "other" });
+  await page.goto(`/admin/laporan?lowongan=${job.id}`);
+  await page.getByRole("button", { name: "Hapus dari web" }).click();
+  await page
+    .getByRole("dialog")
+    .getByRole("button", { name: "Hapus dari web" })
+    .click();
+  await expect(row).toHaveCount(0);
+  expect((await savedJob(job.id)).status).toBe("removed");
+  expect(
+    (await db.select().from(reports).where(eq(reports.jobId, job.id))).every(
+      ({ status, resolvedAt }) => status === "done" && resolvedAt,
+    ),
+  ).toBe(true);
+});
+
+test("perusahaan disimpan dengan logo, dan berkas selain gambar ditolak", async ({
+  page,
+}) => {
+  await signIn(page);
+  await page.goto("/admin/perusahaan/tambah");
+  await page.getByLabel("Nama").fill(companyName("Logo"));
+  await page
+    .getByLabel("Situs resmi", { exact: true })
+    .fill("javascript:alert(1)");
+  const logo = page.getByLabel(/^Logo/);
+  const svg = '<svg xmlns="http://www.w3.org/2000/svg"><script/></svg>';
+  await logo.setInputFiles({
+    name: "logo.png",
+    mimeType: "image/png",
+    buffer: Buffer.from(svg),
+  });
+  await page.getByRole("button", { name: "Simpan" }).click();
+  await expect(
+    page.getByText("Pakai gambar PNG, JPG, atau WebP"),
+  ).toBeVisible();
+  await expect(page.getByText("Alamatnya belum benar")).toBeVisible();
+
+  await page.getByLabel("Situs resmi", { exact: true }).fill("uji.example");
+  await logo.setInputFiles({
+    name: "logo.png",
+    mimeType: "image/png",
+    buffer: Buffer.from(
+      "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==",
+      "base64",
+    ),
+  });
+  await page.getByRole("button", { name: "Simpan" }).click();
+  await expect(page).toHaveURL("/admin/perusahaan");
+  const [saved] = await db
+    .select()
+    .from(companies)
+    .where(eq(companies.name, companyName("Logo")));
+  expect(saved).toMatchObject({
+    status: "watched",
+    websiteUrl: "https://uji.example/",
+  });
+  const image = await page.request.get(saved.logoPath ?? "");
+  expect(image.headers()).toMatchObject({
+    "content-type": "image/png",
+    "x-content-type-options": "nosniff",
+  });
+});
+
+test("tombol yang diklik sebelum halamannya siap tetap dikerjakan", async ({
+  page,
+}) => {
+  const job = await insertJob("Cepat", { status: "published" });
+  await db.insert(reports).values({ jobId: job.id, reason: "other" });
+  await signIn(page);
+  await page.route("**/*.js*", async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, 1500));
+    await route.continue();
+  });
+  const open = () =>
+    page.goto(`/admin/laporan?lowongan=${job.id}`, { waitUntil: "commit" });
+  await open();
+  await page.getByRole("button", { name: "Sembunyikan dulu" }).click();
+  await expect(page.getByText("Sedang disembunyikan")).toBeVisible();
+
+  await open();
+  await page.getByRole("button", { name: "Hapus dari web" }).click();
+  await page
+    .getByRole("dialog")
+    .getByRole("button", { name: "Hapus dari web" })
+    .click();
+  await expect
+    .poll(async () => (await savedJob(job.id)).status)
+    .toBe("removed");
+});
+
+test("tanpa login semua halaman dan aksi admin menjawab 404, juga dengan cookie lama", async ({
+  page,
+  playwright,
+  baseURL,
+}) => {
+  const job = await insertJob("Keluar");
+  await signIn(page);
+  await page.goto(`/admin?lowongan=${job.id}`);
+  const cookie = (await page.context().cookies())
+    .map(({ name, value }) => `${name}=${value}`)
+    .join("; ");
+
+  await page.context().setOffline(true);
+  const attempt = page.waitForRequest((request) => request.method() === "POST");
+  await approve(page);
+  const request = await attempt;
+  const headers = await request.allHeaders();
+  const body = request.postDataBuffer() ?? undefined;
+  await expect(page.getByText("Periksa internetmu")).toBeVisible();
+  await page.context().setOffline(false);
+
+  await page.getByRole("button", { name: "Keluar" }).click();
+  await expect(page).toHaveURL("/masuk");
+  expect(
+    await db
+      .select()
+      .from(sessions)
+      .where(eq(sessions.token, tokens.at(-1) ?? "")),
+  ).toEqual([]);
+  expect((await page.goto("/admin"))?.status()).toBe(404);
+
+  for (const extra of [{ cookie: "" }, { cookie }]) {
+    const visitor = await playwright.request.newContext({ baseURL });
+    for (const path of [
+      "/admin",
+      "/admin/laporan",
+      "/admin/tambah",
+      "/admin/perusahaan",
+      "/admin/perusahaan/tambah",
+      `/admin/perusahaan/${job.companyId}`,
+      `/admin/lowongan/${job.id}`,
+    ]) {
+      const answer = await visitor.get(path, { headers: extra });
+      expect(answer.status(), path).toBe(404);
+      expect(await answer.text()).not.toContain(job.title);
+    }
+    const answer = await visitor.post(`/admin?lowongan=${job.id}`, {
+      headers: {
+        "next-action": headers["next-action"],
+        "content-type": headers["content-type"],
+        origin: baseURL ?? "",
+        ...extra,
+      },
+      data: body,
+    });
+    expect(answer.status()).toBe(404);
+    await visitor.dispose();
+  }
+  expect((await savedJob(job.id)).status).toBe("pending");
+});

@@ -23,7 +23,7 @@ import { companies, exchangeRates, jobs } from "./schema.ts";
 
 const PAGE_SIZE = 12;
 
-const isOpen = sql`${jobs.status} = 'published' and case
+export const isOpen = sql`${jobs.status} = 'published' and case
   when ${jobs.closesAt} is null then ${jobs.lastCheckedAt} >= now() - interval '30 days'
   else ${jobs.closesAt} >= (now() at time zone 'Asia/Jakarta')::date
 end`;

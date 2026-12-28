@@ -11,22 +11,29 @@ const initials = (name: string) =>
 export function CompanyLogo({
   name,
   path,
-  large,
+  size = 56,
 }: {
   name: string;
   path: string | null;
-  large?: boolean;
+  size?: number;
 }) {
   return (
     <span
-      className={`flex shrink-0 items-center justify-center overflow-clip border border-line bg-panel font-extrabold text-stone-dark tracking-[-0.03em] ${large ? "size-22 rounded-[19px] text-[33px]" : "size-14 rounded-card text-[21px]"}`}
+      style={{
+        width: size,
+        height: size,
+        borderRadius: (size * 3) / 14,
+        fontSize: (size * 3) / 8,
+      }}
+      className="flex shrink-0 items-center justify-center overflow-clip border border-line bg-panel font-extrabold text-stone-dark leading-none tracking-[-0.03em]"
     >
       {path ? (
         <Image
           src={path}
           alt=""
-          width={large ? 88 : 56}
-          height={large ? 88 : 56}
+          width={size}
+          height={size}
+          className="size-full object-contain"
         />
       ) : (
         <span aria-hidden>{initials(name)}</span>

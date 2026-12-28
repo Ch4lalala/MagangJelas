@@ -35,7 +35,7 @@ import {
   sorts,
   toggle,
 } from "@/lib/job-query";
-import { workModeText } from "@/lib/job-text";
+import { roleGroupText, workModeText } from "@/lib/job-text";
 import { FilterMenu } from "./filter-menu";
 
 const CITY_SEARCH_FROM = 9;
@@ -50,19 +50,7 @@ const groups = {
 };
 
 const optionLabels: Record<string, Record<string, string>> = {
-  posisi: {
-    software_engineer: "Software Engineer",
-    mobile: "Mobile",
-    game: "Game",
-    ai_ml: "AI/ML",
-    data: "Data",
-    devops_cloud: "DevOps/Cloud",
-    cyber_security: "Cyber Security",
-    ui_ux: "UI/UX",
-    qa: "QA",
-    it_support: "IT Support",
-    product: "Product",
-  },
+  posisi: roleGroupText,
   mode: workModeText,
   tayang: {
     1: "24 jam terakhir",

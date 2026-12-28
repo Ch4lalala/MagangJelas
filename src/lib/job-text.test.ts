@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { getMarker, locationText, postedText, termsText } from "./job-text";
+import { agoText, getMarker, locationText, termsText } from "./job-text";
 
 // 27 Desember pukul 00.30 WIB, padahal di UTC masih tanggal 26
 const now = new Date("2026-12-26T17:30:00Z");
@@ -20,17 +20,17 @@ test.each([
 });
 
 test.each([
-  [0.2, "Tayang baru saja"],
-  [1, "Tayang kemarin"],
-  [48, "Tayang 2 hari lalu"],
+  [0.2, "baru saja"],
+  [1, "kemarin"],
+  [48, "2 hari lalu"],
 ])("waktu tayang %d jam lalu", (hours, text) => {
-  expect(postedText(hoursAgo(hours), now)).toBe(text);
+  expect(agoText(hoursAgo(hours), now)).toBe(text);
 });
 
 test("waktu tayang di hari yang sama ditulis dalam jam", () => {
   const evening = new Date("2026-12-27T11:00:00Z");
   const posted = new Date("2026-12-27T07:00:00Z");
-  expect(postedText(posted, evening)).toBe("Tayang 4 jam lalu");
+  expect(agoText(posted, evening)).toBe("4 jam lalu");
 });
 
 const terms = {

@@ -1,4 +1,4 @@
-import type { jobs } from "@/db/schema";
+import type { jobs, reports } from "@/db/schema";
 import { dateInWib, daysBetween } from "./wib";
 
 type Job = typeof jobs.$inferSelect;
@@ -37,13 +37,38 @@ export function daysLeftText(days: number) {
   return days === 1 ? "besok" : `${days} hari lagi`;
 }
 
-export function postedText(publishedAt: Date, now: Date) {
-  const days = daysBetween(dateInWib(publishedAt), dateInWib(now));
-  if (days > 1) return `Tayang ${days} hari lalu`;
-  if (days === 1) return "Tayang kemarin";
-  const hours = Math.floor((now.getTime() - publishedAt.getTime()) / 3_600_000);
-  return hours === 0 ? "Tayang baru saja" : `Tayang ${hours} jam lalu`;
+export function agoText(date: Date, now: Date) {
+  const days = daysBetween(dateInWib(date), dateInWib(now));
+  if (days > 1) return `${days} hari lalu`;
+  if (days === 1) return "kemarin";
+  const hours = Math.floor((now.getTime() - date.getTime()) / 3_600_000);
+  return hours === 0 ? "baru saja" : `${hours} jam lalu`;
 }
+
+export const roleGroupText: Record<Job["roleGroups"][number], string> = {
+  software_engineer: "Software Engineer",
+  mobile: "Mobile",
+  game: "Game",
+  ai_ml: "AI/ML",
+  data: "Data",
+  devops_cloud: "DevOps/Cloud",
+  cyber_security: "Cyber Security",
+  ui_ux: "UI/UX",
+  qa: "QA",
+  it_support: "IT Support",
+  product: "Product",
+};
+
+export const reportReasonText: Record<
+  typeof reports.$inferSelect.reason,
+  string
+> = {
+  asks_money: "Meminta uang dari pelamar",
+  suspicious: "Mencurigakan atau penipuan",
+  wrong_info: "Infonya salah atau tidak sesuai",
+  closed: "Sudah tutup",
+  other: "Alasan lain",
+};
 
 export const workModeText: Record<Job["workMode"], string> = {
   wfo: "WFO",

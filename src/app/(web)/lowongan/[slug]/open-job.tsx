@@ -9,6 +9,7 @@ import {
 } from "@tabler/icons-react";
 import Link from "next/link";
 import { CompanyLogo } from "@/components/company-logo";
+import { Description } from "@/components/description";
 import type { JobDetail } from "@/db/jobs";
 import { reportReason } from "@/db/schema";
 import {
@@ -21,7 +22,6 @@ import {
 } from "@/lib/job-text";
 import { MAX_NOTE_LENGTH } from "@/lib/report-limit";
 import { dateInWib, daysBetween } from "@/lib/wib";
-import { Description } from "./description";
 import { Report } from "./report";
 
 export function OpenJob({
@@ -78,7 +78,7 @@ export function OpenJob({
           <CompanyLogo
             name={job.companyName}
             path={job.companyLogoPath}
-            large
+            size={88}
           />
           <div className="min-w-0 flex-1">
             <h1 className="text-[32px]/9 font-extrabold tracking-tight">

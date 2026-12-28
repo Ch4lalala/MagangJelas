@@ -1,4 +1,5 @@
 import { sql } from "drizzle-orm";
+import { slugify } from "../lib/slug.ts";
 import { dateInWib } from "../lib/wib.ts";
 import { assertLocalDatabase } from "./assert-local-database.ts";
 import { db } from "./index.ts";
@@ -8,11 +9,6 @@ import { sampleCompanies, sampleJobs } from "./seed-data.ts";
 assertLocalDatabase(process.env.DATABASE_URL);
 
 const daysFromNow = (days: number) => new Date(Date.now() + days * 86_400_000);
-const slugify = (text: string) =>
-  text
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-|-$/g, "");
 
 await db.transaction(async (tx) => {
   await tx.execute(

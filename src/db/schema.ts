@@ -2,6 +2,7 @@ import { sql } from "drizzle-orm";
 import {
   boolean,
   check,
+  customType,
   date,
   index,
   integer,
@@ -73,6 +74,8 @@ export const userRole = pgEnum("user_role", ["student", "admin"]);
 const id = () => integer().primaryKey().generatedAlwaysAsIdentity();
 const timestamptz = () => timestamp({ withTimezone: true });
 
+const bytea = customType<{ data: Buffer }>({ dataType: () => "bytea" });
+
 export const companies = pgTable("companies", {
   id: id(),
   name: text().notNull(),
@@ -86,6 +89,12 @@ export const companies = pgTable("companies", {
   failedDays: integer().notNull().default(0),
   lastCheckedAt: timestamptz(),
   status: companyStatus().notNull().default("new"),
+});
+
+// Disimpan di database supaya ikut cadangan dan tidak hilang saat web dipasang ulang
+export const logos = pgTable("logos", {
+  path: text().primaryKey(),
+  content: bytea().notNull(),
 });
 
 export const jobs = pgTable(

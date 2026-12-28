@@ -16,6 +16,10 @@ Ini rancangan awal dari bagian "Data" di PRD. Nama tabel dan kolom boleh disesua
 
 `id`, `name`, `logo_path`, `description`, `website_url`, `careers_url`, `fetch_method` (`greenhouse`, `lever`, `ashby`, `careers_page`, `manual`), `manual_reason` (dilarang situs, tidak terbaca), `fetch_key`, `failed_days`, `last_checked_at`, `status` (`new`, `watched`, `blocked`)
 
+### logos
+
+`path`, `content`. Gambar logo yang diunggah admin, supaya ikut cadangan database. `path` memuat hash isinya dan sama dengan `logo_path` di `companies`.
+
 ### jobs
 
 | Kolom | Catatan |

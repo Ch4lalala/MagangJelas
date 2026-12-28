@@ -1,8 +1,19 @@
 const isPoint = (line?: string) => line?.startsWith("- ");
 
-export function Description({ text, lang }: { text: string; lang: string }) {
+export function Description({
+  text,
+  lang,
+  compact,
+}: {
+  text: string;
+  lang: string;
+  compact?: boolean;
+}) {
   return (
-    <div lang={lang} className="flex flex-col gap-7">
+    <div
+      lang={lang}
+      className={`flex flex-col ${compact ? "gap-3.5" : "gap-7"}`}
+    >
       {text.split(/\n\s*\n/).map((block) => {
         const lines = block.trim().split("\n");
         const heading =
@@ -11,7 +22,15 @@ export function Description({ text, lang }: { text: string; lang: string }) {
 
         return (
           <section key={block}>
-            {heading && <h2 className="mb-2.5 text-subtitle">{heading}</h2>}
+            {heading && (
+              <h2
+                className={
+                  compact ? "mb-1 font-bold text-small" : "mb-2.5 text-subtitle"
+                }
+              >
+                {heading}
+              </h2>
+            )}
             {body.every(isPoint) ? (
               <ul className="list-disc pl-6">
                 {body.map((line) => (

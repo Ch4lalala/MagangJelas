@@ -1,8 +1,10 @@
 "use client";
 
 import { IconX } from "@tabler/icons-react";
-import { type MouseEvent, useActionState, useState } from "react";
+import { useActionState, useState } from "react";
+import { openDialog } from "@/components/open-dialog";
 import type { reportReason } from "@/db/schema";
+import { reportReasonText } from "@/lib/job-text";
 import { type ReportStatus, sendReport } from "./actions";
 
 type ReportState = Awaited<ReturnType<typeof sendReport>> | null;
@@ -23,14 +25,6 @@ async function sendFromBrowser(previous: ReportState, form: FormData) {
 // JavaScript. Di browser, kiriman yang gagal karena internet putus ditangkap.
 const action = typeof window === "undefined" ? sendReport : sendFromBrowser;
 
-const reasonText: Record<(typeof reportReason.enumValues)[number], string> = {
-  asks_money: "Meminta uang dari pelamar",
-  suspicious: "Mencurigakan atau penipuan",
-  wrong_info: "Infonya salah atau tidak sesuai",
-  closed: "Sudah tutup",
-  other: "Alasan lain",
-};
-
 const statusText: Record<ReportStatus, string> = {
   sent: "Laporanmu sudah kami terima. Lowongannya tetap tampil sampai selesai kami periksa.",
   invalid: "Laporannya belum terkirim. Pilih satu alasan, lalu kirim lagi.",
@@ -41,12 +35,6 @@ const statusText: Record<ReportStatus, string> = {
 };
 
 const PANEL_ID = "report-panel";
-const openPanel = { command: "show-modal", commandfor: PANEL_ID };
-
-function openInOlderBrowser({ currentTarget }: MouseEvent) {
-  if ("command" in currentTarget) return;
-  (document.getElementById(PANEL_ID) as HTMLDialogElement).showModal();
-}
 
 export function Report({
   slug,
@@ -72,8 +60,7 @@ export function Report({
     <>
       <button
         type="button"
-        {...openPanel}
-        onClick={openInOlderBrowser}
+        {...openDialog(PANEL_ID)}
         className="-my-3 cursor-pointer py-3 font-bold underline"
       >
         Laporkan lowongan ini
@@ -139,7 +126,7 @@ export function Report({
                     defaultChecked={state?.reason === reason}
                     className="size-[22px] shrink-0 appearance-none rounded-full border-[1.5px] border-field checked:border-[7px] checked:border-ink"
                   />
-                  {reasonText[reason]}
+                  {reportReasonText[reason]}
                 </label>
               ))}
             </fieldset>

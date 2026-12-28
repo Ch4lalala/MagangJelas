@@ -77,6 +77,7 @@ src/
   app/masuk/        halaman masuk, tanpa menu kiri
   app/admin/        halaman admin
   app/api/          login dan unduhan
+  app/logo/         logo perusahaan dari database
   components/       komponen yang dipakai di lebih dari satu halaman
   db/               skema dan koneksi
   lib/              logika tanpa tampilan

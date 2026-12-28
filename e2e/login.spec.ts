@@ -48,7 +48,7 @@ test("admin masuk lewat tautan email yang hanya berlaku sekali", async ({
   await page.goto(link);
   await expect(page).toHaveURL("/admin");
   await expect(
-    page.getByRole("heading", { name: /\d+ lowongan menunggu/ }),
+    page.getByRole("heading", { name: /lowongan.*menunggu/ }),
   ).toBeVisible();
   expect((await page.reload())?.status()).toBe(200);
 
