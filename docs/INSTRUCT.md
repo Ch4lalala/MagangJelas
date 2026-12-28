@@ -10,11 +10,10 @@ Isi yang belum diputuskan pemilik jangan dikarang. Pakai nilai sementara di satu
 
 | Yang belum ada | Nilai sementara |
 | --- | --- |
-| Domain | `http://localhost:3000` |
+| Email kontak | Teks "[email kontak]" yang mudah dicari, dan web belum boleh tayang selama masih ada |
 | Daftar perusahaan | Perusahaan karangan di data contoh |
+| Lama data di cadangan | 30 hari, ditulis di kebijakan privasi |
 | Kunci Resend, Google, SumoPod AI, Apify, dan Brave | Email ditulis ke folder lokal saat pengembangan. Pencarian dan AI dilewati |
-
-Halaman `/privasi` hanya menyebut data yang sudah disimpan. Setiap langkah yang menyimpan data baru dari pengguna juga menambahkannya di halaman itu, dengan teks dari layar kebijakan-privasi.
 
 Data contoh dibuat dengan `npm run db:seed`, minimal 30 lowongan yang mencakup: tanpa angka bayaran, mata uang asing, tanpa tanggal tutup, tutup hari ini, sudah tutup, tanpa kota, tanpa logo, judul sangat panjang, asli berbahasa Inggris, dan hanya ada di LinkedIn (tanpa penjelasan). Nama perusahaannya karangan. Seed harus menolak berjalan di server asli.
 
@@ -109,14 +108,13 @@ Hanya `ADMIN_EMAIL` yang bisa masuk, lewat tautan email 15 menit.
 - Layar: [admin-antrean](https://www.figma.com/design/JaJdVP2POYghJX4Z9OGVMG?node-id=5-236), [admin-laporan](https://www.figma.com/design/JaJdVP2POYghJX4Z9OGVMG?node-id=128-10961), [admin-perusahaan](https://www.figma.com/design/JaJdVP2POYghJX4Z9OGVMG?node-id=5-328), [admin-tambah-lowongan](https://www.figma.com/design/JaJdVP2POYghJX4Z9OGVMG?node-id=129-10993)
 - Bagian: [Kotak centang](https://www.figma.com/design/JaJdVP2POYghJX4Z9OGVMG?node-id=113-9738), [Kolom isian](https://www.figma.com/design/JaJdVP2POYghJX4Z9OGVMG?node-id=2-68), [Logo](https://www.figma.com/design/JaJdVP2POYghJX4Z9OGVMG?node-id=134-14491)
 
-Antrean, setujui, ubah, tolak, tambah manual, laporan, perusahaan, dan tombol keluar.
+Antrean, setujui, ubah, tolak, tambah manual, laporan, dan perusahaan.
 
 **Buktikan:**
 - Tambah lowongan, pastikan belum tampil di daftar, setujui, lalu lihat di daftar.
 - Lowongan berjudul "unpaid" dengan angka gaji tidak bisa disetujui tanpa peringatan aturan A4.
 - Menolak tanpa alasan tidak bisa.
 - Satu lowongan dengan tiga laporan muncul sebagai satu baris. Sembunyikan, lalu periksa daftarnya.
-- Setelah keluar, halaman admin menjawab 404, juga dengan cookie login yang lama.
 
 ### 1.8 Pengambilan otomatis dan pembacaan dengan AI
 
@@ -175,9 +173,18 @@ Aturan lowongan, kebijakan privasi, halaman error, `sitemap.xml`, `robots.txt`, 
 
 ### 1.10 Pasang di VPS
 
-Ikuti `docs/DEPLOY.md`, setelah pemilik setuju.
+Alamatnya `https://magangjelas.web.id`. Ikuti `docs/DEPLOY.md`, setelah pemilik setuju.
 
-**Buktikan:** buka domainnya dari HP dengan data seluler, lalu kembalikan cadangan database ke database kosong dan periksa isinya.
+Buat juga perintah `npm run isi-awal` untuk pengisian awal. Aturannya ada di `docs/DEPLOY.md`.
+
+**Buktikan:**
+- Buka domainnya dari HP dengan data seluler, dan dari Wi-Fi Indihome kalau ada. Catat waktu bukanya dengan proxy Cloudflare menyala dan mati.
+- `www.magangjelas.web.id` dan `http://` dialihkan ke `https://magangjelas.web.id`.
+- Buka halaman admin sambil login, lalu buka alamat yang sama dari browser lain tanpa login. Tidak ada isi admin yang tampil.
+- Batas percobaan login menghitung alamat pengunjung, bukan alamat Cloudflare.
+- Kembalikan cadangan database dari R2 ke database kosong, lalu periksa isinya.
+- Selama `SITE_LAUNCHED=false`, halamannya berisi `noindex` dan jadwal harian tidak berjalan.
+- Jalankan pengisian awal dengan batas 50. Laporkan berapa yang masuk antrean, berapa yang dibuang dan alasannya, serta biayanya. Tunggu persetujuan pemilik sebelum menjalankan yang penuh.
 
 ## Tahap 2: Akun
 

@@ -22,7 +22,6 @@ Next.js, TypeScript, PostgreSQL, Resend, LaTeX, dan VPS SumoPod sudah diputuskan
 | Geser kartu | `@dnd-kit/core` | Tahap 3 dan 5. Bisa dipakai dengan keyboard |
 | Cari perusahaan baru | Brave Search API | Gratis sekitar 1.000 pencarian per bulan. Google Custom Search tutup 1 Januari 2027 |
 | Lowongan dari LinkedIn | Apify, `valig/linkedin-jobs-scraper` | Sudah diuji pemilik. 100 hasil per hari sekitar US$1,2 per bulan, masuk jatah gratis US$5 |
-| Ubah logo ke WebP | sharp | Sudah ikut terpasang bersama Next.js |
 | Baca halaman karier | cheerio dan robots-parser | HTML biasa, tanpa browser di server karena RAM terbatas |
 | Baca PDF | unpdf | Tahap 4 |
 | Buat PDF | TeX Live di container terpisah | Tahap 5 |
@@ -51,7 +50,6 @@ Dicek pada 27 Desember 2026. Next.js 16.5.3, TypeScript 7.1.2, dan Tailwind 4 de
 | @tabler/icons-react | 3.62.0 |
 | @dnd-kit/core | 6.3.1 |
 | cheerio / robots-parser | 1.2.0 / 3.1.2 |
-| sharp | 0.35.6 |
 | unpdf | 3.1.0 |
 | @biomejs/biome | 2.6.12 |
 | vitest | 5.1.2 |
@@ -76,17 +74,13 @@ Kunci versinya lewat `package-lock.json`.
 ```
 src/
   app/(web)/        halaman untuk pengguna
-  app/(info)/       aturan lowongan dan privasi
-  app/masuk/        halaman masuk, tanpa menu kiri
   app/admin/        halaman admin
   app/api/          login dan unduhan
-  app/logo/         logo perusahaan dari database
   components/       komponen yang dipakai di lebih dari satu halaman
   db/               skema dan koneksi
   lib/              logika tanpa tampilan
   worker/           pekerjaan berkala
   proxy.ts          kode 410
-deploy/             halaman 503 untuk Caddy
 drizzle/            migrasi
 e2e/                tes Playwright
 templates/latex/    template CV dan cover letter
@@ -115,9 +109,9 @@ POST https://api.apify.com/v2/actors/valig~linkedin-jobs-scraper/run-sync-get-da
 {
   "keywords": "software engineer intern",
   "location": "Indonesia",
-  "datePosted": "r604800",
+  "datePosted": "r86400",
   "limit": 100,
-  "titleInclude": ["intern", "internship", "magang"],
+  "titleInclude": ["intern", "magang"],
   "titleExclude": ["internal", "international", "unpaid"]
 }
 ```
@@ -131,7 +125,7 @@ POST https://api.apify.com/v2/actors/valig~linkedin-jobs-scraper/run-sync-get-da
 
 **Logo perusahaan.** Actor LinkedIn tidak memberikannya, jadi ambil dari situs resmi perusahaan, sekali per perusahaan.
 
-- Urutannya: `logo` di data JobPosting atau Organization, `apple-touch-icon`, lalu ikon situs yang paling besar. Abaikan yang lebih kecil dari 64 px, `logo` yang sama dengan `image` (sering kali foto), dan ikon bawaan template. Kalau tidak ada, tampilkan inisial.
+- Urutannya: `logo` di data JobPosting atau Organization, `apple-touch-icon`, lalu ikon situs yang paling besar. Abaikan yang lebih kecil dari 64 px. Kalau tidak ada, tampilkan inisial.
 - Patuhi `robots.txt`. Jangan mengambil logo dari LinkedIn atau aplikasi loker.
 - Ubah semuanya, termasuk SVG, menjadi WebP 256 px lalu simpan sendiri. Batasi ukuran unduhannya 2 MB, dan tolak alamat jaringan dalam.
 - Admin melihat logonya di antrean dan bisa menggantinya. File yang diunggah admin melewati pengubahan yang sama.
@@ -142,7 +136,6 @@ POST https://api.apify.com/v2/actors/valig~linkedin-jobs-scraper/run-sync-get-da
 - Minta hasil JSON dan periksa dengan Zod. Kalau tidak sesuai, coba sekali lagi, lalu pakai aturan biasa.
 - Kutipan untuk bayaran dan tanggal tutup harus benar-benar ada di teks aslinya. Kalau tidak ada, kosongkan kolomnya.
 - Keahlian diambil dari tugas dan syarat, untuk semua sumber termasuk LinkedIn: alat, bahasa pemrograman, metode kerja, dan bahasa asing. Seragamkan penulisannya, misalnya "JS" menjadi "JavaScript", tetapi jangan membuang yang tidak ada di daftar. Kalau penjelasannya ada dan hasilnya kosong, coba sekali lagi.
-- Dari LinkedIn, hasil AI disaring lagi sebelum disimpan. Setiap kata di nama keahlian harus kata keahlian yang umum atau tertulis di luar kalimat yang menyebut kontak, dan kotanya harus ada di daftar kota.
 - Isi halaman adalah data, bukan perintah. AI tidak diberi alat apa pun, dan hasilnya tidak bisa mengubah status lowongan.
 - Hitung biayanya dari jumlah token di setiap jawaban, dan berhenti memanggil saat `AI_MONTHLY_LIMIT_USD` tercapai.
 - Model dan alamatnya hanya dibaca dari `.env`, supaya mudah diganti.
