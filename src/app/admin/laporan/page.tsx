@@ -62,6 +62,9 @@ export default async function ReportsPage({
               <ReportActions
                 key={selected.job.id}
                 jobId={selected.job.id}
+                lastSeenReportId={Math.max(
+                  ...selected.reports.map(({ id }) => id),
+                )}
                 isHidden={selected.job.status === "hidden"}
               />
             </section>

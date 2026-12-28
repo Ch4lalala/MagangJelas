@@ -31,10 +31,29 @@ test("lowongan yang lengkap lolos semua aturan", () => {
 test.each([
   [{ title: "Backend Intern (Unpaid)" }],
   [{ title: "UN-PAID internship" }],
+  [{ title: "Non paid Intern" }],
+  [{ title: "Un paid Intern" }],
+  [{ title: "Non\u2011paid Intern" }],
+  [{ title: "Non \u2013 paid Intern" }],
+  [{ title: "Un\u200bpaid Intern" }],
+  [{ title: "Un\u00adpaid Intern" }],
+  [{ title: "Non\u00a0paid Intern" }],
+  [{ description: "This internship is not paid." }],
+  [{ description: "Magang ini tidak berbayar." }],
+  [{ description: "Magang tanpa gaji" }],
+  [{ description: "Tidak ada\ngaji untuk peserta" }],
   [{ description: "Magang ini tidak dibayar." }],
   [{ descriptionOriginal: "This is an unpaid role." }],
 ])("A4 melanggar walaupun gajinya terisi: %j", (change) => {
   expect(statusOf(change, "A4")).toBe("broken");
+});
+
+test.each([
+  "Paid internship, prepaid laptop",
+  "Magang berbayar, digaji setiap bulan",
+  "Paham konsep payment dan nonblocking I/O",
+])("A4 meloloskan “%s”", (description) => {
+  expect(statusOf({ description }, "A4")).toBe("passed");
 });
 
 test.each([

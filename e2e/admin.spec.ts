@@ -242,7 +242,7 @@ test("lowongan unpaid tidak bisa disetujui walaupun angka gajinya ada", async ({
   page,
 }) => {
   const job = await insertJob("Unpaid", {
-    title: `Unpaid Intern ${companyName("Unpaid")}`,
+    title: `Non\u2011paid Intern ${companyName("Unpaid")}`,
   });
   await signIn(page);
   await page.goto(`/admin?lowongan=${job.id}`);
@@ -382,6 +382,35 @@ test("tiga laporan menjadi satu baris, lalu lowongannya disembunyikan", async ({
       ({ status, resolvedAt }) => status === "done" && resolvedAt,
     ),
   ).toBe(true);
+});
+
+test("laporan yang masuk setelah halamannya dibuka tidak ikut diabaikan", async ({
+  page,
+}) => {
+  const job = await insertJob("Susulan", { status: "published" });
+  await db.insert(reports).values({ jobId: job.id, reason: "closed" });
+  await signIn(page);
+  await page.goto(`/admin/laporan?lowongan=${job.id}`);
+  await db.insert(reports).values({ jobId: job.id, reason: "asks_money" });
+
+  await page.getByRole("button", { name: "Abaikan laporan" }).click();
+  const row = page.getByRole("listitem").filter({ hasText: job.title });
+  await expect(row).toContainText("1 laporan. Meminta uang dari pelamar");
+  await expect
+    .poll(async () =>
+      (
+        await db
+          .select()
+          .from(reports)
+          .where(eq(reports.jobId, job.id))
+          .orderBy(reports.id)
+      ).map(({ status }) => status),
+    )
+    .toEqual(["done", "new"]);
+
+  await page.goto(`/admin/laporan?lowongan=${job.id}`);
+  await page.getByRole("button", { name: "Abaikan laporan" }).click();
+  await expect(row).toHaveCount(0);
 });
 
 test("perusahaan disimpan dengan logo, dan berkas selain gambar ditolak", async ({

@@ -7,9 +7,11 @@ import { useAdminForm } from "../use-admin-form";
 
 export function ReportActions({
   jobId,
+  lastSeenReportId,
   isHidden,
 }: {
   jobId: number;
+  lastSeenReportId: number;
   isHidden: boolean;
 }) {
   const { state, isPending, formProps } = useAdminForm(submitDecision);
@@ -23,6 +25,7 @@ export function ReportActions({
       </p>
       <form id="decision" {...formProps} className="hidden">
         <input type="hidden" name="id" value={jobId} />
+        <input type="hidden" name="lastSeenReportId" value={lastSeenReportId} />
       </form>
       <div role="alert" className="empty:hidden">
         <FieldError>{state?.message}</FieldError>

@@ -1,5 +1,16 @@
 import { createHash } from "node:crypto";
-import { and, asc, desc, eq, exists, inArray, ne, or, sql } from "drizzle-orm";
+import {
+  and,
+  asc,
+  desc,
+  eq,
+  exists,
+  inArray,
+  lte,
+  ne,
+  or,
+  sql,
+} from "drizzle-orm";
 import { isOnLinkedIn, jobBoardOf, sourceNameOf } from "@/lib/job-input";
 import { checkRules, mentionsFee } from "@/lib/job-rules";
 import { slugify } from "@/lib/slug";
@@ -282,6 +293,7 @@ export async function listReportedJobs() {
 export const decideReports = (
   id: number,
   decision: "hide" | "remove" | "dismiss",
+  lastSeenReportId = 0,
 ) =>
   db.transaction(async (tx) => {
     const status = {
@@ -301,7 +313,16 @@ export const decideReports = (
       await tx
         .update(reports)
         .set({ status: "done", resolvedAt: new Date() })
-        .where(and(eq(reports.jobId, id), eq(reports.status, "new")));
+        .where(
+          and(
+            eq(reports.jobId, id),
+            eq(reports.status, "new"),
+            // Laporan yang masuk setelah halamannya dibuka belum terbaca admin
+            decision === "dismiss"
+              ? lte(reports.id, lastSeenReportId)
+              : undefined,
+          ),
+        );
     }
     return true;
   });

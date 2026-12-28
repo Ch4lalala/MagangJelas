@@ -346,6 +346,7 @@ export async function submitRejection(
 const decision = z.object({
   id,
   decision: z.enum(["hide", "remove", "dismiss"]),
+  lastSeenReportId: id.optional(),
 });
 
 export async function submitDecision(
@@ -356,7 +357,8 @@ export async function submitDecision(
   const parsed = decision.safeParse(Object.fromEntries(form));
   if (!parsed.success) return NOT_SAVED;
   try {
-    if (!(await decideReports(parsed.data.id, parsed.data.decision))) {
+    const { id, decision, lastSeenReportId } = parsed.data;
+    if (!(await decideReports(id, decision, lastSeenReportId))) {
       return PROCESSED;
     }
   } catch (error) {
