@@ -1,7 +1,7 @@
 import * as cheerio from "cheerio";
 import type { ChildNode, Element } from "domhandler";
 import { cleanLine } from "../lib/job-input.ts";
-import { siteOf } from "../lib/site-of.ts";
+import { hasSameOwner, siteOf } from "../lib/site-of.ts";
 import { dateInWib } from "../lib/wib.ts";
 import {
   cityIn,
@@ -197,7 +197,7 @@ function asPosting(data: Json, page: Page): Posting | null {
   const ownPage =
     address &&
     /^https?:$/.test(address.protocol) &&
-    siteOf(address.href) === siteOf(page.url)
+    hasSameOwner(address.href, page.url)
       ? address.href
       : page.url;
   const places = listOf(data.jobLocation).map(
@@ -418,7 +418,7 @@ const careersWords =
 export const careersLink = ({ links, url }: ReadPage) =>
   links.find(
     (link) =>
-      siteOf(link.url) === siteOf(url) &&
+      hasSameOwner(link.url, url) &&
       (careersWords.test(link.text) ||
         careersWords.test(new URL(link.url).pathname)),
   );

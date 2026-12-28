@@ -7,18 +7,85 @@ const sharedByFolder = [
   "apply.workable.com",
   "careers.smartrecruiters.com",
   "jobs.smartrecruiters.com",
+  "linktr.ee",
 ];
-const sharedBySubdomain =
-  /\.(recruitee\.com|workable\.com|breezy\.hr|bamboohr\.com|myworkdayjobs\.com|teamtailor\.com|talentics\.id|freshteam\.com|zohorecruit\.com|github\.io|gitlab\.io|vercel\.app|netlify\.app|pages\.dev|web\.app|wordpress\.com|blogspot\.com|wixsite\.com|notion\.site)$/;
+const sharedBySubdomain = [
+  "recruitee.com",
+  "workable.com",
+  "breezy.hr",
+  "bamboohr.com",
+  "myworkdayjobs.com",
+  "teamtailor.com",
+  "talentics.id",
+  "freshteam.com",
+  "zohorecruit.com",
+  "jobs.personio.com",
+  "jobs.personio.de",
+  "github.io",
+  "gitlab.io",
+  "vercel.app",
+  "netlify.app",
+  "pages.dev",
+  "workers.dev",
+  "web.app",
+  "firebaseapp.com",
+  "herokuapp.com",
+  "onrender.com",
+  "fly.dev",
+  "azurewebsites.net",
+  "wordpress.com",
+  "blogspot.com",
+  "wixsite.com",
+  "wixstudio.com",
+  "webflow.io",
+  "framer.website",
+  "framer.app",
+  "framer.ai",
+  "carrd.co",
+  "odoo.com",
+  "weebly.com",
+  "weeblysite.com",
+  "squarespace.com",
+  "strikingly.com",
+  "jimdosite.com",
+  "myshopify.com",
+  "super.site",
+  "canva.site",
+  "lovable.app",
+  "bubbleapps.io",
+  "softr.app",
+  "hubspotpagebuilder.com",
+  "gitbook.io",
+  "substack.com",
+  "notion.site",
+];
+
+const isShared = (host: string) =>
+  sharedBySubdomain.some((service) => host.endsWith(`.${service}`));
+
+// Alamat lengkapnya, misalnya karier.lumbungkode.co.id
+export function fullSiteOf(address: string) {
+  const { hostname, pathname } = new URL(address);
+  const host = hostname.replace(/^www\./, "");
+  return sharedByFolder.includes(host)
+    ? `${host}/${pathname.split("/")[1] ?? ""}`.toLowerCase()
+    : host;
+}
+
+// Daftar layanan bersama tidak pernah lengkap, jadi dua subdomain yang sejajar tidak dianggap satu pemilik
+export function hasSameOwner(one: string, other: string) {
+  const [first, second] = [fullSiteOf(one), fullSiteOf(other)];
+  return (
+    first === second ||
+    first.endsWith(`.${second}`) ||
+    second.endsWith(`.${first}`)
+  );
+}
 
 // Yang menandai satu situs perusahaan, misalnya lumbungkode.co.id untuk karier.lumbungkode.co.id
 export function siteOf(address: string) {
-  const { hostname, pathname } = new URL(address);
-  const host = hostname.replace(/^www\./, "");
-  if (sharedByFolder.includes(host)) {
-    return `${host}/${pathname.split("/")[1] ?? ""}`.toLowerCase();
-  }
-  if (sharedBySubdomain.test(host)) return host;
+  const host = fullSiteOf(address);
+  if (host.includes("/") || isShared(host)) return host;
   const labels = host.split(".");
   const hasSecondLevel =
     labels.at(-1)?.length === 2 &&

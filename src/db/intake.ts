@@ -1,6 +1,7 @@
 import { and, eq, inArray, isNull, ne, or, sql } from "drizzle-orm";
+import { hasSimilarName, isSameCompany } from "../lib/company-name.ts";
 import { isOnLinkedIn, sourceNameOf } from "../lib/job-input.ts";
-import { siteOf } from "../lib/site-of.ts";
+import { fullSiteOf, hasSameOwner, siteOf } from "../lib/site-of.ts";
 import { dateInWib } from "../lib/wib.ts";
 import { figuresOnly } from "../worker/read-text.ts";
 import { freeSlug, type Transaction } from "./free-slug.ts";
@@ -214,15 +215,6 @@ type FoundCompany = {
   careersUrl: string | null;
 };
 
-const companyKey = (name: string) =>
-  name
-    .toLowerCase()
-    .replace(/\b(pt|cv|tbk|persero|group|indonesia|inc|ltd|pte)\b/g, "")
-    .replace(/[^\p{L}\d]/gu, "") || name.toLowerCase();
-
-export const isSameCompany = (one: string, other: string) =>
-  companyKey(one) === companyKey(other);
-
 export const isSameSite = (company: Company, address: string) =>
   [company.websiteUrl, company.careersUrl].some(
     (url) => url && siteOf(url) === siteOf(address),
@@ -237,8 +229,17 @@ async function findOrAddCompany(
   const { id, websiteUrl, ...rest } = found;
   const byId = known.find((company) => company.id === id);
   if (byId) return byId;
+  // Perusahaan yang sudah dipercaya admin tidak boleh dipakai nama lain
   const bySite =
-    websiteUrl && known.find((company) => isSameSite(company, websiteUrl));
+    websiteUrl &&
+    known.find(
+      (company) =>
+        [company.websiteUrl, company.careersUrl].some(
+          (url) => url && hasSameOwner(url, websiteUrl),
+        ) &&
+        (company.status !== "watched" ||
+          hasSimilarName(company.name, found.name)),
+    );
   if (bySite) return bySite;
 
   const namesake = known.find((company) =>
@@ -275,7 +276,7 @@ async function findOrAddCompany(
       websiteUrl,
       name:
         namesake && websiteUrl
-          ? `${found.name} (${siteOf(websiteUrl)})`
+          ? `${found.name} (${fullSiteOf(websiteUrl)})`
           : found.name,
     })
     .returning();

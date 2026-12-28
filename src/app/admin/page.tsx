@@ -6,7 +6,7 @@ import { listMissingJobs, listPendingJobs } from "@/db/admin";
 import { requireAdmin } from "@/lib/auth";
 import { isOnLinkedIn } from "@/lib/job-input";
 import { checkRules, mentionsFee, type Rule } from "@/lib/job-rules";
-import { siteOf } from "@/lib/site-of";
+import { fullSiteOf } from "@/lib/site-of";
 import { AdminHeader } from "./admin-header";
 import { buttonStyle } from "./fields";
 import { MissingActions } from "./missing-actions";
@@ -132,7 +132,7 @@ function Review({
               "Perusahaan baru, pastikan perusahaannya asli",
             company.status === "new" &&
               company.websiteUrl &&
-              `Situsnya ${siteOf(company.websiteUrl)}`,
+              `Situsnya ${fullSiteOf(company.websiteUrl)}`,
             job.missingSince && "Mungkin sudah tutup, buka dulu halamannya",
           ]
             .filter(Boolean)

@@ -1,7 +1,7 @@
 import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
 import { afterAll, beforeAll, expect, test } from "vitest";
-import { siteOf } from "../lib/site-of.ts";
+import { hasSameOwner, siteOf } from "../lib/site-of.ts";
 import { createSiteReader, isPublicAddress } from "./site.ts";
 
 const opened: string[] = [];
@@ -91,4 +91,34 @@ test.each([
   ["https://lumbung.recruitee.com/o/web", "lumbung.recruitee.com"],
 ])("situs dari %s", (address, site) => {
   expect(siteOf(address)).toBe(site);
+});
+
+test.each([
+  ["https://karier.lumbung.id/", "https://www.lumbung.id/web", true],
+  ["https://lumbung.id/", "https://karier.lumbung.id/web", true],
+  ["https://asli.webflow.io/", "https://peniru.webflow.io/", false],
+  [
+    "https://asli.layananbaru.example/",
+    "https://peniru.layananbaru.example/",
+    false,
+  ],
+  ["https://jobs.lever.co/Asli/1", "https://jobs.lever.co/peniru/1", false],
+  ["https://lumbung.id/", "https://penipulumbung.id/", false],
+])("pemilik %s dan %s sama: %s", (one, other, isSame) => {
+  expect(hasSameOwner(one, other)).toBe(isSame);
+});
+
+test.each([
+  "webflow.io",
+  "framer.website",
+  "carrd.co",
+  "odoo.com",
+  "herokuapp.com",
+  "firebaseapp.com",
+  "weebly.com",
+  "super.site",
+  "myshopify.com",
+  "jobs.personio.com",
+])("situs lain di %s tidak ikut diblokir", (service) => {
+  expect(siteOf(`https://asli.${service}/`)).toBe(`asli.${service}`);
 });

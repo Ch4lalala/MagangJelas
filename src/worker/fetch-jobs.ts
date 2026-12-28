@@ -4,7 +4,6 @@ import {
   companyFailed,
   companyFetched,
   companyForbids,
-  isSameCompany,
   isSameSite,
   jobMissing,
   jobsSeen,
@@ -18,6 +17,7 @@ import {
   takeFromDailyLimit,
 } from "../db/intake.ts";
 import type { companies, foundVia } from "../db/schema.ts";
+import { isSameCompany } from "../lib/company-name.ts";
 import { sendEmail } from "../lib/email.ts";
 import { checkRules, mentionsFee } from "../lib/job-rules.ts";
 import { logError } from "../lib/log-error.ts";

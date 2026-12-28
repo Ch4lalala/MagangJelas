@@ -310,7 +310,7 @@ export async function submitApproval(
     case "unconfirmedFree":
       return {
         message:
-          "Ada kata yang menyebut biaya. Centang dulu bahwa peserta tidak membayar apa pun.",
+          "Cek dulu soal biayanya, lalu centang bahwa peserta tidak membayar apa pun.",
       };
     case "unconfirmedPaid":
       return {
