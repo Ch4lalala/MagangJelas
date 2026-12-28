@@ -15,7 +15,6 @@ Next.js, TypeScript, PostgreSQL, Resend, LaTeX, dan VPS SumoPod sudah diputuskan
 | Tampilan | Tailwind CSS 4 | Tokennya sudah siap di `design/tokens.css` |
 | Ikon | `@tabler/icons-react` | Sama dengan ikon di Figma |
 | Login | Better Auth, plugin magic link dan Google | Tanpa kata sandi, datanya di database sendiri |
-| Dua bahasa | next-intl | Alamat terpisah untuk setiap bahasa |
 | Membaca dan menerjemahkan lowongan | `claude-haiku-5-5` lewat SumoPod AI | Pemilik sudah punya saldonya. Sekitar US$2,2 per bulan untuk 100 temuan LinkedIn dan 30 halaman resmi per hari |
 | Validasi | Zod | Satu aturan untuk formulir dan server |
 | Pekerjaan berkala | pg-boss | Memakai PostgreSQL, jadi tidak perlu Redis |
@@ -45,7 +44,6 @@ Dicek pada 27 Desember 2026. Next.js 16.5.3, TypeScript 7.1.2, dan Tailwind 4 de
 | drizzle-orm / drizzle-kit | 0.45.4 / 0.31.11 |
 | pg | 8.23.1 |
 | better-auth | 1.7.32 |
-| next-intl | 4.17.5 |
 | zod | 4.6.7 |
 | pg-boss | 12.43.0 |
 | resend | 6.51.2 |
@@ -75,15 +73,14 @@ Kunci versinya lewat `package-lock.json`.
 
 ```
 src/
-  app/[locale]/     halaman untuk pengguna
+  app/(web)/        halaman untuk pengguna
   app/admin/        halaman admin
   app/api/          login dan unduhan
   components/       komponen yang dipakai di lebih dari satu halaman
   db/               skema dan koneksi
   lib/              logika tanpa tampilan
   worker/           pekerjaan berkala
-  proxy.ts          bahasa dan kode 410
-messages/           id.json dan en.json
+  proxy.ts          kode 410
 drizzle/            migrasi
 e2e/                tes Playwright
 templates/latex/    template CV dan cover letter
@@ -97,7 +94,7 @@ Komponen yang hanya dipakai satu halaman diletakkan di samping halamannya. Buat 
 
 **Kode 410.** App Router tidak punya fungsi bawaan untuk 410. Yang sudah dicoba dan berhasil di 16.5.3: `NextResponse.rewrite(url, { status: 410 })` di `proxy.ts`, dengan `url` halaman lowongan tutup. Pengguna yang pernah melamar tidak dialihkan dan tetap melihat detailnya.
 
-**Bahasa.** Indonesia di `/`, Inggris di `/en`. Pengunjung baru selalu mendapat bahasa Indonesia, apa pun bahasa browsernya. Pilihannya disimpan di cookie, dan di akun kalau sudah login. Pasang `hreflang` di kedua versi.
+**Bahasa.** Web hanya berbahasa Indonesia, dengan `<html lang="id">`. Jangan memasang pustaka terjemahan, alamat `/en`, atau pilihan bahasa. Teks asli lowongan berbahasa Inggris diberi `lang="en"`. Judul bagian dan tanggal dalam dua bahasa hanya ada untuk CV dan cover letter.
 
 **Login.** Magic link bawaan Better Auth berlaku 5 menit, jadi atur `expiresIn` ke 900 detik. Simpan tokennya dalam bentuk hash. Batas percobaan disimpan di database, supaya tidak hilang saat aplikasi dimulai ulang. Di tahap 1, hanya `ADMIN_EMAIL` yang bisa masuk dan pendaftaran dimatikan.
 

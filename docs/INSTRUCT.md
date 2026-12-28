@@ -26,17 +26,17 @@ Data contoh dibuat dengan `npm run db:seed`, minimal 30 lowongan yang mencakup: 
 
 - Bagian: [Logo](https://www.figma.com/design/JaJdVP2POYghJX4Z9OGVMG?node-id=134-14491), [Tombol](https://www.figma.com/design/JaJdVP2POYghJX4Z9OGVMG?node-id=2-60)
 
-Proyek Next.js, database lokal lewat Docker Compose, skema tahap 1, data contoh, dua bahasa, token desain, `.gitignore` yang memuat `.env`, dan perintah di `AGENTS.md`.
+Proyek Next.js, database lokal lewat Docker Compose, skema tahap 1, data contoh, token desain, `.gitignore` yang memuat `.env`, dan perintah di `AGENTS.md`.
 
 `create-next-app` menolak folder yang sudah berisi file dan bisa membuat `AGENTS.md` sendiri. Buat di folder sementara, lalu pindahkan yang diperlukan tanpa menimpa isi paket ini. Setelah itu ganti isi `README.md` dengan cara menjalankan proyeknya.
 
-**Buktikan:** dari folder kosong, ikuti README proyek sampai halaman pertama terbuka di `/` dan `/en`.
+**Buktikan:** dari folder kosong, ikuti README proyek sampai halaman pertama terbuka di `/`.
 
 ### 1.2 Daftar lowongan
 
 **Desain di Figma**
 
-- Layar: [lowongan-daftar](https://www.figma.com/design/JaJdVP2POYghJX4Z9OGVMG?node-id=16-242), [lowongan-daftar-nomor-halaman](https://www.figma.com/design/JaJdVP2POYghJX4Z9OGVMG?node-id=61-5992), [lowongan-daftar-inggris](https://www.figma.com/design/JaJdVP2POYghJX4Z9OGVMG?node-id=56-4900), [belum-masuk-lowongan](https://www.figma.com/design/JaJdVP2POYghJX4Z9OGVMG?node-id=87-7509)
+- Layar: [lowongan-daftar](https://www.figma.com/design/JaJdVP2POYghJX4Z9OGVMG?node-id=16-242), [lowongan-daftar-nomor-halaman](https://www.figma.com/design/JaJdVP2POYghJX4Z9OGVMG?node-id=61-5992), [belum-masuk-lowongan](https://www.figma.com/design/JaJdVP2POYghJX4Z9OGVMG?node-id=87-7509)
 - Bagian: [Menu kiri](https://www.figma.com/design/JaJdVP2POYghJX4Z9OGVMG?node-id=22-846), [Kaki halaman](https://www.figma.com/design/JaJdVP2POYghJX4Z9OGVMG?node-id=16-548), [Kartu lowongan](https://www.figma.com/design/JaJdVP2POYghJX4Z9OGVMG?node-id=15-921), [Logo perusahaan](https://www.figma.com/design/JaJdVP2POYghJX4Z9OGVMG?node-id=15-295), [Keahlian](https://www.figma.com/design/JaJdVP2POYghJX4Z9OGVMG?node-id=15-310), [Tag](https://www.figma.com/design/JaJdVP2POYghJX4Z9OGVMG?node-id=2-63), [Nomor halaman, di bawah kartu](https://www.figma.com/design/JaJdVP2POYghJX4Z9OGVMG?node-id=61-6018)
 
 Kartu, menu kiri, kaki halaman, urutan, dan 12 per halaman. Menu yang belum masuk tahapnya tidak ditampilkan.
@@ -67,7 +67,7 @@ Enam saringan, sakelar "Tanpa aplikasi loker", reset satu per satu dan sekaligus
 
 **Desain di Figma**
 
-- Layar: [detail](https://www.figma.com/design/JaJdVP2POYghJX4Z9OGVMG?node-id=16-552), [detail-inggris](https://www.figma.com/design/JaJdVP2POYghJX4Z9OGVMG?node-id=111-9377), [error-410-lowongan-tutup](https://www.figma.com/design/JaJdVP2POYghJX4Z9OGVMG?node-id=92-8441)
+- Layar: [detail](https://www.figma.com/design/JaJdVP2POYghJX4Z9OGVMG?node-id=16-552), [detail-diterjemahkan](https://www.figma.com/design/JaJdVP2POYghJX4Z9OGVMG?node-id=158-14814), [error-410-lowongan-tutup](https://www.figma.com/design/JaJdVP2POYghJX4Z9OGVMG?node-id=92-8441)
 - Bagian: [Isi detail lowongan](https://www.figma.com/design/JaJdVP2POYghJX4Z9OGVMG?node-id=46-3763), [Tombol lamar](https://www.figma.com/design/JaJdVP2POYghJX4Z9OGVMG?node-id=45-3838)
 
 Isi lengkap, sumber, tombol lamar, pilihan lihat teks asli, dan halaman 410.
@@ -75,7 +75,7 @@ Isi lengkap, sumber, tombol lamar, pilihan lihat teks asli, dan halaman 410.
 **Buktikan:**
 - Tombol lamar membuka alamat yang benar di tab baru.
 - Lowongan tutup menjawab kode 410, diperiksa dengan `curl -I`, dan halamannya menawarkan lowongan lain.
-- Lowongan berbahasa Inggris tampil dalam bahasa Indonesia, lalu tombol teks asli menampilkan aslinya.
+- Lowongan berbahasa Inggris tampil dalam bahasa Indonesia, lalu tombol "Lihat teks asli" menampilkan aslinya. Pada lowongan berbahasa Indonesia, keterangan dan tombolnya tidak ada.
 - Lowongan yang hanya ada di LinkedIn tampil rapi tanpa penjelasan, dengan tautan "Baca penjelasan lengkap di LinkedIn".
 
 ### 1.5 Lapor lowongan
@@ -134,7 +134,7 @@ Worker mencari lowongan sekali sehari, supaya pemilik cukup menyetujui. Kerjakan
 3. Pencarian perusahaan baru lewat Brave Search API, memakai sisa jatah hari itu. Batas untuk langkah 2 dan 3 digabung, 30 pencarian per hari. Yang belum kebagian dicari besoknya. Domain aplikasi loker dan media sosial ada di satu daftar yang selalu dilewati.
 4. Greenhouse, Lever, dan Ashby lewat API publiknya. Buat hanya kalau ada perusahaan pantauan yang memakainya dan tidak terbaca oleh pembaca umum.
 
-Semua hasil melewati pemeriksaan data dobel, dibaca dan diterjemahkan AI, melewati pemeriksaan aturan yang sama, lalu masuk antrean. Buat dulu versi tanpa AI sampai jalan, karena versi itu juga menjadi cadangannya.
+Semua hasil melewati pemeriksaan data dobel, dibaca AI dan diterjemahkan kalau berbahasa Inggris, melewati pemeriksaan aturan yang sama, lalu masuk antrean. Buat dulu versi tanpa AI sampai jalan, karena versi itu juga menjadi cadangannya.
 
 **Buktikan:**
 - Jalankan dua kali pada satu perusahaan sungguhan, tidak ada yang dobel.
@@ -161,7 +161,7 @@ Semua hasil melewati pemeriksaan data dobel, dibaca dan diterjemahkan AI, melewa
 - Layar: [aturan-lowongan](https://www.figma.com/design/JaJdVP2POYghJX4Z9OGVMG?node-id=78-6788), [kebijakan-privasi](https://www.figma.com/design/JaJdVP2POYghJX4Z9OGVMG?node-id=78-7040), [error-404](https://www.figma.com/design/JaJdVP2POYghJX4Z9OGVMG?node-id=92-8248), [error-500](https://www.figma.com/design/JaJdVP2POYghJX4Z9OGVMG?node-id=92-8861), [error-503](https://www.figma.com/design/JaJdVP2POYghJX4Z9OGVMG?node-id=92-8879), [error-internet-terputus](https://www.figma.com/design/JaJdVP2POYghJX4Z9OGVMG?node-id=92-8893), [error-daftar-gagal-dimuat](https://www.figma.com/design/JaJdVP2POYghJX4Z9OGVMG?node-id=92-9463)
 - Bagian: [Tombol](https://www.figma.com/design/JaJdVP2POYghJX4Z9OGVMG?node-id=2-60)
 
-Aturan lowongan, kebijakan privasi, halaman error, `sitemap.xml`, `robots.txt`, judul dan deskripsi halaman, `hreflang`. Jangan memasang data `JobPosting`, alasannya ada di PRD.
+Aturan lowongan, kebijakan privasi, halaman error, `sitemap.xml`, `robots.txt`, judul dan deskripsi halaman. Jangan memasang data `JobPosting`, alasannya ada di PRD.
 
 **Buktikan:** buka setiap halaman error dengan memancing keadaannya, termasuk mematikan aplikasinya untuk melihat halaman 503.
 

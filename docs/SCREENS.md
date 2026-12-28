@@ -15,7 +15,6 @@ Yang perlu diingat:
 - Semua data di layar hanya contoh. Jangan disalin ke halaman publik.
 - Halaman Figma "Versi lama", "Perbandingan warna", "Ditunda", dan "Mahasiswa, HP (nanti)" bukan acuan.
 - Layar digambar dalam keadaan versi 1 lengkap. Di tahap awal, menu dan tombol yang belum masuk tahapnya tidak ditampilkan.
-- Alamat bahasa Inggris memakai awalan `/en`, misalnya `/en/lowongan/[slug]`.
 
 ## Komponen
 
@@ -78,7 +77,6 @@ Letak: `/`
 | --- | --- | --- |
 | 1.2 | [lowongan-daftar](https://www.figma.com/design/JaJdVP2POYghJX4Z9OGVMG?node-id=16-242) | Daftar biasa |
 | 1.2 | [lowongan-daftar-nomor-halaman](https://www.figma.com/design/JaJdVP2POYghJX4Z9OGVMG?node-id=61-5992) | Lebih dari 12 lowongan |
-| 1.2 | [lowongan-daftar-inggris](https://www.figma.com/design/JaJdVP2POYghJX4Z9OGVMG?node-id=56-4900) | Alamat `/en` |
 | 1.3 | [lowongan-hasil-pencarian](https://www.figma.com/design/JaJdVP2POYghJX4Z9OGVMG?node-id=32-2058) | Setelah mencari |
 | 1.3 | [lowongan-filter-posisi](https://www.figma.com/design/JaJdVP2POYghJX4Z9OGVMG?node-id=40-3455) |  |
 | 1.3 | [lowongan-filter-mode-kerja](https://www.figma.com/design/JaJdVP2POYghJX4Z9OGVMG?node-id=30-1640) |  |
@@ -99,7 +97,7 @@ Letak: `/lowongan/[slug]`
 | Langkah | Layar | Catatan |
 | --- | --- | --- |
 | 1.4 | [detail](https://www.figma.com/design/JaJdVP2POYghJX4Z9OGVMG?node-id=16-552) |  |
-| 1.4 | [detail-inggris](https://www.figma.com/design/JaJdVP2POYghJX4Z9OGVMG?node-id=111-9377) | Dengan keterangan terjemahan |
+| 1.4 | [detail-diterjemahkan](https://www.figma.com/design/JaJdVP2POYghJX4Z9OGVMG?node-id=158-14814) | Lowongan yang aslinya berbahasa Inggris |
 | 1.5 | [detail-laporkan](https://www.figma.com/design/JaJdVP2POYghJX4Z9OGVMG?node-id=27-1600) | Panel kanan |
 | 3.1 | [masuk-kotak-lamar](https://www.figma.com/design/JaJdVP2POYghJX4Z9OGVMG?node-id=102-7576) | Menekan Lamar tanpa akun |
 | 3.1 | [detail-sepulang-melamar](https://www.figma.com/design/JaJdVP2POYghJX4Z9OGVMG?node-id=22-1280) | Pertanyaan Sudah melamar? |

@@ -1,6 +1,6 @@
 # PRD MagangJelas versi 1
 
-Salinan tanggal 27 Desember 2026. Versi terbarunya ada di [Claude Docs](https://claude.ai/artifact/XNtnF9xwEpjDt3zYSnbH37).
+Salinan tanggal 28 Desember 2026. Versi terbarunya ada di [Claude Docs](https://claude.ai/artifact/XNtnF9xwEpjDt3zYSnbH37).
 
 ## Ringkasan
 
@@ -75,7 +75,7 @@ Lowongan tampil hanya kalau memenuhi semua aturan ini, dari sumber mana pun asal
 | M13 | Paling cocok | 4 | Lowongan bisa diurutkan dari yang paling banyak cocok dengan keahlian di profil |
 | M14 | Pembuat CV | 5 | Satu CV umum untuk semua lamaran terisi dari profil dan bisa diunduh sebagai PDF |
 | M15 | Cover letter | 5 | Kerangka surat terisi dari profil dan lowongan, lalu bisa diubah dan diunduh |
-| M16 | Dua bahasa | 1 | Semua halaman dan email tersedia dalam bahasa Indonesia dan Inggris, dan pilihannya diingat |
+| M16 | Terjemahan lowongan | 1 | Lowongan berbahasa Inggris tampil dalam bahasa Indonesia, dengan tombol untuk melihat teks aslinya |
 
 ### Kartu lowongan
 
@@ -147,9 +147,9 @@ Di bawah papan ada aktivitas harian selama setahun terakhir, satu kotak per hari
 
 ### Bahasa
 
-- Bahasa awalnya Indonesia. Pengguna menggantinya di Pengaturan, dan pengunjung yang belum login lewat tautan di bagian bawah halaman. Setelah diganti, pengguna tetap di halaman yang sama dengan saringan yang sama, dan pilihannya diingat.
-- Yang diterjemahkan adalah menu, tombol, saringan, email, aturan lowongan, dan kebijakan privasi. Penjelasan lowongan juga mengikuti bahasa yang dipilih, apa pun bahasa aslinya. Terjemahannya dibuat otomatis sekali saat lowongan masuk, diperiksa admin bersama lowongannya, lalu disimpan. Halamannya memberi keterangan “Diterjemahkan” dan tombol untuk melihat teks asli. Nama posisi, perusahaan, dan keahlian tidak diterjemahkan.
-- Setiap bahasa punya alamat halaman sendiri supaya keduanya bisa ditemukan lewat Google.
+- Semua halaman dan email berbahasa Indonesia, tanpa pilihan bahasa. Yang bisa dibuat dalam bahasa Indonesia atau Inggris hanya CV dan cover letter.
+- Lowongan yang aslinya berbahasa Inggris diterjemahkan otomatis sekali saat masuk, diperiksa admin bersama lowongannya, lalu disimpan. Halamannya memberi keterangan “Diterjemahkan dari bahasa Inggris” dan tombol “Lihat teks asli”. Nama posisi, perusahaan, dan keahlian tidak diterjemahkan.
+- Lowongan yang aslinya sudah berbahasa Indonesia tidak diterjemahkan, dan keterangan serta tombol itu tidak muncul.
 
 ### Admin
 
@@ -208,7 +208,7 @@ Cara web memakai petunjuk dari LinkedIn:
 
 AI dipakai hanya di belakang layar, untuk membaca lowongan sebelum masuk antrean:
 
-- AI mengisi posisi, kota, mode kerja, lama magang, bayaran, tanggal tutup, syarat, dan keahlian, lalu menulis penjelasannya dalam bahasa Indonesia dan Inggris.
+- AI mengisi posisi, kota, mode kerja, lama magang, bayaran, tanggal tutup, syarat, dan keahlian, lalu menerjemahkan penjelasannya ke bahasa Indonesia kalau aslinya berbahasa Inggris.
 - AI hanya mengisi yang tertulis di halaman aslinya. Yang tidak tertulis dikosongkan. Bayaran dan tanggal tutup selalu disertai kutipan kalimat aslinya untuk diperiksa admin.
 - Aturan A1 dan A4 tetap dicek dengan pencarian kata, bukan hanya oleh AI. Hasil AI tidak pernah tampil tanpa persetujuan admin.
 - Modelnya claude-haiku-5-5 lewat SumoPod AI. Untuk 100 temuan LinkedIn dan 30 halaman resmi per hari, perkiraannya sekitar US$2,2 per bulan. Batasnya US$3 per bulan (usulan).
@@ -256,12 +256,12 @@ Pengunjung yang belum masuk bisa membaca semua lowongan tanpa ada bagian yang di
 | Tindakan | Tanpa akun | Setelah masuk |
 | --- | --- | --- |
 | Mencari, menyaring, dan membaca lowongan | Bisa | Tidak ada perubahan |
-| Melaporkan lowongan dan mengganti bahasa | Bisa | Tidak ada perubahan |
+| Melaporkan lowongan | Bisa | Tidak ada perubahan |
 | Lamar sekarang | Muncul kotak masuk | Kembali ke lowongan yang sama dan bisa langsung melamar |
 | Simpan lowongan | Muncul kotak masuk | Lowongannya langsung tersimpan |
 | Tandai sudah melamar | Muncul kotak masuk | Lamarannya langsung masuk papan |
 | Buat alert | Muncul kotak masuk | Kembali ke formulir alert dengan saringan yang sama |
-| Membuka Tersimpan, Lamaran saya, CV, Cover letter, atau Profil | Penjelasan singkat dan tombol “Masuk atau daftar” | Halamannya terbuka |
+| Membuka Tersimpan, Lamaran saya, CV, Cover letter, Profil, atau Pengaturan | Penjelasan singkat dan tombol “Masuk atau daftar” | Halamannya terbuka |
 
 Pembatasan ini diperiksa di server, bukan hanya disembunyikan di tampilan. Di tahap 1 dan 2, “Lamar sekarang” langsung membuka halaman perusahaan tanpa akun. Mulai tahap 3 tombolnya butuh akun, karena lamarannya sudah bisa dipantau di Lamaran saya.
 
@@ -272,7 +272,7 @@ Pembatasan ini diperiksa di server, bukan hanya disembunyikan di tampilan. Di ta
 | Antrean pemeriksaan, laporan, dan perusahaan pantauan | Halaman admin terpisah | Ya | 1 |
 | Masuk | Muncul saat dibutuhkan | Tidak | 2 |
 | Lowongan yang disimpan | Tersimpan | Ya | 2 |
-| Bahasa, alert, keluar, dan hapus akun | Pengaturan | Ya, kecuali bahasa | 2 |
+| Alert, keluar, dan hapus akun | Pengaturan | Ya | 2 |
 | Status lamaran dan ringkasan | Lamaran saya | Ya | 3 |
 | Keahlian, pendidikan, pengalaman, dan scan CV | Profil | Ya | 4 |
 | CV | Dokumen | Ya | 5 |
@@ -340,9 +340,9 @@ File CV yang di-scan dihapus setelah dibaca, dan nomor HP serta alamat di dalamn
 
 | Data | Isi |
 | --- | --- |
-| Lowongan | Nama posisi, kelompok posisi, perusahaan, kota, mode kerja, lama magang, bayaran minimal dan maksimal, mata uang, periode bayaran, label bayaran, syarat, keahlian, tanggal tayang, tanggal tutup, sumber, tempat melamar, tautan asli, status tampil, terakhir dicek, bahasa asli, penjelasan dalam bahasa Indonesia dan Inggris |
+| Lowongan | Nama posisi, kelompok posisi, perusahaan, kota, mode kerja, lama magang, bayaran minimal dan maksimal, mata uang, periode bayaran, label bayaran, syarat, keahlian, tanggal tayang, tanggal tutup, sumber, tempat melamar, tautan asli, status tampil, terakhir dicek, bahasa asli, penjelasan dalam bahasa Indonesia, teks asli kalau diterjemahkan |
 | Perusahaan | Nama, logo, penjelasan singkat, situs web, halaman karier, cara pengambilan, terakhir dicek |
-| Akun | Nama, email, foto dari Google (kalau ada), bahasa, peran (mahasiswa atau admin) |
+| Akun | Nama, email, foto dari Google (kalau ada), peran (mahasiswa atau admin) |
 | Tersimpan | Akun, lowongan, tanggal disimpan |
 | Lamaran | Akun, lowongan, salinan data lowongannya, status, tahap interview, tanggal setiap perubahan, catatan |
 | Alert | Akun, isi saringan, status aktif, terakhir dikirim |

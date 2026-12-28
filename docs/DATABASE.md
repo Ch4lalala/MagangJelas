@@ -14,7 +14,7 @@ Ini rancangan awal dari bagian "Data" di PRD. Nama tabel dan kolom boleh disesua
 
 ### companies
 
-`id`, `name`, `logo_path`, `description_id`, `description_en`, `website_url`, `careers_url`, `fetch_method` (`greenhouse`, `lever`, `ashby`, `careers_page`, `manual`), `manual_reason` (dilarang situs, tidak terbaca), `fetch_key`, `failed_days`, `last_checked_at`, `status` (`new`, `watched`, `blocked`)
+`id`, `name`, `logo_path`, `description`, `website_url`, `careers_url`, `fetch_method` (`greenhouse`, `lever`, `ashby`, `careers_page`, `manual`), `manual_reason` (dilarang situs, tidak terbaca), `fetch_key`, `failed_days`, `last_checked_at`, `status` (`new`, `watched`, `blocked`)
 
 ### jobs
 
@@ -27,7 +27,8 @@ Ini rancangan awal dari bagian "Data" di PRD. Nama tabel dan kolom boleh disesua
 | `duration_min_months`, `duration_max_months` | Boleh kosong |
 | `pay_min`, `pay_max`, `pay_currency`, `pay_period` | Angkanya boleh kosong. Tanpa angka, tampil "Paid" |
 | `source_language` | `id` atau `en` |
-| `description_id`, `description_en` | Tanggung jawab, syarat, dan nilai tambah. Yang asli tetap disimpan. Kosong untuk lowongan yang hanya ada di LinkedIn |
+| `description` | Tanggung jawab, syarat, dan nilai tambah yang tampil di halaman. Kosong untuk lowongan yang hanya ada di LinkedIn |
+| `description_original` | Teks asli bahasa Inggris. Terisi hanya kalau `description` hasil terjemahan, dan itulah yang memunculkan tombol "Lihat teks asli" |
 | `skills` | Daftar nama keahlian yang sudah diseragamkan |
 | `source_name`, `source_url`, `source_job_id` | Selalu terisi. Pasangan nama sumber dan nomornya unik. Yang dibuang tetap dicatat nomornya, supaya tidak dibaca AI lagi besok |
 | `apply_url`, `apply_via` | `company` atau `job_board`, untuk sakelar "Tanpa aplikasi loker" |
@@ -58,7 +59,7 @@ Jangan menyimpan alamat IP pelapor. Batas spam memakai hash yang berganti setiap
 
 ### Tabel login
 
-Dibuat oleh Better Auth. Tambahkan `role` (`student`, `admin`) dan `locale` di tabel pengguna. `role` tidak boleh bisa diisi dari sisi pengguna.
+Dibuat oleh Better Auth. Tambahkan `role` (`student`, `admin`) di tabel pengguna. `role` tidak boleh bisa diisi dari sisi pengguna.
 
 ### login_attempts
 

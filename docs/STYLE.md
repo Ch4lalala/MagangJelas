@@ -103,21 +103,4 @@ Logo Google di tombol masuk memakai file resmi dari pedoman merek Google. Jangan
 - Huruf besar hanya di awal kalimat dan nama. Tidak ada teks yang seluruhnya huruf besar.
 - Jangan mengarang angka, testimoni, atau nama perusahaan di halaman publik.
 
-Istilah tetap:
-
-| Indonesia | Inggris |
-| --- | --- |
-| Lowongan (menu) | Browse |
-| Tersimpan | Saved |
-| Lamaran saya | My applications |
-| Profil | Profile |
-| Pengaturan | Settings |
-| Posisi, Mode kerja, Kota | Role, Work mode, City |
-| Tayang, Bayaran, Lama magang | Posted, Pay, Duration |
-| Tanpa aplikasi loker | Hide job boards |
-| WFO, Dari rumah (WFH Indonesia) | On-site, Remote (within Indonesia) |
-| Sudah melamar, Interview, Offer, Ditolak | Applied, Interview, Offer, Rejected |
-| Lamar sekarang | Apply now |
-| Aturan lowongan, Privasi | Listing rules, Privacy |
-
-Angka mengikuti bahasanya: "Rp2,5 juta/bulan" dan "Rp2.5M/month".
+Tulis angka bayaran seperti ini: "Rp2,5 juta/bulan".
