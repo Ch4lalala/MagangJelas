@@ -14,6 +14,8 @@ Isi yang belum diputuskan pemilik jangan dikarang. Pakai nilai sementara di satu
 | Daftar perusahaan | Perusahaan karangan di data contoh |
 | Kunci Resend, Google, SumoPod AI, Apify, dan Brave | Email ditulis ke folder lokal saat pengembangan. Pencarian dan AI dilewati |
 
+Halaman `/privasi` hanya menyebut data yang sudah disimpan. Setiap langkah yang menyimpan data baru dari pengguna juga menambahkannya di halaman itu, dengan teks dari layar kebijakan-privasi.
+
 Data contoh dibuat dengan `npm run db:seed`, minimal 30 lowongan yang mencakup: tanpa angka bayaran, mata uang asing, tanpa tanggal tutup, tutup hari ini, sudah tutup, tanpa kota, tanpa logo, judul sangat panjang, asli berbahasa Inggris, dan hanya ada di LinkedIn (tanpa penjelasan). Nama perusahaannya karangan. Seed harus menolak berjalan di server asli.
 
 ## Tahap 1: Lowongan
