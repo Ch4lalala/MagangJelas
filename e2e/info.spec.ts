@@ -39,6 +39,9 @@ test("aturan lowongan dan privasi dibuka dari kaki halaman", async ({
       .click();
     await expect(page.getByRole("heading", { level: 1 })).toHaveText(title);
     await expect(page).toHaveTitle(`${title} | MagangJelas`);
+    await expect(
+      page.getByRole("link", { name: "magangjelas@gmail.com" }),
+    ).toHaveAttribute("href", "mailto:magangjelas@gmail.com");
   }
 });
 

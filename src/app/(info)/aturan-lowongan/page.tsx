@@ -1,6 +1,6 @@
 import { IconCheck, IconX } from "@tabler/icons-react";
 import type { Metadata } from "next";
-import { cardStyle, Explanation, InfoPage } from "../info-page";
+import { cardStyle, contactEmail, Explanation, InfoPage } from "../info-page";
 
 export const metadata: Metadata = {
   title: "Aturan lowongan",
@@ -65,7 +65,7 @@ export default function JobRulesPage() {
         </Explanation>
         <Explanation title="Kamu dari perusahaan?">
           Kalau lowonganmu ada di sini dan perlu diubah atau dihapus, hubungi
-          kami lewat email di [email kontak].
+          kami lewat email di {contactEmail}.
         </Explanation>
       </div>
     </InfoPage>

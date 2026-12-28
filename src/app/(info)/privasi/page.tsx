@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { cardStyle, Explanation, InfoPage } from "../info-page";
+import { cardStyle, contactEmail, Explanation, InfoPage } from "../info-page";
 
 export const metadata: Metadata = {
   title: "Kebijakan privasi",
@@ -64,10 +64,10 @@ export default function PrivacyPage() {
         <Explanation title="Mengubah atau menghapus data">
           Ubah datamu di Profil. Kalau mau menghapus semuanya, buka Pengaturan
           lalu pilih “Hapus akun dan semua data saya”. Salinan di cadangan kami
-          baru hilang setelah [lama cadangan].
+          baru hilang setelah 14 hari.
         </Explanation>
         <Explanation title="Ada pertanyaan?">
-          Hubungi kami lewat email di [email kontak].
+          Hubungi kami lewat email di {contactEmail}.
         </Explanation>
       </div>
     </InfoPage>

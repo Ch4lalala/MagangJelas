@@ -358,7 +358,7 @@ Web dibuat dengan Next.js, TypeScript, dan PostgreSQL, lalu dijalankan di VPS Su
 - **HP:** semua halaman nyaman dipakai di layar 360 piksel.
 - **Google:** daftar dan detail lowongan dirender di server supaya bisa dibaca mesin pencari.
 - **Keamanan:** HTTPS, batas percobaan login, dan perlindungan spam di formulir laporan.
-- **Cadangan:** database dicadangkan setiap hari ke luar VPS.
+- **Cadangan:** database dicadangkan setiap hari ke luar VPS, dan cadangannya dihapus setelah 14 hari.
 - **Email:** alert dan login dikirim lewat Resend. Paket gratisnya memuat 100 email per hari dan 3.000 per bulan, lalu US$20 per bulan untuk 50.000 email. Email login selalu didahulukan. Di paket gratis, alert dibatasi 80 email per hari supaya jatah login tidak habis (usulan).
 - **CV:** PDF dibuat dengan LaTeX di server. Karakter khusus dari isian pengguna diamankan dulu, perintah sistem dimatikan, dan setiap proses dibatasi waktunya.
 
@@ -374,5 +374,3 @@ Drafnya ada di [file Figma MagangJelas](https://www.figma.com/design/JaJdVP2POYg
 - [ ] Apakah target 100 pengunjung dalam 30 hari pas?
 - [ ] Domain
 - [ ] Apakah 14 hari pas sebagai batas “belum ada kabar”?
-- [ ] Alamat email kontak untuk halaman aturan lowongan dan kebijakan privasi
-- [ ] Berapa lama data akun yang dihapus masih ada di cadangan database?

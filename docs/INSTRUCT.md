@@ -11,9 +11,7 @@ Isi yang belum diputuskan pemilik jangan dikarang. Pakai nilai sementara di satu
 | Yang belum ada | Nilai sementara |
 | --- | --- |
 | Domain | `http://localhost:3000` |
-| Email kontak | Teks "[email kontak]" yang mudah dicari, dan web belum boleh tayang selama masih ada |
 | Daftar perusahaan | Perusahaan karangan di data contoh |
-| Lama data di cadangan | Teks "[lama cadangan]" di kebijakan privasi |
 | Kunci Resend, Google, SumoPod AI, Apify, dan Brave | Email ditulis ke folder lokal saat pengembangan. Pencarian dan AI dilewati |
 
 Data contoh dibuat dengan `npm run db:seed`, minimal 30 lowongan yang mencakup: tanpa angka bayaran, mata uang asing, tanpa tanggal tutup, tutup hari ini, sudah tutup, tanpa kota, tanpa logo, judul sangat panjang, asli berbahasa Inggris, dan hanya ada di LinkedIn (tanpa penjelasan). Nama perusahaannya karangan. Seed harus menolak berjalan di server asli.

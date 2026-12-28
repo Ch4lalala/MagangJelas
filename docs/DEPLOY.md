@@ -49,7 +49,7 @@ Caddy menampilkan file HTML biasa untuk 502, 503, dan 504, dengan CSS di dalam f
 ## Cadangan
 
 - `pg_dump` setiap hari, dienkripsi, lalu dikirim ke penyimpanan di luar VPS.
-- Hapus otomatis cadangan lama. Lamanya menunggu keputusan pemilik, karena angkanya ditulis di kebijakan privasi.
+- Hapus otomatis cadangan yang lebih dari 14 hari. Kalau angkanya berubah, ubah juga di kebijakan privasi.
 - Cadangan dianggap ada hanya setelah pernah dicoba dikembalikan.
 - Beri tahu pemilik lewat email kalau pencadangan gagal.
 

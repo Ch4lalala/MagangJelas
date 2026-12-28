@@ -3,6 +3,12 @@ import type { ReactNode } from "react";
 export const cardStyle =
   "rounded-card border border-line bg-panel px-5 lg:px-7";
 
+export const contactEmail = (
+  <a href="mailto:magangjelas@gmail.com" className="underline">
+    magangjelas@gmail.com
+  </a>
+);
+
 export function InfoPage({
   title,
   text,
