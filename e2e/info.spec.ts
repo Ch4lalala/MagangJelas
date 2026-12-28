@@ -17,6 +17,8 @@ test("alamat yang salah menampilkan halaman 404 dengan jalan kembali", async ({
       "Halaman ini tidak ada",
     );
     await expect(page).toHaveTitle("Halaman ini tidak ada | MagangJelas");
+    await expect(page.getByRole("banner"), path).toHaveCount(1);
+    await expect(page.getByRole("contentinfo"), path).toHaveCount(1);
   }
   await page.getByRole("link", { name: "Lihat lowongan" }).click();
   await expect(page).toHaveURL("/");
