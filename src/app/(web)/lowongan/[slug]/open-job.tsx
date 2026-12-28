@@ -126,7 +126,7 @@ export function OpenJob({
         </section>
 
         <div className="flex flex-col gap-7">
-          {description ? (
+          {description && (
             <>
               {job.descriptionOriginal && (
                 <p className="flex flex-wrap gap-x-2 text-ink-muted text-small">
@@ -147,15 +147,6 @@ export function OpenJob({
                 lang={isTranslated ? "id" : job.sourceLanguage}
               />
             </>
-          ) : (
-            <p>
-              <a
-                href={job.sourceUrl}
-                className="-my-3 py-3 font-bold underline"
-              >
-                Baca penjelasan lengkap di {source}
-              </a>
-            </p>
           )}
           {job.skills.length > 0 && (
             <section>
@@ -171,6 +162,16 @@ export function OpenJob({
                 ))}
               </ul>
             </section>
+          )}
+          {!description && (
+            <p>
+              <a
+                href={job.sourceUrl}
+                className="-my-3 py-3 font-bold underline"
+              >
+                Baca penjelasan lengkap di {source}
+              </a>
+            </p>
           )}
           {(job.companyDescription || job.companyWebsiteUrl) && (
             <section className="flex flex-col items-start gap-2.5">

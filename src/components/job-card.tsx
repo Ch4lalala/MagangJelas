@@ -1,10 +1,16 @@
-import { IconCalendar, IconClock, IconMapPin } from "@tabler/icons-react";
+import {
+  IconCalendar,
+  IconCash,
+  IconClock,
+  IconMapPin,
+} from "@tabler/icons-react";
 import Link from "next/link";
 import type { ListedJob } from "@/db/jobs";
 import {
   agoText,
   dateText,
   daysLeftText,
+  durationText,
   getMarker,
   locationText,
   termsText,
@@ -16,6 +22,7 @@ const SHOWN_SKILLS = 2;
 export function JobCard({ job, now }: { job: ListedJob; now: Date }) {
   const location = locationText(job);
   const marker = getMarker(job, now);
+  const TermsIcon = durationText(job) ? IconCalendar : IconCash;
   const hiddenSkills = job.skills.length - SHOWN_SKILLS;
 
   return (
@@ -48,7 +55,7 @@ export function JobCard({ job, now }: { job: ListedJob; now: Date }) {
           </p>
         </div>
         <div className="flex gap-2.5">
-          <IconCalendar
+          <TermsIcon
             size={20}
             aria-hidden
             className="mt-0.5 shrink-0 text-stone-dark"
