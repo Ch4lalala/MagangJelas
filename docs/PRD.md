@@ -162,8 +162,8 @@ Semua fitur admin masuk tahap 1. Karena login mahasiswa baru ada di tahap 2, tah
 | D3 | Tambah manual | Admin bisa memasukkan lowongan dari halaman karier resmi atau aplikasi loker, beserta tempat melamarnya. Lowongan yang ditambah manual juga masuk antrean dulu |
 | D4 | Laporan masuk | Laporan punya halaman sendiri dan dikumpulkan per lowongan. Lowongannya tetap tampil sampai admin memilih menyembunyikan, menghapus, atau mengabaikan laporannya |
 | D5 | Daftar perusahaan pantauan | Perusahaan masuk otomatis setelah lowongan pertamanya disetujui, atau ditambahkan admin. Yang tersimpan nama, halaman karier, cara pengambilan, dan kapan terakhir dicek |
-| D6 | Posisi dan keahlian lowongan | Setiap lowongan punya kelompok posisi (kalau ada yang cocok) dan daftar keahlian sebelum disetujui, karena dipakai di filter, kartu, dan pencocokan profil. Keahliannya diambil dari isi lowongan aslinya |
-| D7 | Logo dan penjelasan perusahaan | Logo dan penjelasan dua atau tiga kalimat diisi sekali per perusahaan, lalu dipakai di semua lowongannya. Penjelasannya ditulis admin dari situs resmi perusahaan |
+| D6 | Posisi dan keahlian lowongan | Setiap lowongan punya kelompok posisi (kalau ada yang cocok) dan daftar keahlian sebelum disetujui, karena dipakai di filter, kartu, dan pencocokan profil. Keduanya diisi AI dari isi lowongan aslinya, termasuk dari LinkedIn. Admin boleh mengubahnya, tetapi tidak wajib mengisi |
+| D7 | Logo dan penjelasan perusahaan | Logo dan penjelasan dua atau tiga kalimat diisi sekali per perusahaan, lalu dipakai di semua lowongannya. Penjelasannya ditulis admin dari situs resmi perusahaan. Logonya diambil otomatis dari situs itu, dan admin bisa menggantinya |
 
 ### Pengambilan otomatis (scraping)
 
@@ -194,7 +194,7 @@ Cara web membaca halaman karier:
 
 - Data lowongan yang sudah disediakan situsnya untuk Google (JobPosting) dipakai lebih dulu, karena isinya rapi: posisi, kota, tanggal tutup, dan kadang bayaran.
 - Kalau tidak ada, web mencari tautan yang berisi kata seperti “magang”, “intern”, atau “internship”, lalu membaca isinya.
-- Hanya lowongan yang belum pernah terlihat yang masuk antrean. Kolomnya terisi sebisanya, dan yang kosong ditandai untuk admin.
+- Hanya lowongan yang belum pernah terlihat yang masuk antrean. Kolomnya terisi sebisanya, dan yang tetap kosong tidak wajib diisi admin. Yang jelas bukan IT, unpaid, atau memungut biaya langsung dibuang. Begitu juga yang tanpa tanggal tutup dan sudah tayang lebih dari 90 hari (usulan).
 - Lowongan yang hilang dari halaman aslinya masuk antrean sebagai “mungkin sudah tutup”.
 - Kalau satu halaman gagal dibaca tiga hari berturut-turut, perusahaannya diubah menjadi “Manual, tidak terbaca” dan admin diberi tahu lewat email.
 
@@ -208,9 +208,9 @@ Cara web memakai petunjuk dari LinkedIn:
 
 AI dipakai hanya di belakang layar, untuk membaca lowongan sebelum masuk antrean:
 
-- AI mengisi posisi, kota, mode kerja, lama magang, bayaran, tanggal tutup, syarat, dan keahlian, lalu menerjemahkan penjelasannya ke bahasa Indonesia kalau aslinya berbahasa Inggris.
+- AI mengisi posisi, kota, mode kerja, lama magang, bayaran, tanggal tutup, syarat, dan keahlian, lalu menerjemahkan penjelasannya ke bahasa Indonesia kalau aslinya berbahasa Inggris. Keahlian diambil dari tugas dan syaratnya, sekitar 3 sampai 8, termasuk alat, metode kerja, dan bahasa asing. Contohnya Manual testing, Pelacakan bug, dan Bahasa Jepang.
 - AI hanya mengisi yang tertulis di halaman aslinya. Yang tidak tertulis dikosongkan. Bayaran dan tanggal tutup selalu disertai kutipan kalimat aslinya untuk diperiksa admin.
-- Aturan A1 dan A4 tetap dicek dengan pencarian kata, bukan hanya oleh AI. Hasil AI tidak pernah tampil tanpa persetujuan admin.
+- Aturan A1 dan A4 tetap dicek dengan pencarian kata, bukan hanya oleh AI. Kata yang artinya peserta menerima uang, misalnya “internship fee” atau “uang saku”, tidak dianggap memungut biaya. Aturan A3 lolos kalau ada kalimat yang menyebut dibayar, walaupun tanpa angka. Hasil AI tidak pernah tampil tanpa persetujuan admin.
 - Modelnya claude-haiku-5-5 lewat SumoPod AI. Untuk 100 temuan LinkedIn dan 30 halaman resmi per hari, perkiraannya sekitar US$2,2 per bulan. Batasnya US$3 per bulan (usulan).
 - Kalau batasnya tercapai atau layanannya gagal, kolomnya diisi dengan aturan biasa dan penjelasannya tampil dalam bahasa asli.
 - Yang dikirim hanya isi lowongan yang memang publik, tanpa data pengguna.

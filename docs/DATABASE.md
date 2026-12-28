@@ -16,6 +16,8 @@ Ini rancangan awal dari bagian "Data" di PRD. Nama tabel dan kolom boleh disesua
 
 `id`, `name`, `logo_path`, `description`, `website_url`, `careers_url`, `fetch_method` (`greenhouse`, `lever`, `ashby`, `careers_page`, `manual`), `manual_reason` (dilarang situs, tidak terbaca), `fetch_key`, `failed_days`, `last_failed_at`, `last_checked_at`, `status` (`new`, `watched`, `blocked`)
 
+`logo_path` menunjuk file di penyimpanan kita sendiri. Jangan menautkan gambar langsung dari situs lain.
+
 ### logos
 
 `path`, `content`. Gambar logo yang diunggah admin, supaya ikut cadangan database. `path` memuat hash isinya dan sama dengan `logo_path` di `companies`.
@@ -33,7 +35,7 @@ Ini rancangan awal dari bagian "Data" di PRD. Nama tabel dan kolom boleh disesua
 | `source_language` | `id` atau `en` |
 | `description` | Tanggung jawab, syarat, dan nilai tambah yang tampil di halaman. Kosong untuk lowongan yang hanya ada di LinkedIn |
 | `description_original` | Teks asli bahasa Inggris. Terisi hanya kalau `description` hasil terjemahan, dan itulah yang memunculkan tombol "Lihat teks asli" |
-| `skills` | Daftar nama keahlian yang sudah diseragamkan |
+| `skills` | Diisi AI, 3 sampai 8 nama keahlian. Penulisannya diseragamkan, tetapi yang tidak dikenal tetap disimpan |
 | `source_name`, `source_url`, `source_job_id` | Selalu terisi. Pasangan nama sumber dan nomornya unik. Yang dibuang dicatat di `skipped_postings` |
 | `apply_url`, `apply_via` | `company` atau `job_board`, untuk sakelar "Tanpa aplikasi loker" |
 | `status` | `pending`, `published`, `rejected`, `hidden`, `removed` |

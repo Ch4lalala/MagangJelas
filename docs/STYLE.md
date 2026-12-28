@@ -69,7 +69,7 @@ Plus Jakarta Sans, dimuat lewat `next/font/google`. Ketebalan yang dipakai hanya
 | Pil saringan | Tinggi 44, sudut penuh | Terisi memakai latar `cream` |
 | Pil keahlian | Tinggi 30 | Terisi `cream` kalau dimiliki pengguna |
 | Pil bisa dihapus | Tinggi 30, tanda silang di kanan | Keahlian dan posisi di Profil |
-| Kartu lowongan | Sudut 12, garis 1 `line` | Bagian bawah dipisah garis |
+| Kartu lowongan | Sudut 12, garis 1 `line` | Bagian bawah dipisah garis. Kalau lama magang tidak ada, "Paid" memakai ikon uang, bukan kalender |
 | Kartu papan | Lebar mengikuti kolom, sudut 12 | Status dipilih di bagian bawah kartu |
 | Kotak centang | 24 px, area tekan 44 px | |
 | Pesan singkat | Tinggi 60, latar `ink`, sudut 12 | Di tengah bawah, sekitar 100 px dari tepi |

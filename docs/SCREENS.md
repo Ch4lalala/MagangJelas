@@ -98,6 +98,7 @@ Letak: `/lowongan/[slug]`
 | --- | --- | --- |
 | 1.4 | [detail](https://www.figma.com/design/JaJdVP2POYghJX4Z9OGVMG?node-id=16-552) |  |
 | 1.4 | [detail-diterjemahkan](https://www.figma.com/design/JaJdVP2POYghJX4Z9OGVMG?node-id=158-14814) | Lowongan yang aslinya berbahasa Inggris |
+| 1.4 | [detail-hanya-di-linkedin](https://www.figma.com/design/JaJdVP2POYghJX4Z9OGVMG?node-id=163-11188) | Data, keahlian, dan tautan |
 | 1.5 | [detail-laporkan](https://www.figma.com/design/JaJdVP2POYghJX4Z9OGVMG?node-id=27-1600) | Panel kanan |
 | 3.1 | [masuk-kotak-lamar](https://www.figma.com/design/JaJdVP2POYghJX4Z9OGVMG?node-id=102-7576) | Menekan Lamar tanpa akun |
 | 3.1 | [detail-sepulang-melamar](https://www.figma.com/design/JaJdVP2POYghJX4Z9OGVMG?node-id=22-1280) | Pertanyaan Sudah melamar? |

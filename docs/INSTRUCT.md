@@ -67,7 +67,7 @@ Enam saringan, sakelar "Tanpa aplikasi loker", reset satu per satu dan sekaligus
 
 **Desain di Figma**
 
-- Layar: [detail](https://www.figma.com/design/JaJdVP2POYghJX4Z9OGVMG?node-id=16-552), [detail-diterjemahkan](https://www.figma.com/design/JaJdVP2POYghJX4Z9OGVMG?node-id=158-14814), [error-410-lowongan-tutup](https://www.figma.com/design/JaJdVP2POYghJX4Z9OGVMG?node-id=92-8441)
+- Layar: [detail](https://www.figma.com/design/JaJdVP2POYghJX4Z9OGVMG?node-id=16-552), [detail-diterjemahkan](https://www.figma.com/design/JaJdVP2POYghJX4Z9OGVMG?node-id=158-14814), [detail-hanya-di-linkedin](https://www.figma.com/design/JaJdVP2POYghJX4Z9OGVMG?node-id=163-11188), [error-410-lowongan-tutup](https://www.figma.com/design/JaJdVP2POYghJX4Z9OGVMG?node-id=92-8441)
 - Bagian: [Isi detail lowongan](https://www.figma.com/design/JaJdVP2POYghJX4Z9OGVMG?node-id=46-3763), [Tombol lamar](https://www.figma.com/design/JaJdVP2POYghJX4Z9OGVMG?node-id=45-3838)
 
 Isi lengkap, sumber, tombol lamar, pilihan lihat teks asli, dan halaman 410.
@@ -76,7 +76,7 @@ Isi lengkap, sumber, tombol lamar, pilihan lihat teks asli, dan halaman 410.
 - Tombol lamar membuka alamat yang benar di tab baru.
 - Lowongan tutup menjawab kode 410, diperiksa dengan `curl -I`, dan halamannya menawarkan lowongan lain.
 - Lowongan berbahasa Inggris tampil dalam bahasa Indonesia, lalu tombol "Lihat teks asli" menampilkan aslinya. Pada lowongan berbahasa Indonesia, keterangan dan tombolnya tidak ada.
-- Lowongan yang hanya ada di LinkedIn tampil rapi tanpa penjelasan, dengan tautan "Baca penjelasan lengkap di LinkedIn".
+- Lowongan yang hanya ada di LinkedIn menampilkan keahlian dan tautan "Baca penjelasan lengkap di LinkedIn", dan halamannya tetap rapi tanpa penjelasan.
 
 ### 1.5 Lapor lowongan
 
@@ -135,6 +135,8 @@ Worker mencari lowongan sekali sehari, supaya pemilik cukup menyetujui. Kerjakan
 3. Pencarian perusahaan baru lewat Brave Search API, memakai sisa jatah hari itu. Batas untuk langkah 2 dan 3 digabung, 30 pencarian per hari. Yang belum kebagian dicari besoknya. Domain aplikasi loker dan media sosial ada di satu daftar yang selalu dilewati.
 4. Greenhouse, Lever, dan Ashby lewat API publiknya. Buat hanya kalau ada perusahaan pantauan yang memakainya dan tidak terbaca oleh pembaca umum.
 
+Perusahaan baru dicarikan situs resminya sekali lewat Brave, ikut jatah 30 pencarian, lalu logonya diambil dari sana. Aturannya ada di `docs/STACK.md` bagian Logo.
+
 Semua hasil melewati pemeriksaan data dobel, dibaca AI dan diterjemahkan kalau berbahasa Inggris, melewati pemeriksaan aturan yang sama, lalu masuk antrean. Buat dulu versi tanpa AI sampai jalan, karena versi itu juga menjadi cadangannya.
 
 **Buktikan:**
@@ -148,6 +150,11 @@ Semua hasil melewati pemeriksaan data dobel, dibaca AI dan diterjemahkan kalau b
 - Jalankan Apify sungguhan sekali. Laporkan berapa hasilnya, berapa yang dibuang dan alasannya, berapa yang ketemu di situs resmi, berapa yang menulis bayaran, dan biayanya.
 - Periksa database dan log, tidak ada nama perekrut dan isi lowongan LinkedIn.
 - Setujui lowongan "Hanya di LinkedIn" tanpa mencentang. Tombolnya mati, dan permintaan langsung ke server juga ditolak. Setelah dicentang dan disetujui, halamannya hanya menampilkan data dan tautan ke LinkedIn.
+- Ambil 10 lowongan sungguhan, 5 di antaranya dari LinkedIn. Keahliannya terisi tanpa bantuan admin dan sesuai dengan halaman aslinya.
+- Setujui lowongan yang keahlian dan logonya kosong. Bisa, dan di halaman publik bagian keahliannya tidak ditampilkan.
+- Beri halaman uji berisi "paid internship fee" dan "uang saku". Aturan A1 dan A3 lolos.
+- Beri halaman uji yang bukan IT, dan satu lagi yang tayang 100 hari lalu tanpa tanggal tutup. Keduanya tidak masuk antrean.
+- Logo 5 perusahaan sungguhan terisi dari situs resminya. Perusahaan yang situsnya menolak bot atau tidak punya logo menampilkan inisial.
 - Kosongkan `APIFY_TOKEN`, sumber lain tetap jalan.
 - Buat satu halaman gagal tiga hari berturut-turut, statusnya berubah dan emailnya terkirim.
 - Putuskan koneksi ke satu sumber, sumber lain tetap jalan dan kegagalannya tercatat.

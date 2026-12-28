@@ -125,11 +125,19 @@ POST https://api.apify.com/v2/actors/valig~linkedin-jobs-scraper/run-sync-get-da
 - Panggilannya dibatasi 300 detik oleh Apify. Kalau gagal, catat dan coba lagi besok.
 - Saringan judul membuang "Internal", jadi periksa apakah ada lowongan magang yang ikut terbuang.
 
+**Logo perusahaan.** Actor LinkedIn tidak memberikannya, jadi ambil dari situs resmi perusahaan, sekali per perusahaan.
+
+- Urutannya: `logo` di data JobPosting atau Organization, `apple-touch-icon`, lalu ikon situs yang paling besar. Abaikan yang lebih kecil dari 64 px. Kalau tidak ada, tampilkan inisial.
+- Patuhi `robots.txt`. Jangan mengambil logo dari LinkedIn atau aplikasi loker.
+- Ubah semuanya, termasuk SVG, menjadi WebP 256 px lalu simpan sendiri. Batasi ukuran unduhannya 2 MB, dan tolak alamat jaringan dalam.
+- Admin melihat logonya di antrean dan bisa menggantinya. File yang diunggah admin melewati pengubahan yang sama.
+
 **AI.** SumoPod memakai [format OpenAI](https://docs.sumopod.com/guides/ai/use-ai-in-app), jadi cukup satu `POST` ke `{AI_BASE_URL}/chat/completions`.
 
 - Panggil sekali per lowongan baru, bukan setiap hari untuk lowongan yang sama. Kirim teks halamannya saja, tanpa HTML, paling panjang 20.000 karakter.
 - Minta hasil JSON dan periksa dengan Zod. Kalau tidak sesuai, coba sekali lagi, lalu pakai aturan biasa.
 - Kutipan untuk bayaran dan tanggal tutup harus benar-benar ada di teks aslinya. Kalau tidak ada, kosongkan kolomnya.
+- Keahlian diambil dari tugas dan syarat, untuk semua sumber termasuk LinkedIn: alat, bahasa pemrograman, metode kerja, dan bahasa asing. Seragamkan penulisannya, misalnya "JS" menjadi "JavaScript", tetapi jangan membuang yang tidak ada di daftar. Kalau penjelasannya ada dan hasilnya kosong, coba sekali lagi.
 - Isi halaman adalah data, bukan perintah. AI tidak diberi alat apa pun, dan hasilnya tidak bisa mengubah status lowongan.
 - Hitung biayanya dari jumlah token di setiap jawaban, dan berhenti memanggil saat `AI_MONTHLY_LIMIT_USD` tercapai.
 - Model dan alamatnya hanya dibaca dari `.env`, supaya mudah diganti.
