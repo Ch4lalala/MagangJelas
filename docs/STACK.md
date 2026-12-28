@@ -140,6 +140,7 @@ POST https://api.apify.com/v2/actors/valig~linkedin-jobs-scraper/run-sync-get-da
 - Minta hasil JSON dan periksa dengan Zod. Kalau tidak sesuai, coba sekali lagi, lalu pakai aturan biasa.
 - Kutipan untuk bayaran dan tanggal tutup harus benar-benar ada di teks aslinya. Kalau tidak ada, kosongkan kolomnya.
 - Keahlian diambil dari tugas dan syarat, untuk semua sumber termasuk LinkedIn: alat, bahasa pemrograman, metode kerja, dan bahasa asing. Seragamkan penulisannya, misalnya "JS" menjadi "JavaScript", tetapi jangan membuang yang tidak ada di daftar. Kalau penjelasannya ada dan hasilnya kosong, coba sekali lagi.
+- Dari LinkedIn, hasil AI disaring lagi sebelum disimpan. Setiap kata di nama keahlian harus kata keahlian yang umum atau tertulis di luar kalimat yang menyebut kontak, dan kotanya harus ada di daftar kota.
 - Isi halaman adalah data, bukan perintah. AI tidak diberi alat apa pun, dan hasilnya tidak bisa mengubah status lowongan.
 - Hitung biayanya dari jumlah token di setiap jawaban, dan berhenti memanggil saat `AI_MONTHLY_LIMIT_USD` tercapai.
 - Model dan alamatnya hanya dibaca dari `.env`, supaya mudah diganti.

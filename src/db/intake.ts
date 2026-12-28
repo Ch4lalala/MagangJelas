@@ -3,7 +3,7 @@ import { and, eq, exists, inArray, isNull, ne, or, sql } from "drizzle-orm";
 import { isOnLinkedIn, sourceNameOf } from "../lib/job-input.ts";
 import { fullSiteOf, hasSameOwner } from "../lib/site-of.ts";
 import { dateInWib } from "../lib/wib.ts";
-import { figuresOnly } from "../worker/read-text.ts";
+import { cityIn, figuresOnly } from "../worker/read-text.ts";
 import { freeSlug, type Transaction } from "./free-slug.ts";
 import { db } from "./index.ts";
 import { isOpen } from "./jobs.ts";
@@ -388,6 +388,7 @@ export const addFoundJob = (
       ...(applyVia === "job_board" && {
         description: null,
         descriptionOriginal: null,
+        city: cityIn(found.city ?? ""),
         evidence: {
           ...figuresOnly(found.evidence ?? {}, found.closesAt, now),
           ...(found.evidence?.mentionsFee && { mentionsFee: true }),

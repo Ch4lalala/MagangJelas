@@ -126,12 +126,15 @@ export async function fetchJobs(
 
   async function openHome(page: ReadPage, site: string) {
     const isShared = site.includes("/");
+    const homeUrl = new URL("/", page.url).href;
     const home = isShared
       ? null
-      : await open(new URL("/", page.url).href).catch((error) => {
-          if (error instanceof SiteError) return null;
-          throw error;
-        });
+      : page.url === homeUrl
+        ? page
+        : await open(homeUrl).catch((error) => {
+            if (error instanceof SiteError) return null;
+            throw error;
+          });
     const link = termsLink(page) ?? (home && termsLink(home));
     const terms =
       link &&
@@ -623,7 +626,9 @@ export async function fetchJobs(
     const site = fullSiteOf(website);
     // Ikon di layanan bersama milik layanannya, bukan milik perusahaannya
     if (site.includes("/")) return null;
-    const home = readPage(await openPage(new URL("/", website).href));
+    const home =
+      (await homePages.get(site)) ??
+      readPage(await openPage(new URL("/", website).href));
     await checkTerms(home);
     const addresses = [postingLogos.get(site) ?? [], home.logos].flat();
     for (const address of addresses.slice(0, MAX_LOGO_TRIES)) {

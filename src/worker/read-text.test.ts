@@ -4,6 +4,7 @@ import {
   datesIn,
   figuresOnly,
   isOtherField,
+  isWrittenSkill,
   mentionsInternship,
   payIn,
   readFields,
@@ -118,4 +119,25 @@ test("kutipan LinkedIn hanya berisi angka dan tanggalnya", () => {
       now,
     ),
   ).toEqual({});
+});
+
+test.each([
+  ["Pelacakan bug", true],
+  ["Bahasa Jepang", true],
+  ["Blazor", true],
+  ["Model quantization", true],
+  ["JavaScript", true],
+  ["Rina Perekrut-Uji", false],
+  ["Hubungi Rina segera", false],
+  ["Rahasia dagang", false],
+])("keahlian LinkedIn “%s” boleh disimpan: %s", (skill, isAllowed) => {
+  const text =
+    "Log every bug and quantize models. Fluent in Japanese, basic JS and Blazor.\nRina leads the team.\nContact Rina Perekrut-Uji for details";
+  expect(isWrittenSkill(skill, text)).toBe(isAllowed);
+});
+
+test("“West Java” bukan keahlian Java", () => {
+  const skillsIn = (text: string) => readFields("Web Intern", text, now).skills;
+  expect(skillsIn("Bandung, West Java, Indonesia")).toEqual([]);
+  expect(skillsIn("Bandung, West Java. Menulis Java")).toEqual(["Java"]);
 });

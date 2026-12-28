@@ -2,12 +2,19 @@ import type { foundVia } from "../db/schema.ts";
 import {
   checkRules,
   isStale,
+  isUnclearPay,
   mentionsFee,
   mentionsPay,
 } from "../lib/job-rules.ts";
 import { dateInWib } from "../lib/wib.ts";
 import type { Posting } from "./read-page.ts";
-import { isOtherField, readFields, roleGroupsIn } from "./read-text.ts";
+import {
+  isOtherField,
+  isWrittenSkill,
+  noPay,
+  readFields,
+  roleGroupsIn,
+} from "./read-text.ts";
 import { readWithAi } from "./read-with-ai.ts";
 
 type Origin = {
@@ -53,7 +60,18 @@ export async function readPosting(
     ...posting.facts,
     roleGroups:
       read.roleGroups.length > 0 ? read.roleGroups : roleGroupsIn(title),
+    ...(isLinkedInOnly && {
+      skills: read.skills.filter((skill) =>
+        isWrittenSkill(skill, `${title}\n${text}`),
+      ),
+    }),
     evidence: { ...read.evidence, ...posting.evidence },
+    // Kutipan LinkedIn tidak disimpan, jadi admin tidak bisa menilai sendiri angkanya
+    ...(isLinkedInOnly &&
+      isUnclearPay(read.evidence.pay) && {
+        ...noPay,
+        evidence: { ...read.evidence, pay: undefined },
+      }),
     title,
     description: answer?.translation ?? (text || null),
     descriptionOriginal: answer?.translation ? text : null,

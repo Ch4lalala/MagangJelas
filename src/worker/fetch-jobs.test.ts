@@ -158,6 +158,9 @@ test("logo diambil dari situs resmi, dan dicari sekali saja", async () => {
     1,
   ]);
   expect(opened).not.toContain("asli.sewabersama.example/kecil.png");
+  expect(
+    opened.filter((page) => page === "asli.sewabersama.example/"),
+  ).toHaveLength(1);
   expect(vi.mocked(intake.skipPosting).mock.calls).toEqual([
     ["Logo:Perusahaan 1", "ketemu"],
     ["Logo:Perusahaan 2", "tidak ada logo yang bisa dipakai"],

@@ -360,9 +360,9 @@ const durationPattern =
 
 function skillWord(skill: string) {
   const escaped = skill.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  // “Go” dan “REST” juga kata biasa, jadi hurufnya harus sama persis
+  // “Go” dan “REST” juga kata biasa, jadi hurufnya harus sama persis. “West Java” nama provinsi
   return new RegExp(
-    `(?<![\\p{L}\\d])${escaped}(?![\\p{L}\\d])`,
+    `(?<![\\p{L}\\d])(?<!(?:west|east|central) )${escaped}(?![\\p{L}\\d])`,
     /^(Go|REST API|Excel|Spring|Swift|Rust|Express|Unity|Jest)$/.test(skill)
       ? "u"
       : "iu",
@@ -472,6 +472,53 @@ const skillNames = new Map([
 // Yang tidak dikenal tetap dipakai apa adanya
 export const skillName = (skill: string) =>
   skillNames.get(compact(skill)) ?? skill;
+
+// Kata umum untuk nama keahlian yang diterjemahkan, misalnya “Pelacakan bug” dari “log every bug”
+const skillVocabulary = new Set(
+  `administrasi agile ai algoritma alur analisis analitik antarmuka api aplikasi app arsitektur aset audit automation
+  backend bahasa basis bisnis blackbox bug cloud coding computer configuration crud dasar dashboard data database debugging
+  deployment desain design desktop dan deteksi development diagram digital documentation dokumentasi domain
+  email evaluasi fitur frontend fungsional game hardware hosting identifikasi implementasi informasi infrastruktur insiden
+  instalasi integrasi internet inventaris it jaringan kasus keamanan kebutuhan klien kode komponen komputer konektivitas
+  konfigurasi kontrol kualitas laporan layanan learning linux log machine manajemen manual masalah mobile model monitoring
+  network networking object oriented operasi optimasi otomatis otomasi pelacakan pelaporan pelatihan pemantauan pembuatan
+  pemecahan pemeliharaan pemodelan pemrograman pemrosesan penanganan pencarian penelitian pengelolaan pengembangan pengguna
+  pengujian pengolahan penulisan penyusunan perancangan perangkat perawatan performa permintaan persyaratan perbaikan
+  platform produk programming project prompt proses prototipe prototyping proyek qa quality query rekayasa responsif review
+  riset scrum script scripting security seo server siber sistem situs skenario software spesifikasi sql statistik support
+  survei teknis tes testing tiket troubleshooting uji ui unit user ux versi video virtualisasi visualisasi web website wireframe
+  arab belanda inggris indonesia italia jepang jerman korea mandarin melayu perancis prancis rusia spanyol thailand tionghoa vietnam`.split(
+    /\s+/,
+  ),
+);
+const contactWords =
+  /(?<!\p{L})(contact|kontak|(?:meng)?hubungi|narahubung|recruiter|perekrut|hrd?|talent acquisition|hiring manager|e-?mail (?:us|me|your|ke|cv)|kirim(?:kan)?|send|whats ?app|wa|telp|telepon|reach (?:out|me|us)|pic|report(?:s|ing)? to|melapor|posted by|regards|salam|my name|nama saya|i am|i['’]m|saya)(?!\p{L})|@/iu;
+const wordsIn = (text: string) => text.match(/[\p{L}\d+#]+/gu) ?? [];
+const isSameStem = (one: string, other: string) =>
+  one === other || (one.length >= 5 && one.slice(0, 5) === other.slice(0, 5));
+
+// Untuk LinkedIn: setiap katanya harus kata keahlian yang umum, atau tertulis di luar kalimat yang menyebut kontak
+export function isWrittenSkill(skill: string, text: string) {
+  if (skillNames.has(compact(skill))) return true;
+  const sentences = text.split(/\n|[;!?]|\.(?=\s|$)/);
+  const contacts = new Set(
+    sentences
+      .filter((sentence) => contactWords.test(sentence))
+      .flatMap(wordsIn)
+      .filter((word) => /^\p{Lu}/u.test(word))
+      .map((word) => word.toLowerCase()),
+  );
+  const written = sentences
+    .filter((sentence) => !contactWords.test(sentence))
+    .flatMap(wordsIn)
+    .map((word) => word.toLowerCase());
+  return wordsIn(skill.toLowerCase()).every(
+    (word) =>
+      skillVocabulary.has(word) ||
+      skillNames.has(word) ||
+      (!contacts.has(word) && written.some((other) => isSameStem(word, other))),
+  );
+}
 
 const quoteAround = (line: string, index: number) =>
   line
