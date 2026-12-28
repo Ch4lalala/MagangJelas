@@ -89,7 +89,10 @@ sudo docker compose exec worker deploy/backup.sh
 sudo docker compose run --rm worker node src/db/migrate.ts
 sudo docker compose up -d
 sudo docker compose restart caddy
+sudo docker image prune -af --filter until=168h
 ```
+
+Baris terakhir menghapus image lama yang tidak dipakai. Kalau dibutuhkan lagi, image-nya masih ada di GitHub.
 
 Kembali ke versi sebelumnya: `git checkout <commit>`, ulangi baris `sed`, lalu `sudo docker compose up -d`. Migrasinya tidak dibatalkan. Untuk maju lagi, jalankan `git checkout main` dulu.
 
@@ -107,7 +110,14 @@ Urutan ini dijalankan sekali. Setiap bagian menunggu pemilik setuju.
    sudo reboot
    ```
 
-2. Pasang Docker dari sumber resminya.
+2. Setelah login kunci terbukti dari jendela kedua dan pemilik setuju, matikan login kata sandi dan root.
+
+   ```sh
+   printf 'PasswordAuthentication no\nPermitRootLogin no\n' | sudo tee /etc/ssh/sshd_config.d/00-magangjelas.conf
+   sudo sshd -t && sudo systemctl reload ssh
+   ```
+
+3. Pasang Docker dari sumber resminya.
 
    ```sh
    sudo install -m 0755 -d /etc/apt/keyrings
@@ -117,14 +127,14 @@ Urutan ini dijalankan sekali. Setiap bagian menunggu pemilik setuju.
    sudo apt-get install -y docker-ce docker-ce-cli containerd.io docker-compose-plugin
    ```
 
-3. Tutup semua port selain 22, 80, dan 443.
+4. Tutup semua port selain 22, 80, dan 443.
 
    ```sh
    sudo ufw allow 22/tcp && sudo ufw allow 80/tcp && sudo ufw allow 443/tcp
    sudo ufw --force enable
    ```
 
-4. Ambil kodenya dan siapkan `.env`. Tiga kunci acak dibuat di server tanpa ditampilkan.
+5. Ambil kodenya dan siapkan `.env`. Tiga kunci acak dibuat di server tanpa ditampilkan.
 
    ```sh
    sudo install -d -o ubuntu -g ubuntu /opt/magangjelas
@@ -135,7 +145,7 @@ Urutan ini dijalankan sekali. Setiap bagian menunggu pemilik setuju.
    sed -i "s/^IMAGE_TAG=.*/IMAGE_TAG=$(git rev-parse HEAD)/" .env
    ```
 
-5. Pemilik mengisi sisanya dengan `nano /opt/magangjelas/deploy/.env`: `ADMIN_EMAIL`, `RESEND_API_KEY`, `EMAIL_FROM`, `AI_API_KEY`, `BRAVE_SEARCH_API_KEY`, `APIFY_TOKEN`, `R2_ENDPOINT`, `R2_ACCESS_KEY_ID`, dan `R2_SECRET_ACCESS_KEY`. `BACKUP_ENCRYPTION_KEY` disalin ke tempat aman di luar server. `APP_URL` dan `DATABASE_URL` di file itu tidak dipakai di server. Periksa yang masih kosong tanpa menampilkan isinya:
+6. Pemilik mengisi sisanya dengan `nano /opt/magangjelas/deploy/.env`: `ADMIN_EMAIL`, `RESEND_API_KEY`, `EMAIL_FROM`, `AI_API_KEY`, `BRAVE_SEARCH_API_KEY`, `APIFY_TOKEN`, `R2_ENDPOINT`, `R2_ACCESS_KEY_ID`, dan `R2_SECRET_ACCESS_KEY`. `BACKUP_ENCRYPTION_KEY` disalin ke tempat aman di luar server. `APP_URL` dan `DATABASE_URL` di file itu tidak dipakai di server. Periksa yang masih kosong tanpa menampilkan isinya:
 
    ```sh
    awk -F= '/^[A-Z0-9_]+=$/ {print $1}' /opt/magangjelas/deploy/.env
@@ -143,9 +153,9 @@ Urutan ini dijalankan sekali. Setiap bagian menunggu pemilik setuju.
 
    Yang boleh kosong hanya `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, dan `LATEX_URL`.
 
-6. Pemilik membuat catatan `A` di Cloudflare untuk `magangjelas.web.id` dan `www`, dengan status **DNS only**.
+7. Pemilik membuat catatan `A` di Cloudflare untuk `magangjelas.web.id` dan `www`, dengan status **DNS only**.
 
-7. Nyalakan. Kedua paket di GitHub (`magangjelas-web` dan `magangjelas-worker`) harus berstatus Public supaya bisa diambil.
+8. Nyalakan. Kedua paket di GitHub (`magangjelas-web` dan `magangjelas-worker`) harus berstatus Public supaya bisa diambil.
 
    ```sh
    cd /opt/magangjelas/deploy
@@ -156,23 +166,16 @@ Urutan ini dijalankan sekali. Setiap bagian menunggu pemilik setuju.
    curl -sI https://magangjelas.web.id | head -3
    ```
 
-8. Setelah sertifikatnya terbit, pemilik mengatur SSL/TLS Cloudflare ke **Full (strict)**, lalu menyalakan proxy.
+9. Setelah sertifikatnya terbit, pemilik mengatur SSL/TLS Cloudflare ke **Full (strict)**, lalu menyalakan proxy.
 
-9. Buat cadangan pertama, lalu kembalikan ke database kosong seperti di bagian Cadangan.
+10. Buat cadangan pertama, lalu kembalikan ke database kosong seperti di bagian Cadangan.
 
-10. Pengisian awal dengan batas 50. Dijalankan di latar, jadi tetap jalan walaupun SSH terputus.
+11. Pengisian awal dengan batas 50. Dijalankan di latar, jadi tetap jalan walaupun SSH terputus.
 
     ```sh
     sudo docker compose run -d --name isi-awal worker npm run isi-awal -- --batas=50
     sudo docker logs -f isi-awal
     sudo docker rm isi-awal
-    ```
-
-11. Setelah login kunci terbukti dari jendela kedua dan pemilik setuju, matikan login kata sandi dan root.
-
-    ```sh
-    printf 'PasswordAuthentication no\nPermitRootLogin no\n' | sudo tee /etc/ssh/sshd_config.d/00-magangjelas.conf
-    sudo sshd -t && sudo systemctl reload ssh
     ```
 
 12. Saat web diumumkan, nyalakan jadwal harian dan izinkan mesin pencari.
