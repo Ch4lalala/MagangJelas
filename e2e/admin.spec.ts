@@ -2,6 +2,7 @@ import { createHmac, randomInt, randomUUID } from "node:crypto";
 import { expect, type Page, test } from "@playwright/test";
 import { eq, inArray, like } from "drizzle-orm";
 import { db } from "../src/db";
+import { addFoundJob } from "../src/db/intake";
 import {
   companies,
   jobs,
@@ -317,6 +318,29 @@ test("biaya, mode kerja, dan LinkedIn harus dipastikan sebelum disetujui", async
   const saved = await savedJob(job.id);
   expect(saved).toMatchObject({ status: "published", workMode: "hybrid" });
   expect(saved.verifiedByAdminAt).not.toBeNull();
+});
+
+test("isi lowongan LinkedIn tidak pernah tersimpan", async () => {
+  const sourceJobId = String(randomInt(1e9));
+  const outcome = await addFoundJob(
+    {
+      title: "Web Intern",
+      company: { name: companyName("Isi"), websiteUrl: null, careersUrl: null },
+      publishedOn: null,
+      sourceUrl: `https://www.linkedin.com/jobs/view/${sourceJobId}`,
+      sourceJobId,
+      sourceLanguage: "en",
+      description: "Terjemahan isi LinkedIn",
+      descriptionOriginal: "Isi LinkedIn",
+    },
+    [],
+  );
+  expect(outcome).toBe("added");
+  const [saved] = await db
+    .select()
+    .from(jobs)
+    .where(eq(jobs.sourceJobId, sourceJobId));
+  expect(saved).toMatchObject({ description: null, descriptionOriginal: null });
 });
 
 test("perusahaan baru yang mencurigakan diblokir beserta semua lowongannya", async ({

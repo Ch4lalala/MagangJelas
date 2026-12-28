@@ -172,9 +172,12 @@ export async function readWithAi(
       if (!reply) return null;
       usageIds.push(reply.usageId);
       const answer = parseAnswer(reply.answer);
-      failures = 0;
-      if (answer) return { ...check(answer, title, content, now), usageIds };
+      if (answer) {
+        failures = 0;
+        return { ...check(answer, title, content, now), usageIds };
+      }
     }
+    failures++;
     console.warn(
       "Jawaban AI tidak sesuai bentuknya, dibaca dengan aturan biasa",
     );

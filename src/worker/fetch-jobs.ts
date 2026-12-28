@@ -228,7 +228,6 @@ export async function fetchJobs(
       {
         ...job,
         ...(origin.isLinkedInOnly && {
-          description: null,
           evidence: {
             ...fields.evidence,
             ...(mentionsFee(checked) && { mentionsFee: true }),

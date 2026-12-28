@@ -322,6 +322,11 @@ export const addFoundJob = (
     const waitingTwin = twins.find(({ status }) => status === "pending");
     const values = {
       ...found,
+      // Isi LinkedIn tidak boleh tersimpan, apa pun jawaban AI
+      ...(applyVia === "job_board" && {
+        description: null,
+        descriptionOriginal: null,
+      }),
       companyId: company.id,
       sourceName: sourceNameOf(found.sourceUrl, applyVia, company.name),
       applyUrl: found.sourceUrl,
