@@ -75,10 +75,11 @@ export function fullSiteOf(address: string) {
 // Daftar layanan bersama tidak pernah lengkap, jadi dua subdomain yang sejajar tidak dianggap satu pemilik
 export function hasSameOwner(one: string, other: string) {
   const [first, second] = [fullSiteOf(one), fullSiteOf(other)];
+  if (first === second) return true;
   return (
-    first === second ||
-    first.endsWith(`.${second}`) ||
-    second.endsWith(`.${first}`)
+    !isShared(first) &&
+    !isShared(second) &&
+    (first.endsWith(`.${second}`) || second.endsWith(`.${first}`))
   );
 }
 

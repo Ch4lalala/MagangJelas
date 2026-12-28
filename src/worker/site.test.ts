@@ -104,6 +104,7 @@ test.each([
   ],
   ["https://jobs.lever.co/Asli/1", "https://jobs.lever.co/peniru/1", false],
   ["https://lumbung.id/", "https://penipulumbung.id/", false],
+  ["https://www.odoo.com/", "https://peniru.odoo.com/", false],
 ])("pemilik %s dan %s sama: %s", (one, other, isSame) => {
   expect(hasSameOwner(one, other)).toBe(isSame);
 });

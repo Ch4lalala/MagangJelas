@@ -414,34 +414,37 @@ test("situs lain di layanan bersama tidak dianggap perusahaan pantauan", async (
     .update(companies)
     .set({ status: "watched", websiteUrl: "https://asli.sewabersama.example/" })
     .where(eq(companies.id, trusted.companyId));
-  const sourceUrl = `https://peniru.sewabersama.example/${randomUUID()}`;
-  await addFoundJob(
-    {
-      title: "Data Intern",
-      company: {
-        name: companyName("Toko Peniru"),
-        websiteUrl: "https://peniru.sewabersama.example/",
-        careersUrl: null,
-      },
-      publishedOn: null,
-      sourceUrl,
-      sourceJobId: sourceUrl,
-      sourceLanguage: "id",
-    },
-    [],
-  );
-  const [found] = await db
-    .select()
-    .from(jobs)
-    .where(eq(jobs.sourceJobId, sourceUrl));
-  expect(found.companyId).not.toBe(trusted.companyId);
   await signIn(page);
-  await page.goto(`/admin?lowongan=${found.id}`);
-  await expect(
-    page.getByText(
-      "Perusahaan baru, pastikan perusahaannya asli. Situsnya peniru.sewabersama.example",
-    ),
-  ).toBeVisible();
+  // Alamat "asli" mewakili layanan yang membedakan penggunanya lewat folder
+  for (const site of ["peniru", "asli"]) {
+    const sourceUrl = `https://${site}.sewabersama.example/${randomUUID()}`;
+    await addFoundJob(
+      {
+        title: "Data Intern",
+        company: {
+          name: companyName(`Nusa Karier ${site}`),
+          websiteUrl: `https://${site}.sewabersama.example/`,
+          careersUrl: null,
+        },
+        publishedOn: null,
+        sourceUrl,
+        sourceJobId: sourceUrl,
+        sourceLanguage: "id",
+      },
+      [],
+    );
+    const [found] = await db
+      .select()
+      .from(jobs)
+      .where(eq(jobs.sourceJobId, sourceUrl));
+    expect(found.companyId).not.toBe(trusted.companyId);
+    await page.goto(`/admin?lowongan=${found.id}`);
+    await expect(
+      page.getByText(
+        `Perusahaan baru, pastikan perusahaannya asli. Situsnya ${site}.sewabersama.example`,
+      ),
+    ).toBeVisible();
+  }
 });
 
 test("situs resmi yang ketemu menggantikan lowongan LinkedIn-nya", async () => {

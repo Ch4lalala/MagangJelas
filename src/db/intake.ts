@@ -1,7 +1,6 @@
 import { and, eq, inArray, isNull, ne, or, sql } from "drizzle-orm";
-import { hasSimilarName, isSameCompany } from "../lib/company-name.ts";
 import { isOnLinkedIn, sourceNameOf } from "../lib/job-input.ts";
-import { fullSiteOf, hasSameOwner, siteOf } from "../lib/site-of.ts";
+import { fullSiteOf, hasSameOwner } from "../lib/site-of.ts";
 import { dateInWib } from "../lib/wib.ts";
 import { figuresOnly } from "../worker/read-text.ts";
 import { freeSlug, type Transaction } from "./free-slug.ts";
@@ -46,7 +45,7 @@ export async function aiCostThisMonth() {
 export async function takeFromDailyLimit(
   service: (typeof dailyUsage.$inferSelect)["service"],
   limit: number,
-) {
+): Promise<number | null> {
   const [taken] = await db
     .insert(dailyUsage)
     .values({ day: dateInWib(new Date()), service, count: 1 })
@@ -215,9 +214,18 @@ type FoundCompany = {
   careersUrl: string | null;
 };
 
+const companyKey = (name: string) =>
+  name
+    .toLowerCase()
+    .replace(/\b(pt|cv|tbk|persero|group|indonesia|inc|ltd|pte)\b/g, "")
+    .replace(/[^\p{L}\d]/gu, "") || name.toLowerCase();
+
+export const isSameCompany = (one: string, other: string) =>
+  companyKey(one) === companyKey(other);
+
 export const isSameSite = (company: Company, address: string) =>
   [company.websiteUrl, company.careersUrl].some(
-    (url) => url && siteOf(url) === siteOf(address),
+    (url) => url && hasSameOwner(url, address),
   );
 
 async function findOrAddCompany(
@@ -234,11 +242,9 @@ async function findOrAddCompany(
     websiteUrl &&
     known.find(
       (company) =>
-        [company.websiteUrl, company.careersUrl].some(
-          (url) => url && hasSameOwner(url, websiteUrl),
-        ) &&
+        isSameSite(company, websiteUrl) &&
         (company.status !== "watched" ||
-          hasSimilarName(company.name, found.name)),
+          isSameCompany(company.name, found.name)),
     );
   if (bySite) return bySite;
 

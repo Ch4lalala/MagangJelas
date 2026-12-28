@@ -4,6 +4,7 @@ import {
   companyFailed,
   companyFetched,
   companyForbids,
+  isSameCompany,
   isSameSite,
   jobMissing,
   jobsSeen,
@@ -17,11 +18,10 @@ import {
   takeFromDailyLimit,
 } from "../db/intake.ts";
 import type { companies, foundVia } from "../db/schema.ts";
-import { isSameCompany } from "../lib/company-name.ts";
 import { sendEmail } from "../lib/email.ts";
 import { checkRules, mentionsFee } from "../lib/job-rules.ts";
 import { logError } from "../lib/log-error.ts";
-import { siteOf } from "../lib/site-of.ts";
+import { fullSiteOf, siteOf } from "../lib/site-of.ts";
 import { slugify } from "../lib/slug.ts";
 import { dateInWib } from "../lib/wib.ts";
 import { fetchLinkedIn, type LinkedInPosting } from "./linkedin.ts";
@@ -86,10 +86,18 @@ export async function fetchJobs(
   );
   const allCompanies = await listCompanies();
   const blocked = allCompanies.filter(({ status }) => status === "blocked");
+  // Alamat perusahaan pantauan tetap dibaca, walaupun ada peniru yang mengaku memakainya
+  const watchedSites = new Set(
+    allCompanies
+      .filter(({ status }) => status === "watched")
+      .flatMap(({ websiteUrl, careersUrl }) => [websiteUrl, careersUrl])
+      .flatMap((url) => (url ? fullSiteOf(url) : [])),
+  );
   const openPage = createSiteReader({
     ...siteOptions,
     isBlocked: (address) =>
-      blocked.some((company) => isSameSite(company, address)),
+      blocked.some((company) => isSameSite(company, address)) &&
+      !watchedSites.has(fullSiteOf(address)),
   });
   const homePages = new Map<string, Promise<ReadPage | null>>();
 
@@ -103,7 +111,7 @@ export async function fetchJobs(
 
   // Syarat situsnya dibaca sebelum isi lowongannya dipakai
   async function checkTerms(page: ReadPage) {
-    const site = siteOf(page.url);
+    const site = fullSiteOf(page.url);
     let home = homePages.get(site);
     if (!home) {
       home = openHome(page, site);
@@ -303,7 +311,9 @@ export async function fetchJobs(
       } catch (error) {
         const reason = reasonOf(error);
         if (!reason) throw error;
-        console.warn(`${siteOf(link.url)}: satu halaman dilewati, ${reason}`);
+        console.warn(
+          `${fullSiteOf(link.url)}: satu halaman dilewati, ${reason}`,
+        );
       }
     }
     // Satu situs tidak boleh menghabiskan jatah AI
@@ -444,7 +454,7 @@ export async function fetchJobs(
     posting: Posting,
     aiName: string | null,
   ) {
-    const site = siteOf(page.url);
+    const site = fullSiteOf(page.url);
     const { origin } = new URL(page.url);
     const careers = (home && careersLink(home)) ?? careersLink(page);
     return {
@@ -478,7 +488,7 @@ export async function fetchJobs(
     }
 
     async function visitResult(address: string) {
-      const site = siteOf(address);
+      const site = fullSiteOf(address);
       if (isSkippedSite(address))
         return tally.add("aplikasi loker atau medsos");
       if (isFile(address)) return tally.add("berkas, bukan halaman");
@@ -554,7 +564,7 @@ export async function fetchJobs(
       } catch (error) {
         const reason = reasonOf(error);
         if (!reason) throw error;
-        console.warn(`${siteOf(address)}: tidak dibaca, ${reason}`);
+        console.warn(`${fullSiteOf(address)}: tidak dibaca, ${reason}`);
       }
     }
     return "tidak ketemu";
@@ -673,7 +683,7 @@ const isListTitle = (title: string, linkCount: number) =>
 
 function remoteKey(title: string, address: string) {
   const name = remoteTitle(title);
-  return name && `${siteOf(address)} ${name}`;
+  return name && `${fullSiteOf(address)} ${name}`;
 }
 
 const words = (text: string) =>
