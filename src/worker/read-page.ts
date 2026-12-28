@@ -21,6 +21,7 @@ export type Posting = {
   companyName: string | null;
   publishedOn: string | null;
   isAbroad: boolean;
+  logoUrl: string | null;
   // Data JobPosting dari situsnya sendiri, dipakai lebih dulu daripada hasil bacaan
   facts: Partial<Omit<Fields, "evidence">>;
   evidence: Fields["evidence"];
@@ -117,14 +118,15 @@ const textOf = (value: unknown) =>
 const typesOf = ({ "@type": type }: Json) =>
   (Array.isArray(type) ? type : [type]).map(String);
 
-function jobPostingsIn($: cheerio.CheerioAPI) {
+function jsonLdIn($: cheerio.CheerioAPI, wantedType: RegExp) {
   const found: Json[] = [];
   const visit = (value: unknown, depth: number) => {
     if (depth > 6) return;
     if (Array.isArray(value)) {
       for (const item of value) visit(item, depth + 1);
     } else if (isObject(value)) {
-      if (typesOf(value).includes("JobPosting")) found.push(value);
+      if (typesOf(value).some((type) => wantedType.test(type)))
+        found.push(value);
       else for (const item of Object.values(value)) visit(item, depth + 1);
     }
   };
@@ -143,6 +145,40 @@ function jobPostingsIn($: cheerio.CheerioAPI) {
     }
   });
   return found;
+}
+
+function imageAddress(value: unknown, pageUrl: string) {
+  const [image] = Array.isArray(value) ? value : [value];
+  const address = textOf(
+    isObject(image) ? (image.url ?? image.contentUrl) : image,
+  );
+  const url = address ? URL.parse(address, pageUrl) : null;
+  return url && /^https?:$/.test(url.protocol) ? url.href : null;
+}
+
+// Ukuran yang tertulis di “sizes”. SVG selalu cukup besar
+const iconSize = ({ href = "", sizes = "" }: Element["attribs"]) =>
+  /\.svg(\?|$)/i.test(href) || /any/i.test(sizes)
+    ? Number.POSITIVE_INFINITY
+    : Math.max(
+        0,
+        ...sizes.split(/\s+/).map((size) => Number.parseInt(size, 10) || 0),
+      );
+
+function logosIn($: cheerio.CheerioAPI, pageUrl: string) {
+  const icons = (rel: string) =>
+    $(`link[rel~="${rel}" i][href]`)
+      .toArray()
+      .sort((one, other) => iconSize(other.attribs) - iconSize(one.attribs))
+      .map(({ attribs }) => attribs.href);
+  const addresses = [
+    ...jsonLdIn($, /(Organization|Corporation|Business)$/).map(
+      ({ logo }) => logo,
+    ),
+    ...icons("apple-touch-icon"),
+    ...icons("icon"),
+  ].flatMap((image) => imageAddress(image, pageUrl) ?? []);
+  return [...new Set(addresses)];
 }
 
 const isoDate = (value: unknown) => {
@@ -226,6 +262,7 @@ function asPosting(data: Json, page: Page): Posting | null {
     companyName:
       textOf(listOf(data.hiringOrganization)[0]?.name).slice(0, 100) || null,
     publishedOn: isoDate(data.datePosted),
+    logoUrl: imageAddress(listOf(data.hiringOrganization)[0]?.logo, page.url),
     isAbroad:
       !isRemote &&
       countries.length > 0 &&
@@ -299,7 +336,7 @@ export function readPage(page: Page) {
       ];
     });
 
-  const allPostings = jobPostingsIn($);
+  const allPostings = jsonLdIn($, /^JobPosting$/);
   const postings = allPostings
     .filter(isInternship)
     .flatMap((data) => asPosting(data, page) ?? []);
@@ -310,6 +347,7 @@ export function readPage(page: Page) {
     allText: `${pageTitle} ${allText}`,
     links,
     postings,
+    logos: logosIn($, page.url),
     // Halaman yang isinya baru muncul setelah JavaScript berjalan
     isReadable: allPostings.length > 0 || allText.length >= MIN_TEXT,
     asSinglePosting: (knownTitle?: string) =>
@@ -358,6 +396,7 @@ function readSinglePosting(
         /"datePublished"\s*:\s*"([^"]+)"/.exec($.html())?.[1],
     ),
     isAbroad: false,
+    logoUrl: null,
     facts: {},
     evidence: {},
   };

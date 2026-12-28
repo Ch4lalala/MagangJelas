@@ -69,9 +69,39 @@ test.each([
   ["There is a registration fee", true],
   ["Suka kopi (coffee) dan depositori data", false],
   ["Magang berbayar, dibayar setiap bulan", false],
+  ["Paid internship fee.", false],
+  ["Mendapat uang saku dan internship fee setiap bulan", false],
+  ["We pay a monthly internship fee", false],
+  ["Participants must pay an internship fee", true],
+  ["Peserta wajib membayar internship fee", true],
+  ["Paid internship fee. Registration fee Rp50.000", true],
+  ["Internship program fee is Rp1.000.000", true],
 ])("A1 mencari kata biaya di “%s”", (description, found) => {
   expect(mentionsFee({ ...job, description })).toBe(found);
   expect(statusOf({ description }, "A1")).toBe(found ? "check" : "passed");
+});
+
+test.each([
+  ["Paid internship fee.", "passed"],
+  ["Kamu mendapat uang saku setiap bulan", "passed"],
+  ["Magang ini dibayar", "passed"],
+  ["Program magang IT berbayar", "passed"],
+  ["Interns receive a monthly allowance", "passed"],
+  ["Mengelola paid ads dan media sosial", "check"],
+  ["Program ini tanpa uang saku", "check"],
+  ["Biaya dibayar oleh peserta", "check"],
+  ["Membuat halaman payment untuk toko", "check"],
+])("A3 tanpa angka untuk “%s”: %s", (description, status) => {
+  const unstated = { payMin: null, payMax: null, description };
+  expect(statusOf(unstated, "A3")).toBe(status);
+});
+
+test("A3 lolos dari penanda LinkedIn, karena isinya tidak disimpan", () => {
+  const unstated = { payMin: null, payMax: null, description: null };
+  expect(statusOf(unstated, "A3")).toBe("check");
+  expect(statusOf({ ...unstated, evidence: { mentionsPay: true } }, "A3")).toBe(
+    "passed",
+  );
 });
 
 test("A1 meminta dicek kalau AI tidak yakin soal biaya", () => {

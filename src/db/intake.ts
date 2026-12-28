@@ -1,4 +1,5 @@
-import { and, eq, inArray, isNull, ne, or, sql } from "drizzle-orm";
+import { createHash } from "node:crypto";
+import { and, eq, exists, inArray, isNull, ne, or, sql } from "drizzle-orm";
 import { isOnLinkedIn, sourceNameOf } from "../lib/job-input.ts";
 import { fullSiteOf, hasSameOwner } from "../lib/site-of.ts";
 import { dateInWib } from "../lib/wib.ts";
@@ -11,6 +12,7 @@ import {
   companies,
   dailyUsage,
   jobs,
+  logos,
   skippedPostings,
 } from "./schema.ts";
 
@@ -193,6 +195,40 @@ export async function jobMissing(id: number) {
   return marked.length > 0;
 }
 
+export const listCompaniesWithoutLogo = () =>
+  db
+    .select()
+    .from(companies)
+    .where(
+      and(
+        isNull(companies.logoPath),
+        ne(companies.status, "blocked"),
+        exists(
+          db
+            .select()
+            .from(jobs)
+            .where(and(eq(jobs.companyId, companies.id), live)),
+        ),
+      ),
+    )
+    .orderBy(companies.id);
+
+export async function saveLogo(tx: Transaction, content: Buffer) {
+  const hash = createHash("sha256").update(content).digest("hex").slice(0, 32);
+  const path = `/logo/${hash}.webp`;
+  await tx.insert(logos).values({ path, content }).onConflictDoNothing();
+  return path;
+}
+
+// Logo yang sudah dipasang admin tidak ditimpa
+export const addFoundLogo = (companyId: number, content: Buffer) =>
+  db.transaction(async (tx) => {
+    await tx
+      .update(companies)
+      .set({ logoPath: await saveLogo(tx, content) })
+      .where(and(eq(companies.id, companyId), isNull(companies.logoPath)));
+  });
+
 export const listDueOfficialSearches = () =>
   db
     .select({ job: jobs, company: companies })
@@ -355,6 +391,7 @@ export const addFoundJob = (
         evidence: {
           ...figuresOnly(found.evidence ?? {}, found.closesAt, now),
           ...(found.evidence?.mentionsFee && { mentionsFee: true }),
+          ...(found.evidence?.mentionsPay && { mentionsPay: true }),
           ...(found.evidence?.isFeeUnclear && { isFeeUnclear: true }),
         },
       }),

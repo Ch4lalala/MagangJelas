@@ -7,7 +7,14 @@ import { jobBoardOf, parseWebAddress } from "../lib/job-input.ts";
 
 const BOT_NAME = "MagangJelasBot";
 const MAX_REDIRECTS = 5;
-const MAX_BYTES = 3_000_000;
+const pageKind = {
+  accept: "text/html,text/plain;q=0.9",
+  maxBytes: 3_000_000,
+};
+const imageKind = {
+  accept: "image/webp,image/png,image/svg+xml,image/jpeg",
+  maxBytes: 2_000_000,
+};
 const MAX_CRAWL_DELAY_SECONDS = 60;
 
 // forbidden: situsnya melarang. gone: halamannya sudah dihapus. skipped: tidak boleh kita buka.
@@ -58,6 +65,7 @@ export const isPublicAddress = (address: string, family: number) =>
       !internalNetworks.check(address, "ipv6")
     : !internalNetworks.check(address);
 
+type Kind = typeof pageKind;
 type Address = { address: string; family: number };
 
 async function resolvePublic(host: string): Promise<Address[]> {
@@ -109,7 +117,7 @@ export function createSiteReader({
     if (turn > now) await new Promise((done) => setTimeout(done, turn - now));
   }
 
-  async function request(address: string, pause: number) {
+  async function request(address: string, pause: number, kind: Kind) {
     if (
       !parseWebAddress(address) ||
       isSkippedSite(address) ||
@@ -133,7 +141,7 @@ export function createSiteReader({
         {
           headers: {
             "user-agent": userAgent,
-            accept: "text/html,text/plain;q=0.9",
+            accept: kind.accept,
             "accept-encoding": "identity",
             "accept-language": "id,en;q=0.8",
           },
@@ -141,7 +149,7 @@ export function createSiteReader({
           signal: AbortSignal.timeout(20_000),
         },
         (response) =>
-          readBody(response).then(
+          readBody(response, kind.maxBytes).then(
             (body) =>
               resolve({
                 status: response.statusCode ?? 0,
@@ -166,10 +174,11 @@ export function createSiteReader({
   async function follow(
     address: string,
     pauseFor: (address: string) => Promise<number>,
+    kind = pageKind,
   ) {
     let current = address;
     for (let hop = 0; hop <= MAX_REDIRECTS; hop++) {
-      const answer = await request(current, await pauseFor(current));
+      const answer = await request(current, await pauseFor(current), kind);
       const isRedirect = answer.status >= 300 && answer.status < 400;
       const next = answer.location && URL.parse(answer.location, current);
       if (!isRedirect || !next) return { ...answer, url: current };
@@ -207,29 +216,38 @@ export function createSiteReader({
     return Math.max(pauseMs, delay * 1_000);
   }
 
-  return async function openPage(address: string): Promise<Page> {
-    const { url, status, type, body } = await follow(address, checkRobots);
+  async function open(address: string, kind: Kind) {
+    const answer = await follow(address, checkRobots, kind);
+    const { status } = answer;
     if (status === 404 || status === 410) {
       throw new SiteError("gone", `halamannya menjawab ${status}`);
     }
     if (status !== 200) {
       throw new SiteError("unreadable", `halamannya menjawab ${status}`);
     }
+    return answer;
+  }
+
+  async function openPage(address: string): Promise<Page> {
+    const { url, type, body } = await open(address, pageKind);
     if (!/html/i.test(type)) {
       throw new SiteError("unreadable", "isinya bukan halaman web");
     }
     return { url, html: decode(body, type) };
+  }
+
+  return {
+    openPage,
+    openImage: async (address: string) => (await open(address, imageKind)).body,
   };
 }
 
-export type OpenPage = ReturnType<typeof createSiteReader>;
-
-async function readBody(response: IncomingMessage) {
+async function readBody(response: IncomingMessage, maxBytes: number) {
   const chunks: Buffer[] = [];
   let size = 0;
   for await (const chunk of response) {
     size += chunk.length;
-    if (size > MAX_BYTES) {
+    if (size > maxBytes) {
       throw new SiteError("unreadable", "halamannya terlalu besar");
     }
     chunks.push(chunk);

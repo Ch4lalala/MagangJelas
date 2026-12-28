@@ -20,7 +20,7 @@ Ini rancangan awal dari bagian "Data" di PRD. Nama tabel dan kolom boleh disesua
 
 ### logos
 
-`path`, `content`. Gambar logo yang diunggah admin, supaya ikut cadangan database. `path` memuat hash isinya dan sama dengan `logo_path` di `companies`.
+`path`, `content`. Gambar logo dari situs resmi atau unggahan admin, disimpan di sini supaya ikut cadangan database. `path` memuat hash isinya dan sama dengan `logo_path` di `companies`.
 
 ### jobs
 
@@ -42,7 +42,7 @@ Ini rancangan awal dari bagian "Data" di PRD. Nama tabel dan kolom boleh disesua
 | `reject_reason` | Wajib kalau ditolak |
 | `published_at`, `closes_at`, `last_checked_at` | `last_checked_at` diperbarui setiap kali lowongannya masih terlihat di sumbernya |
 | `verified_by_admin_at` | Wajib terisi sebelum lowongan "Hanya di LinkedIn" bisa disetujui. Tidak ikut diisi otomatis. Terisi juga saat admin memastikan lowongan yang hilang ternyata masih buka, lalu worker tidak menandainya lagi selama 7 hari |
-| `evidence` | Kutipan asli untuk bayaran dan tanggal tutup (jsonb). Dari LinkedIn hanya angka dan tanggalnya. `mentionsFee` menandai halaman LinkedIn yang menyebut biaya, karena isinya tidak disimpan. `isFeeUnclear` menandai jawaban AI yang tidak memastikan soal biaya |
+| `evidence` | Kutipan asli untuk bayaran dan tanggal tutup (jsonb). Dari LinkedIn hanya angka dan tanggalnya. `mentionsFee` menandai halaman LinkedIn yang menyebut biaya, dan `mentionsPay` yang menyebut dibayar, karena isinya tidak disimpan. `isFeeUnclear` menandai jawaban AI yang tidak memastikan soal biaya |
 | `missing_since` | Terisi kalau lowongannya hilang dari halaman aslinya |
 | `found_via` | `careers_page`, `web_search`, atau `linkedin`. Kosong kalau ditambahkan admin |
 | `needs_official_search` | Temuan LinkedIn yang belum kebagian jatah pencarian situs resminya. Dicari besok |
@@ -67,7 +67,7 @@ Jangan menyimpan alamat IP pelapor. Batas spam memakai hash yang berganti setiap
 
 ### skipped_postings
 
-`source`, `reason`, `created_at`. Lowongan yang dibuang worker, supaya tidak dibaca AI lagi besok. `source` berisi alamat halamannya, atau `LinkedIn:` diikuti nomornya. Isinya tidak disimpan.
+`source`, `reason`, `created_at`. Lowongan yang dibuang worker, supaya tidak dibaca AI lagi besok. `source` berisi alamat halamannya, atau `LinkedIn:` diikuti nomornya. `Logo:` diikuti nama perusahaan berarti logonya sudah dicari, jadi tidak dicari lagi. Isinya tidak disimpan.
 
 ### daily_usage
 

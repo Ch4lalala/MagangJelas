@@ -142,6 +142,7 @@ export const jobs = pgTable(
       pay?: string;
       closesAt?: string;
       mentionsFee?: boolean;
+      mentionsPay?: boolean;
       isFeeUnclear?: boolean;
     }>(),
     missingSince: timestamptz(),

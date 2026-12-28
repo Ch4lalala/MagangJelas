@@ -126,6 +126,7 @@ function Review({
       <ReviewedJob
         job={job}
         company={company}
+        canChangeLogo
         note={
           [
             company.status === "new" &&

@@ -89,6 +89,7 @@ export const jobBoards: Record<string, string> = {
   "weekday.works": "Weekday",
   "workopia.io": "Workopia",
   "ziprecruiter.com": "ZipRecruiter",
+  "licdn.com": "LinkedIn",
   "instagram.com": "Instagram",
   "facebook.com": "Facebook",
   "threads.net": "Threads",

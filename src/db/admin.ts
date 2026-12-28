@@ -1,4 +1,3 @@
-import { createHash } from "node:crypto";
 import {
   and,
   asc,
@@ -18,7 +17,7 @@ import { checkRules, mentionsFee } from "@/lib/job-rules";
 import { dateInWib } from "@/lib/wib";
 import { freeSlug, isUsedByOther, type Transaction } from "./free-slug.ts";
 import { db } from "./index.ts";
-import { sameTitle } from "./intake.ts";
+import { sameTitle, saveLogo } from "./intake.ts";
 import { isOpen } from "./jobs.ts";
 import { companies, jobs, logos, reports } from "./schema.ts";
 
@@ -206,9 +205,6 @@ export const approveJob = (
   db.transaction(async (tx) => {
     const job = await saveChoices(tx, id, choices);
     if (!job) return { problem: "processed" } as const;
-    if (job.workMode === "unknown" && !choices.workMode) {
-      return { problem: "noWorkMode" } as const;
-    }
 
     const now = new Date();
     const broken = checkRules(job, now).find(
@@ -399,7 +395,7 @@ export type CompanyInput = Pick<
   "description" | "websiteUrl" | "careersUrl"
 > & {
   name: string;
-  logo: { content: Buffer; extension: string } | null;
+  logo: Buffer | null;
   isChecked: boolean;
 };
 
@@ -461,16 +457,6 @@ export const saveCompany = (
     }
     return null;
   });
-
-async function saveLogo(
-  tx: Transaction,
-  { content, extension }: { content: Buffer; extension: string },
-) {
-  const hash = createHash("sha256").update(content).digest("hex").slice(0, 32);
-  const path = `/logo/${hash}.${extension}`;
-  await tx.insert(logos).values({ path, content }).onConflictDoNothing();
-  return path;
-}
 
 export async function getLogo(path: string) {
   const [logo] = await db.select().from(logos).where(eq(logos.path, path));

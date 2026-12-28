@@ -36,8 +36,11 @@ export type Rule = {
 
 const OLD_AFTER_DAYS = 90;
 
+// “Internship fee” biasanya uang untuk peserta, kecuali kalimatnya menyuruh peserta membayarnya
 const feeWords =
-  /(?<!\p{L})(biaya|deposit|fees?|pendaftaran berbayar|uang (?:jaminan|muka|pangkal|pendaftaran))(?!\p{L})/iu;
+  /(?<!\p{L})(biaya|deposit|(?<!(?:internship|intern|paid|monthly) )fees?|(?<!\bwe )(?:pay|bayar|membayar|dikenakan) (?:\p{L}+ ){0,3}(?:internship|intern|monthly) fees?|pendaftaran berbayar|uang (?:jaminan|muka|pangkal|pendaftaran))(?!\p{L})/iu;
+const paidWords =
+  /(?<!\p{L})(?<!(?:tanpa|tidak ada|tidak dapat|tidak mendapat|tidak mendapatkan|tidak menyediakan|no|not|without) )(paid(?! (?:ads?|advertis\p{L}*|by|campaigns?|leave|media|marketing|search|social|time|traffic)(?!\p{L}))|dibayar(?! oleh peserta)|digaji|(?:magang|internship|intern) (?:\p{L}+ ){0,3}berbayar|uang saku|stipends?|allowances?|internship fees?|honorarium|(?:dapat|mendapat|mendapatkan|menerima) (?:gaji|upah|bayaran|honor|insentif)|(?:gaji|insentif) (?:bulanan|kompetitif|menarik)|(?:monthly|competitive) salary)(?!\p{L})/iu;
 const unpaidWords =
   /(?<!\p{L})((?:un|non|not)[ -]*paid|tidak (?:di ?bayar|di ?gaji|berbayar)|(?:tanpa|tidak ada) (?:bayaran|gaji))(?!\p{L})/iu;
 
@@ -77,6 +80,24 @@ function findFee(job: Job) {
 
 export const mentionsFee = (job: Job) => findFee(job) !== null;
 
+function findPaid(job: Job) {
+  if (job.evidence?.pay) return "Tertulis dibayar, tanpa angka yang pasti.";
+  if (job.evidence?.mentionsPay) {
+    return "Halaman LinkedIn-nya menyebut dibayar, tanpa angka.";
+  }
+  return findWords(job, paidWords);
+}
+
+export const mentionsPay = (job: Job) => findPaid(job) !== null;
+
+export const isStale = (
+  job: Pick<Job, "closesAt" | "publishedAt">,
+  now: Date,
+) =>
+  !job.closesAt &&
+  !!job.publishedAt &&
+  daysBetween(dateInWib(job.publishedAt), dateInWib(now)) > OLD_AFTER_DAYS;
+
 const quoteText = (quote?: string) => (quote ? ` Kutipannya: “${quote}”.` : "");
 
 function linkedInSourceText(job: Job) {
@@ -90,14 +111,13 @@ export function checkRules(job: Job, now: Date): Rule[] {
   const fee = findFee(job);
   const unpaid = findWords(job, unpaidWords);
   const pay = payText(job, "long");
+  const paid = findPaid(job);
   const field = [
     ...job.roleGroups.map((group) => roleGroupText[group]),
     ...job.skills,
   ].join(", ");
   const oldSince =
-    !job.closesAt &&
-    job.publishedAt &&
-    daysBetween(dateInWib(job.publishedAt), dateInWib(now)) > OLD_AFTER_DAYS
+    job.publishedAt && isStale(job, now)
       ? dateText(dateInWib(job.publishedAt), "numeric")
       : null;
   const isClosed = job.closesAt !== null && job.closesAt < dateInWib(now);
@@ -124,11 +144,11 @@ export function checkRules(job: Job, now: Date): Rule[] {
       text:
         (pay
           ? `Tertulis ${pay}.`
-          : job.evidence?.pay
-            ? "Angkanya tidak terbaca pasti, jadi tampil sebagai Paid."
-            : "Angkanya tidak ditulis, jadi tampil sebagai Paid.") +
+          : paid
+            ? `${paid} Tampil sebagai Paid.`
+            : "Tidak ada kalimat yang menyebut dibayar.") +
         quoteText(job.evidence?.pay),
-      status: pay ? "passed" : "check",
+      status: pay || paid ? "passed" : "check",
     },
     {
       code: "A4",

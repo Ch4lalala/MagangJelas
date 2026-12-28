@@ -51,7 +51,8 @@ export function ReviewedJob({
   job,
   company,
   note,
-}: JobWithCompany & { note?: string }) {
+  canChangeLogo,
+}: JobWithCompany & { note?: string; canChangeLogo?: boolean }) {
   return (
     <div className="flex items-center gap-4 sm:gap-6">
       <CompanyLogo name={company.name} path={company.logoPath} size={78} />
@@ -61,17 +62,27 @@ export function ReviewedJob({
           {placeText({ job, company })}
           {note && `. ${note}`}
         </p>
-        <a
-          href={job.sourceUrl}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="-my-2.5 py-2.5 font-bold underline"
-        >
-          {isOnLinkedIn(job.sourceUrl)
-            ? "Buka di LinkedIn"
-            : "Buka halaman aslinya"}
-          <span className="sr-only">(terbuka di tab baru)</span>
-        </a>
+        <div className="-my-2.5 flex flex-wrap gap-x-5">
+          <a
+            href={job.sourceUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="py-2.5 font-bold underline"
+          >
+            {isOnLinkedIn(job.sourceUrl)
+              ? "Buka di LinkedIn"
+              : "Buka halaman aslinya"}
+            <span className="sr-only">(terbuka di tab baru)</span>
+          </a>
+          {canChangeLogo && (
+            <Link
+              href={`/admin/perusahaan/${company.id}?lowongan=${job.id}#logo`}
+              className="py-2.5 font-bold underline"
+            >
+              Ganti logo
+            </Link>
+          )}
+        </div>
       </div>
     </div>
   );

@@ -22,6 +22,7 @@ Next.js, TypeScript, PostgreSQL, Resend, LaTeX, dan VPS SumoPod sudah diputuskan
 | Geser kartu | `@dnd-kit/core` | Tahap 3 dan 5. Bisa dipakai dengan keyboard |
 | Cari perusahaan baru | Brave Search API | Gratis sekitar 1.000 pencarian per bulan. Google Custom Search tutup 1 Januari 2027 |
 | Lowongan dari LinkedIn | Apify, `valig/linkedin-jobs-scraper` | Sudah diuji pemilik. 100 hasil per hari sekitar US$1,2 per bulan, masuk jatah gratis US$5 |
+| Ubah logo ke WebP | sharp | Sudah ikut terpasang bersama Next.js |
 | Baca halaman karier | cheerio dan robots-parser | HTML biasa, tanpa browser di server karena RAM terbatas |
 | Baca PDF | unpdf | Tahap 4 |
 | Buat PDF | TeX Live di container terpisah | Tahap 5 |
@@ -50,6 +51,7 @@ Dicek pada 27 Desember 2026. Next.js 16.5.3, TypeScript 7.1.2, dan Tailwind 4 de
 | @tabler/icons-react | 3.62.0 |
 | @dnd-kit/core | 6.3.1 |
 | cheerio / robots-parser | 1.2.0 / 3.1.2 |
+| sharp | 0.35.6 |
 | unpdf | 3.1.0 |
 | @biomejs/biome | 2.6.12 |
 | vitest | 5.1.2 |

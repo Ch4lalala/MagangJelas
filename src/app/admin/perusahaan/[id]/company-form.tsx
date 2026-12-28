@@ -38,13 +38,13 @@ export function CompanyForm({
         defaultValue={company?.name}
         error={errors.name}
       />
-      <div className="flex items-end gap-4">
+      <div id="logo" className="flex items-end gap-4">
         {company && <CompanyLogo name={company.name} path={company.logoPath} />}
         <TextField
-          label="Logo (PNG, JPG, atau WebP, paling besar 500 KB)"
+          label="Logo (PNG, JPG, WebP, atau SVG, paling besar 500 KB)"
           name="logo"
           type="file"
-          accept="image/png,image/jpeg,image/webp"
+          accept="image/png,image/jpeg,image/webp,image/svg+xml"
           // Kiriman di atas 1 MB ditolak Next.js sebelum sampai ke pemeriksaan kita
           onChange={({ target }) =>
             target.setCustomValidity(

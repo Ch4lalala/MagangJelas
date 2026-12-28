@@ -69,7 +69,7 @@ const roleWords: [Job["roleGroups"][number], RegExp][] = [
   ],
 ];
 const otherFields =
-  /\b(marketing|pemasaran|budget\w*|sound|music|artist|animator|sales|penjualan|hr|human (resources?|capital)|hrd|recruit\w*|rekrut\w*|talent acquisition|finance|keuangan|accounting|akuntan\w*|akuntansi|tax|pajak|legal|hukum|content|konten|social media|media sosial|copywrit\w*|graphic|grafis|video\w*|photo\w*|foto\w*|journalis\w*|jurnalis\w*|admin(istrasi|istration)?|customer (service|care|success)|public relations?|humas|business development|supply chain|logisti\w*|procurement|warehouse|gudang|mechanical|mesin|civil|sipil|chemical|kimia|apotek\w*|pharma\w*|farmasi|perawat|nurse|teacher|guru|chef|barista|hotel|architect(ure)?|arsitektur|interior|fashion|event|psikolog\w*|sekretaris|secretary|audit\w*|research(er)?|riset|operations?)\b/i;
+  /\b(marketing|pemasaran|media monitoring|budget\w*|sound|music|artist|animator|sales|penjualan|hr|human (resources?|capital)|hrd|recruit\w*|rekrut\w*|talent acquisition|finance|keuangan|accounting|akuntan\w*|akuntansi|tax|pajak|legal|hukum|content|konten|social media|media sosial|copywrit\w*|graphic|grafis|video\w*|photo\w*|foto\w*|journalis\w*|jurnalis\w*|admin(istrasi|istration)?|customer (service|care|success)|public relations?|humas|business development|supply chain|logisti\w*|procurement|warehouse|gudang|mechanical|mesin|civil|sipil|chemical|kimia|apotek\w*|pharma\w*|farmasi|perawat|nurse|teacher|guru|chef|barista|hotel|architect(ure)?|arsitektur|interior|fashion|event|psikolog\w*|sekretaris|secretary|audit\w*|research(er)?|riset|operations?)\b/i;
 
 export const roleGroupsIn = (title: string) =>
   roleWords.flatMap(([group, words]) => (words.test(title) ? group : []));
@@ -443,6 +443,35 @@ const skillWords = [
   "Cisco",
   "Odoo",
 ].map((skill) => [skill, skillWord(skill)] as const);
+
+export const compact = (value: string) =>
+  value.toLowerCase().replace(/[^\p{L}\d+#]/gu, "");
+
+const skillNames = new Map([
+  ...skillWords.map(([skill]) => [compact(skill), skill] as const),
+  ["js", "JavaScript"],
+  ["ts", "TypeScript"],
+  ["golang", "Go"],
+  ["node", "Node.js"],
+  ["reactjs", "React"],
+  ["vue", "Vue.js"],
+  ["expressjs", "Express"],
+  ["tailwind", "Tailwind CSS"],
+  ["html5", "HTML"],
+  ["css3", "CSS"],
+  ["postgres", "PostgreSQL"],
+  ["restapis", "REST API"],
+  ["restfulapi", "REST API"],
+  ["restfulapis", "REST API"],
+  ["gcp", "Google Cloud"],
+  ["googlecloudplatform", "Google Cloud"],
+  ["k8s", "Kubernetes"],
+  ["microsoftexcel", "Excel"],
+]);
+
+// Yang tidak dikenal tetap dipakai apa adanya
+export const skillName = (skill: string) =>
+  skillNames.get(compact(skill)) ?? skill;
 
 const quoteAround = (line: string, index: number) =>
   line

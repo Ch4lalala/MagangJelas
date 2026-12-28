@@ -1,6 +1,7 @@
 import {
   addForbiddenCompany,
   addFoundJob,
+  addFoundLogo,
   companyFailed,
   companyFetched,
   companyForbids,
@@ -9,6 +10,7 @@ import {
   jobMissing,
   jobsSeen,
   listCompanies,
+  listCompaniesWithoutLogo,
   listDueOfficialSearches,
   listKnownPostings,
   listLiveJobs,
@@ -18,8 +20,8 @@ import {
   takeFromDailyLimit,
 } from "../db/intake.ts";
 import type { companies, foundVia } from "../db/schema.ts";
+import { convertLogo } from "../lib/convert-logo.ts";
 import { sendEmail } from "../lib/email.ts";
-import { checkRules, mentionsFee } from "../lib/job-rules.ts";
 import { logError } from "../lib/log-error.ts";
 import { fullSiteOf, siteOf } from "../lib/site-of.ts";
 import { slugify } from "../lib/slug.ts";
@@ -39,14 +41,14 @@ import {
   stillLists,
   termsLink,
 } from "./read-page.ts";
+import { readPosting } from "./read-posting.ts";
 import {
   isOtherField,
   mentionsInternship,
-  readFields,
   remoteTitle,
   roleGroupsIn,
 } from "./read-text.ts";
-import { readWithAi, startAiRound } from "./read-with-ai.ts";
+import { startAiRound } from "./read-with-ai.ts";
 import { searchWeb, searchWords } from "./search.ts";
 import { createSiteReader, isSkippedSite, SiteError } from "./site.ts";
 
@@ -56,6 +58,7 @@ const MAX_PAGES_PER_COMPANY = 30;
 const MAX_PAGES_PER_NEW_SITE = 10;
 const MAX_OFFICIAL_PAGES = 3;
 const SITES_AT_ONCE = 5;
+const MAX_LOGO_TRIES = 5;
 
 function createTally() {
   const counts = new Map<string, number>();
@@ -93,13 +96,14 @@ export async function fetchJobs(
       .flatMap(({ websiteUrl, careersUrl }) => [websiteUrl, careersUrl])
       .flatMap((url) => (url ? fullSiteOf(url) : [])),
   );
-  const openPage = createSiteReader({
+  const { openPage, openImage } = createSiteReader({
     ...siteOptions,
     isBlocked: (address) =>
       blocked.some((company) => isSameSite(company, address)) &&
       !watchedSites.has(fullSiteOf(address)),
   });
   const homePages = new Map<string, Promise<ReadPage | null>>();
+  const postingLogos = new Map<string, string>();
 
   async function open(address: string) {
     const page = readPage(await openPage(cleanAddress(address)));
@@ -164,96 +168,39 @@ export async function fetchJobs(
       replaces?: number;
     },
   ) {
-    const { title, text } = posting;
+    const { title } = posting;
     const sourceJobId = origin.sourceJobId ?? posting.url;
     const source = origin.isLinkedInOnly
       ? `LinkedIn:${sourceJobId}`
       : sourceJobId;
     if (known.has(source)) return "sudah pernah dibaca";
-    if (posting.isAbroad) return skip(source, "di luar Indonesia");
-    if (posting.facts.closesAt && posting.facts.closesAt < dateInWib(now)) {
-      return skip(source, "sudah tutup");
-    }
-    if (isOtherField(title)) return skip(source, "bukan IT");
     const key = remoteKey(title, posting.url);
     if (key && !origin.isLinkedInOnly) {
       if (remoteTitles.has(key)) return skip(source, "dobel");
       remoteTitles.add(key);
     }
 
-    const answer = await readWithAi(title, text, !origin.isLinkedInOnly, now);
-    if (answer) {
-      const { isInternship, isIt, isUnpaid, asksFee, isAbroad } = answer;
-      if (!isInternship) return skip(source, "bukan lowongan magang");
-      if (!isIt) return skip(source, "bukan IT");
-      if (isUnpaid) return skip(source, "tidak dibayar");
-      if (asksFee) return skip(source, "memungut biaya");
-      if (isAbroad) return skip(source, "di luar Indonesia");
-    }
-
-    // Tanpa AI, hasil pencarian yang bidangnya tidak jelas kebanyakan artikel. Dicoba lagi nanti.
-    if (
-      !answer &&
-      origin.foundVia === "web_search" &&
-      roleGroupsIn(title).length === 0
-    ) {
-      return "bidangnya tidak jelas";
-    }
-
-    const read = answer?.fields ?? readFields(title, text, now);
-    const fields = {
-      ...read,
-      ...posting.facts,
-      roleGroups:
-        read.roleGroups.length > 0 ? read.roleGroups : roleGroupsIn(title),
-      evidence: { ...read.evidence, ...posting.evidence },
-    };
-    const job = {
-      ...fields,
-      title,
-      description: answer?.translation ?? (text || null),
-      descriptionOriginal: answer?.translation ? text : null,
-      sourceUrl: posting.url,
-    };
-    // Dicek dengan pencarian kata juga, bukan hanya oleh AI
-    const checked = {
-      ...job,
-      sourceName: "",
-      applyVia: origin.isLinkedInOnly
-        ? ("job_board" as const)
-        : ("company" as const),
-    };
-    const broken = checkRules(checked, now).find(
-      ({ status }) => status === "broken",
-    );
-    if (broken) {
-      return skip(
-        source,
-        broken.code === "A4" ? "tidak dibayar" : "sudah tutup",
-      );
-    }
+    const read = await readPosting(posting, origin, now);
+    if (read.unclear !== undefined) return read.unclear;
+    if (read.refused !== undefined) return skip(source, read.refused);
 
     const outcome = await addFoundJob(
       {
-        ...job,
-        evidence: {
-          ...fields.evidence,
-          ...(origin.isLinkedInOnly &&
-            mentionsFee(checked) && { mentionsFee: true }),
-          ...(answer?.asksFee === null && { isFeeUnclear: true }),
-        },
-        company: origin.company(answer?.companyName ?? null),
-        publishedOn: posting.publishedOn ?? answer?.postedOn ?? null,
+        ...read.job,
+        company: origin.company(read.companyName),
         sourceJobId,
         foundVia: origin.foundVia,
         needsOfficialSearch: origin.needsOfficialSearch,
         replaces: origin.replaces,
       },
-      answer?.usageIds ?? [],
+      read.usageIds,
     );
     if (outcome === "blocked") return skip(source, "perusahaannya diblokir");
     if (outcome === "duplicate") return skip(source, "dobel");
     known.add(source);
+    if (posting.logoUrl) {
+      postingLogos.set(fullSiteOf(posting.url), posting.logoUrl);
+    }
     return "masuk antrean";
   }
 
@@ -610,6 +557,7 @@ export async function fetchJobs(
         companyName: item.companyName,
         publishedOn: item.postedDate,
         isAbroad: false,
+        logoUrl: null,
         facts: {},
         evidence: {},
       },
@@ -659,6 +607,68 @@ export async function fetchJobs(
     console.log(`LinkedIn, ${items.length} hasil: ${tally}`);
   }
 
+  async function findOfficialSite(companyName: string) {
+    const results = await searchWeb(() => `${companyName} situs resmi`);
+    return (
+      results &&
+      (results.find(
+        (address) =>
+          !isSkippedSite(address) && isNamedAfter(companyName, address),
+      ) ??
+        "")
+    );
+  }
+
+  async function findLogo(website: string) {
+    const site = fullSiteOf(website);
+    // Ikon di layanan bersama milik layanannya, bukan milik perusahaannya
+    if (site.includes("/")) return null;
+    const home = readPage(await openPage(new URL("/", website).href));
+    await checkTerms(home);
+    const addresses = [postingLogos.get(site) ?? [], home.logos].flat();
+    for (const address of addresses.slice(0, MAX_LOGO_TRIES)) {
+      try {
+        const logo = await convertLogo(await openImage(address));
+        if (logo) return logo;
+      } catch (error) {
+        if (!(error instanceof SiteError)) throw error;
+      }
+    }
+    return null;
+  }
+
+  // Dicari sekali per perusahaan. Sesudahnya admin yang bisa menggantinya
+  async function findLogos() {
+    const tally = createTally();
+    for (const company of await listCompaniesWithoutLogo()) {
+      const source = `Logo:${company.name}`;
+      if (known.has(source)) continue;
+      const website =
+        company.websiteUrl ??
+        (process.env.BRAVE_SEARCH_API_KEY
+          ? await findOfficialSite(company.name)
+          : null);
+      if (website === null) {
+        tally.add("menunggu jatah pencarian");
+        continue;
+      }
+      let outcome = "situs resminya tidak ketemu";
+      if (website) {
+        try {
+          const logo = await findLogo(website);
+          if (logo) await addFoundLogo(company.id, logo);
+          outcome = logo ? "ketemu" : "tidak ada logo yang bisa dipakai";
+        } catch (error) {
+          const reason = reasonOf(error);
+          if (!reason) throw error;
+          outcome = `dilewati karena ${reason}`;
+        }
+      }
+      tally.add(await skip(source, outcome));
+    }
+    console.log(`Logo perusahaan: ${tally}`);
+  }
+
   async function run(name: string, source: () => Promise<void>) {
     try {
       await source();
@@ -672,8 +682,11 @@ export async function fetchJobs(
     await run("Pencarian halaman resmi", searchLeftOvers);
   }
   if (process.env.APIFY_TOKEN) await run("LinkedIn", readLinkedIn);
+  // Sebelum pencarian perusahaan baru, yang selalu menghabiskan jatah pencarian
+  await run("Logo perusahaan", findLogos);
   if (process.env.BRAVE_SEARCH_API_KEY) {
     await run("Pencarian perusahaan baru", searchNewCompanies);
+    await run("Logo perusahaan", findLogos);
   }
 }
 
@@ -700,14 +713,22 @@ function isSimilar(one: string, other: string) {
   return shared / Math.min(first.size, second.size) >= 0.6;
 }
 
-function isSiteOf(companyName: string, address: string) {
-  const site = siteOf(address).replace(/[^a-z\d]/g, "");
-  return words(companyName).some(
-    (word) =>
-      word.length > 3 &&
-      !["indonesia", "teknologi", "digital", "group"].includes(word) &&
-      site.includes(word),
+const commonWords =
+  /^(indonesia|teknologi|technolog(y|ies)|digital|group|global|media|solusi|solutions?|systems?|software|studio|internasional|international)$/;
+const nameWords = (companyName: string) =>
+  words(companyName).filter(
+    (word) => word.length > 3 && !commonWords.test(word),
   );
+const siteLetters = (address: string) =>
+  siteOf(address).replace(/[^a-z\d]/g, "");
+
+const isSiteOf = (companyName: string, address: string) =>
+  nameWords(companyName).some((word) => siteLetters(address).includes(word));
+
+// Lebih ketat, karena logo yang salah lebih buruk daripada inisial
+function isNamedAfter(companyName: string, address: string) {
+  const [first] = nameWords(companyName);
+  return first !== undefined && siteLetters(address).includes(first);
 }
 
 async function tellAdmin(company: Company) {

@@ -273,7 +273,7 @@ test("lowongan unpaid tidak bisa disetujui walaupun angka gajinya ada", async ({
   });
 });
 
-test("biaya, mode kerja, dan LinkedIn harus dipastikan sebelum disetujui", async ({
+test("biaya dan LinkedIn harus dipastikan sebelum disetujui", async ({
   page,
 }) => {
   const job = await insertJob("LinkedIn", {
@@ -301,12 +301,6 @@ test("biaya, mode kerja, dan LinkedIn harus dipastikan sebelum disetujui", async
   await isPaid.uncheck();
   await expect(button).toBeDisabled();
   await forceApproval();
-  await expect(page.getByText("Pilih dulu mode kerjanya.")).toBeVisible();
-  await page
-    .getByRole("group", { name: "Mode kerja" })
-    .getByText("Hybrid")
-    .click();
-  await forceApproval();
   await expect(page.getByText("Cek dulu soal biayanya")).toBeVisible();
   await page.getByLabel("peserta tidak membayar apa pun").check();
   await forceApproval();
@@ -316,8 +310,56 @@ test("biaya, mode kerja, dan LinkedIn harus dipastikan sebelum disetujui", async
   await approve(page);
   await expect(page).toHaveURL("/admin");
   const saved = await savedJob(job.id);
-  expect(saved).toMatchObject({ status: "published", workMode: "hybrid" });
+  expect(saved).toMatchObject({ status: "published", workMode: "unknown" });
   expect(saved.verifiedByAdminAt).not.toBeNull();
+});
+
+test("lowongan tanpa keahlian, logo, dan mode kerja tetap bisa disetujui", async ({
+  page,
+}) => {
+  const job = await insertJob("Kosong", {
+    workMode: "unknown",
+    roleGroups: [],
+    skills: [],
+    payMin: null,
+    payMax: null,
+    description: "Kamu mendapat uang saku setiap bulan.",
+  });
+  await signIn(page);
+  await page.goto(`/admin?lowongan=${job.id}`);
+  await expect(page.getByText("Ada kata “uang saku”")).toBeVisible();
+  await approve(page);
+  await expect(page).toHaveURL("/admin");
+  expect((await savedJob(job.id)).status).toBe("published");
+
+  await page.goto(`/lowongan/${job.slug}`);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(job.title);
+  await expect(page.getByText("Keahlian yang dibutuhkan")).toHaveCount(0);
+});
+
+test("logo bisa diganti dari antrean", async ({ page }) => {
+  const job = await insertJob("Ganti");
+  await signIn(page);
+  await page.goto(`/admin?lowongan=${job.id}`);
+  await page.getByRole("link", { name: "Ganti logo" }).click();
+  await page.getByLabel(/^Logo/).setInputFiles({
+    name: "logo.svg",
+    mimeType: "image/svg+xml",
+    buffer: Buffer.from(
+      '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24"><circle cx="12" cy="12" r="9" fill="#0a5"/></svg>',
+    ),
+  });
+  await page.getByRole("button", { name: "Simpan" }).click();
+  await expect(page).toHaveURL(`/admin?lowongan=${job.id}`);
+  const [saved] = await db
+    .select()
+    .from(companies)
+    .where(eq(companies.id, job.companyId));
+  const image = await page.request.get(saved.logoPath ?? "");
+  expect(image.headers()).toMatchObject({
+    "content-type": "image/webp",
+    "x-content-type-options": "nosniff",
+  });
 });
 
 test("isi lowongan LinkedIn tidak pernah tersimpan", async () => {
@@ -672,7 +714,7 @@ test("perusahaan disimpan dengan logo, dan berkas selain gambar ditolak", async 
   });
   await page.getByRole("button", { name: "Simpan" }).click();
   await expect(
-    page.getByText("Pakai gambar PNG, JPG, atau WebP"),
+    page.getByText("Pakai gambar PNG, JPG, WebP, atau SVG"),
   ).toBeVisible();
   await expect(page.getByText("Alamatnya belum benar")).toBeVisible();
 
@@ -680,10 +722,7 @@ test("perusahaan disimpan dengan logo, dan berkas selain gambar ditolak", async 
   await logo.setInputFiles({
     name: "logo.png",
     mimeType: "image/png",
-    buffer: Buffer.from(
-      "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==",
-      "base64",
-    ),
+    buffer: await page.screenshot(),
   });
   await page.getByRole("button", { name: "Simpan" }).click();
   await expect(page).toHaveURL("/admin/perusahaan");
@@ -697,7 +736,7 @@ test("perusahaan disimpan dengan logo, dan berkas selain gambar ditolak", async 
   });
   const image = await page.request.get(saved.logoPath ?? "");
   expect(image.headers()).toMatchObject({
-    "content-type": "image/png",
+    "content-type": "image/webp",
     "x-content-type-options": "nosniff",
   });
 });

@@ -20,6 +20,7 @@ const server = createServer(({ url = "", headers }, response) => {
     response.writeHead(302, { location: "https://www.linkedin.com/jobs" });
     return response.end();
   }
+  if (url === "/besar.png") return response.end(Buffer.alloc(2_000_001));
   if (url === "/hilang") response.statusCode = 404;
   response.setHeader("content-type", "text/html");
   response.end(headers["user-agent"]);
@@ -34,7 +35,7 @@ afterAll(() => {
   server.close();
 });
 
-const openPage = createSiteReader({
+const { openPage, openImage } = createSiteReader({
   isBlocked: (address) => new URL(address).hostname === "diblokir.example",
   resolve: async () => [{ address: "127.0.0.1", family: 4 }],
   pauseMs: 0,
@@ -57,6 +58,16 @@ test.each([
   await expect(open(path, host)).rejects.toMatchObject({ reason });
 });
 
+test.each([
+  ["/rahasia/logo.png", "forbidden"],
+  ["/ke-linkedin", "skipped"],
+  ["/besar.png", "unreadable"],
+])("gambar %s ditolak: %s", async (path, reason) => {
+  await expect(
+    openImage(`http://lumbung.example:${port}${path}`),
+  ).rejects.toMatchObject({ reason });
+});
+
 test("yang dilarang benar-benar tidak pernah dibuka", () => {
   expect(opened).not.toContain("lumbung.example/rahasia");
   expect(opened.some((page) => page.startsWith("diblokir"))).toBe(false);
@@ -64,7 +75,7 @@ test("yang dilarang benar-benar tidak pernah dibuka", () => {
 });
 
 test("nama yang mengarah ke jaringan sendiri ditolak", async () => {
-  const readSite = createSiteReader({ pauseMs: 0 });
+  const { openPage: readSite } = createSiteReader({ pauseMs: 0 });
   await expect(readSite(`http://127.0.0.1:${port}/`)).rejects.toMatchObject({
     reason: "skipped",
   });

@@ -35,7 +35,8 @@ const reply = (change = {}) =>
     usage: { prompt_tokens: 1, completion_tokens: 1 },
   });
 const fetchAi = vi.fn<() => Promise<Response>>();
-const read = () => readWithAi("Web Intern", "Membuat web", true, new Date());
+const read = (text = "Membuat web") =>
+  readWithAi("Web Intern", text, true, new Date());
 
 beforeEach(() => {
   vi.stubGlobal("fetch", fetchAi.mockReset());
@@ -59,7 +60,47 @@ test("AI berhenti setelah tiga kegagalan, lalu dicoba lagi di putaran berikutnya
 });
 
 test("kolom biaya yang kosong tidak memicu panggilan kedua", async () => {
-  fetchAi.mockImplementation(async () => reply({ asksFee: null }));
+  fetchAi.mockImplementation(async () =>
+    reply({ asksFee: null, skills: ["web"] }),
+  );
   expect((await read())?.asksFee).toBeNull();
   expect(fetchAi).toHaveBeenCalledTimes(1);
+});
+
+test("keahlian yang tidak ada di daftar tetap disimpan, dan yang dikarang dibuang", async () => {
+  const skills = [
+    { name: "Manual testing", quote: "testing the game by hand" },
+    { name: "Bahasa Jepang", quote: "fluent in Japanese" },
+    { name: "Pelacakan bug", quote: "log every bug" },
+    { name: "JS", quote: "basic JS" },
+    { name: "JavaScript", quote: "basic JS" },
+    { name: "Kubernetes", quote: "deploy to Kubernetes" },
+    { name: "", quote: "basic JS" },
+  ];
+  fetchAi.mockImplementation(async () => reply({ skills }));
+  const answer = await read(
+    "You will be testing the game by hand and log every bug. Fluent in Japanese, basic JS.",
+  );
+  expect(answer?.fields.skills).toEqual([
+    "Manual testing",
+    "Bahasa Jepang",
+    "Pelacakan bug",
+    "JavaScript",
+  ]);
+  expect(fetchAi).toHaveBeenCalledTimes(1);
+});
+
+test("keahlian yang kosong dicoba sekali lagi, lalu diterima apa adanya", async () => {
+  fetchAi.mockImplementationOnce(async () => reply());
+  fetchAi.mockImplementationOnce(async () => reply({ skills: ["web"] }));
+  expect((await read())?.fields.skills).toEqual(["web"]);
+
+  fetchAi.mockReset().mockImplementation(async () => reply());
+  expect((await read())?.fields.skills).toEqual([]);
+  expect(fetchAi).toHaveBeenCalledTimes(2);
+
+  fetchAi.mockReset();
+  fetchAi.mockImplementationOnce(async () => reply());
+  fetchAi.mockImplementationOnce(async () => new Response("", { status: 503 }));
+  expect((await read())?.isInternship).toBe(true);
 });

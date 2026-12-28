@@ -19,18 +19,28 @@ vi.mock("../db/intake.ts", async (original) => ({
   jobsSeen: vi.fn(),
   takeFromDailyLimit: vi.fn(),
   addFoundJob: vi.fn(async () => "added" as const),
+  listCompaniesWithoutLogo: vi.fn(async () => []),
+  addFoundLogo: vi.fn(),
 }));
 
 const opened: string[] = [];
 const work = "Membuat aplikasi kasir React untuk koperasi bersama tim. ";
+const pages: Record<string, string> = {};
 const server = createServer(({ url = "", headers }, response) => {
-  opened.push(`${headers.host?.split(":")[0]}${url}`);
+  const page = `${headers.host?.split(":")[0]}${url}`;
+  opened.push(page);
+  response.setHeader("content-type", "text/html");
   if (url === "/robots.txt") {
     response.statusCode = 404;
     return response.end();
   }
+  if (url === "/logo.svg") {
+    return response.end(
+      '<svg xmlns="http://www.w3.org/2000/svg" width="9" height="9"><circle cx="4" cy="4" r="3" fill="#0a5"/></svg>',
+    );
+  }
+  if (pages[page]) return response.end(pages[page]);
   const title = url.startsWith("/magang") ? "React Web Intern" : "Beranda";
-  response.setHeader("content-type", "text/html");
   response.end(
     `<nav><a href="/karier">Karier</a></nav><main><h1>${title}</h1><p>${work.repeat(8)}</p></main>`,
   );
@@ -103,4 +113,53 @@ test("situs tetangga dari pencarian dibaca dengan halaman depan dan kariernya se
     websiteUrl: addressOf("peniru"),
     careersUrl: addressOf("peniru", "/karier"),
   });
+});
+
+const postingPage = (title: string, datePosted: string) =>
+  `<script type="application/ld+json">${JSON.stringify({
+    "@type": "JobPosting",
+    title,
+    datePosted,
+    employmentType: "INTERN",
+    description: `<p>${work.repeat(8)}</p>`,
+  })}</script>`;
+const daysAgo = (days: number) =>
+  new Date(Date.now() - days * 86_400_000).toISOString();
+
+test("yang bukan IT dan yang lama tanpa tanggal tutup tidak masuk antrean", async () => {
+  vi.mocked(intake.listCompanies).mockResolvedValue([
+    company(1, "watched", "asli"),
+  ]);
+  pages["asli.sewabersama.example/karier"] = [
+    postingPage("React Web Intern", daysAgo(100)),
+    postingPage("Media Monitoring Intern", daysAgo(1)),
+    postingPage("Android Intern", daysAgo(1)),
+  ].join("");
+  await run();
+  delete pages["asli.sewabersama.example/karier"];
+  expect(
+    vi.mocked(intake.addFoundJob).mock.calls.map(([{ title }]) => title),
+  ).toEqual(["Android Intern"]);
+  expect(
+    vi.mocked(intake.skipPosting).mock.calls.map(([, reason]) => reason),
+  ).toEqual(["tayang lebih dari 90 hari tanpa tanggal tutup", "bukan IT"]);
+});
+
+test("logo diambil dari situs resmi, dan dicari sekali saja", async () => {
+  vi.mocked(intake.listCompanies).mockResolvedValue([]);
+  vi.mocked(intake.listCompaniesWithoutLogo).mockResolvedValue([
+    company(1, "watched", "asli"),
+    company(2, "watched", "polos"),
+  ]);
+  pages["asli.sewabersama.example/"] =
+    '<link rel="icon" sizes="32x32" href="/kecil.png"><link rel="icon" href="/logo.svg">';
+  await run();
+  expect(vi.mocked(intake.addFoundLogo).mock.calls.map(([id]) => id)).toEqual([
+    1,
+  ]);
+  expect(opened).not.toContain("asli.sewabersama.example/kecil.png");
+  expect(vi.mocked(intake.skipPosting).mock.calls).toEqual([
+    ["Logo:Perusahaan 1", "ketemu"],
+    ["Logo:Perusahaan 2", "tidak ada logo yang bisa dipakai"],
+  ]);
 });

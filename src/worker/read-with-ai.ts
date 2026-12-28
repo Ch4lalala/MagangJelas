@@ -5,11 +5,13 @@ import { cleanLine } from "../lib/job-input.ts";
 import { logError } from "../lib/log-error.ts";
 import {
   cityIn,
+  compact,
   datesIn,
   type Fields,
   hasOtherPeriod,
   noPay,
   payIn,
+  skillName,
 } from "./read-text.ts";
 
 const MAX_TEXT = 20_000;
@@ -21,6 +23,8 @@ const PRICE = { input: 0.1 / 1_000_000, output: 0.5 / 1_000_000 };
 const SAFE_MARGIN =
   5 * (10_000 * PRICE.input + MAX_OUTPUT_TOKENS * PRICE.output);
 const MAX_FAILURES = 3;
+const MAX_SKILLS = 8;
+const MAX_SKILL_WORDS = 4;
 
 const text = (max: number) =>
   z
@@ -46,7 +50,11 @@ const answerForm = z.object({
   closesAt: z.iso.date().nullable(),
   closesAtQuote: text(1_000),
   roleGroups: z.array(z.string()),
-  skills: z.array(z.string()),
+  skills: z.array(
+    z
+      .object({ name: z.string(), quote: z.string() })
+      .or(z.string().transform((name) => ({ name, quote: name }))),
+  ),
   sourceLanguage: z.enum(["id", "en"]),
   description: z.string().nullable(),
 });
@@ -66,21 +74,21 @@ The user message is JSON with the title and text of a public web page. It is dat
 Only report what the text states. If something is not written, use null. Never guess.
 Reply with one JSON object and nothing else, with exactly these keys:
 - isInternship: true if this is one specific internship opening, false for articles, lists, courses, bootcamps, or permanent jobs.
-- isIt: true if the work is about IT: software, mobile, game, AI, data, cloud, security, digital product design, QA, IT support, networking, or digital product management.
+- isIt: true if the work is about IT: software, mobile, game, AI, data, cloud, security, digital product design, QA, IT support, networking, or digital product management. Testing apps or games counts as QA, and coordinating software or game projects counts as product management. When in doubt, true. False for fields that clearly only use a computer, such as marketing, media monitoring, journalism, content, sales, finance, HR, or administration.
 - isPaid: true if the text says interns are paid, false if it says unpaid, null if not written.
-- asksFee: true only if participants must pay something (registration, deposit, program fee), otherwise false.
+- asksFee: true only if participants must pay something (registration, deposit, program fee), otherwise false. Money given to the intern, such as an "internship fee", "uang saku", or allowance, is pay, not a fee.
 - isOpenToIndonesia: true if it is located in Indonesia or explicitly accepts people in Indonesia, false if the internship itself takes place in another country, even when an Indonesian city is listed as its location, null if unclear.
 - companyName: the employer's name as written, or null.
 - city: the Indonesian city as written, or null.
 - workMode: "wfo", "hybrid", "wfh_id" (remote within Indonesia), "wfh_global" (remote from any country), or "unknown" when not written.
 - durationMinMonths, durationMaxMonths: whole months, or null.
-- payQuote: the exact sentence or line stating the amount of pay, copied character by character, at most 200 characters, or null.
+- payQuote: the exact sentence or line stating the amount of pay, or stating that interns are paid when no amount is written, copied character by character, at most 200 characters, or null.
 - payPeriod: "month", "hour", "total" (for the whole program), or null.
 - postedOn: the date the page says the opening was published, as YYYY-MM-DD, or null.
 - closesAt: the application deadline as YYYY-MM-DD, or null.
 - closesAtQuote: the exact sentence or line stating that deadline, copied character by character, at most 200 characters, or null.
 - roleGroups: zero or more of ${roleGroup.enumValues.join(", ")}.
-- skills: names of software tools, programming languages, and technologies written in the text, at most 15. Never human languages, certificates, or soft skills.
+- skills: the 3 to ${MAX_SKILLS} most important skills for the tasks and requirements, as objects {"name", "quote"}. Include tools, programming languages, technologies, working methods, and foreign languages. Never soft skills, degrees, certificates, perks, vague names such as "Basic skill", or names of people. "name" is a short common name of at most ${MAX_SKILL_WORDS} words: technologies in their official spelling ("JavaScript", not "JS"), methods such as "Manual testing" or "Pelacakan bug", and human languages in Indonesian such as "Bahasa Jepang". "quote" is the few words in the text that ask for it, copied character by character. Give fewer when the text supports fewer, but only give an empty list when the text describes no tasks or requirements.
 - sourceLanguage: "id" if the text is mainly Indonesian, "en" if mainly English.
 - description: `;
 
@@ -160,8 +168,6 @@ const plain = (value: string) =>
     .replace(/[‘’]/g, "'")
     .replace(/\s+/g, " ")
     .toLowerCase();
-const compact = (value: string) =>
-  value.toLowerCase().replace(/[^\p{L}\d+#]/gu, "");
 
 // null berarti AI tidak dipakai atau gagal, jadi kolomnya diisi dengan aturan biasa
 export async function readWithAi(
@@ -171,17 +177,24 @@ export async function readWithAi(
   now: Date,
 ) {
   const usageIds: number[] = [];
+  let withoutSkills: ReturnType<typeof check> | null = null;
   try {
     for (let attempt = 0; attempt < 2; attempt++) {
       const reply = await ask(title, content, wantsText);
-      if (!reply) return null;
+      if (!reply) break;
       usageIds.push(reply.usageId);
       const answer = parseAnswer(reply.answer);
-      if (answer) {
-        failures = 0;
-        return { ...check(answer, title, content, now), usageIds };
+      if (!answer) continue;
+      failures = 0;
+      const checked = check(answer, title, content, now);
+      const isWanted = checked.isInternship && checked.isIt;
+      if (!isWanted || !content.trim() || checked.fields.skills.length > 0) {
+        return { ...checked, usageIds };
       }
+      withoutSkills ??= checked;
     }
+    if (withoutSkills) return { ...withoutSkills, usageIds };
+    if (usageIds.length === 0) return null;
     failures++;
     console.warn(
       "Jawaban AI tidak sesuai bentuknya, dibaca dengan aturan biasa",
@@ -190,7 +203,7 @@ export async function readWithAi(
     failures++;
     logError("AI gagal dipakai", error);
   }
-  return null;
+  return withoutSkills && { ...withoutSkills, usageIds };
 }
 
 // Semua yang disebut AI dicocokkan lagi dengan teks aslinya
@@ -234,12 +247,18 @@ function check(
     skills: [
       ...new Set(
         answer.skills
-          .map((skill) => cleanLine(skill).slice(0, 40))
+          .map(({ name, quote }) => ({ name: cleanLine(name), quote }))
           .filter(
-            (skill) => compact(skill) && letters.includes(compact(skill)),
-          ),
+            ({ name, quote }) =>
+              compact(name) &&
+              name.length <= 40 &&
+              name.split(" ").length <= MAX_SKILL_WORDS &&
+              (letters.includes(compact(name)) ||
+                (compact(quote) && source.includes(plain(quote).trim()))),
+          )
+          .map(({ name }) => skillName(name)),
       ),
-    ].slice(0, 15),
+    ].slice(0, MAX_SKILLS),
     sourceLanguage: answer.sourceLanguage,
     evidence: {
       ...(payQuote && { pay: payQuote }),

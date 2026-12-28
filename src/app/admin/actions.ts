@@ -15,6 +15,7 @@ import {
 } from "@/db/admin";
 import { applyVia, roleGroup, workMode } from "@/db/schema";
 import { auth, requireAdmin } from "@/lib/auth";
+import { convertLogo } from "@/lib/convert-logo";
 import {
   cleanLine,
   guessLanguage,
@@ -25,7 +26,7 @@ import {
   parseWebAddress,
 } from "@/lib/job-input";
 import { logError } from "@/lib/log-error";
-import { logoExtension, MAX_LOGO_BYTES } from "@/lib/logo-file";
+import { MAX_LOGO_BYTES } from "@/lib/logo-file";
 import { dateInWib } from "@/lib/wib";
 import { currencyText } from "./currencies";
 import type { FormState } from "./use-admin-form";
@@ -305,8 +306,6 @@ export async function submitApproval(
       return {
         message: `Tidak bisa disetujui karena melanggar aturan ${refused.rule.code}, ${refused.rule.name}. ${refused.rule.text}`,
       };
-    case "noWorkMode":
-      return { message: "Pilih dulu mode kerjanya." };
     case "unconfirmedFree":
       return {
         message:
@@ -412,13 +411,13 @@ const companyForm = z.object({
   isChecked: isTicked,
   logo: z.instanceof(File).transform(async (file, context) => {
     if (file.size === 0) return null;
-    const content =
-      file.size <= MAX_LOGO_BYTES
-        ? Buffer.from(await file.arrayBuffer())
-        : null;
-    const extension = content && logoExtension(content);
-    if (content && extension) return { content, extension };
-    context.addIssue("Pakai gambar PNG, JPG, atau WebP, paling besar 500 KB.");
+    const logo =
+      file.size <= MAX_LOGO_BYTES &&
+      (await convertLogo(Buffer.from(await file.arrayBuffer())));
+    if (logo) return logo;
+    context.addIssue(
+      "Pakai gambar PNG, JPG, WebP, atau SVG yang terlihat di latar putih, minimal 64 px dan paling besar 500 KB.",
+    );
     return z.NEVER;
   }),
 });
