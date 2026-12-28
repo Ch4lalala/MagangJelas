@@ -245,7 +245,7 @@ ya
 
 Kedua sumber melewati pemeriksaan yang sama, jadi aturannya cukup dijaga di satu tempat.
 
-Pada desktop, menunya di kiri dan dikelompokkan: Magang (Lowongan, Tersimpan, Lamaran saya), Dokumen (CV, Cover letter), dan Akun (Profil, Pengaturan). Di paling bawah menu ada foto, nama, dan email pengguna, atau tombol “Masuk atau daftar” kalau belum login. Fotonya dari akun Google, dan diganti inisial kalau tidak ada. Pada HP, menunya di bawah layar: Lowongan, Lamaran saya, Dokumen, dan Profil. Letak Tersimpan dan Pengaturan di HP ditentukan saat layar HP digambar. Lowongan selalu menjadi halaman pertama dan tidak meminta login. Menu lain tetap bisa dibuka, tetapi isinya penjelasan singkat dan tombol “Masuk atau daftar”. Di Pengaturan, bahasa bisa diganti tanpa login.
+Pada desktop, menunya di kiri dan dikelompokkan: Magang (Lowongan, Tersimpan, Lamaran saya), Dokumen (CV, Cover letter), dan Akun (Profil, Pengaturan). Di paling bawah menu ada foto, nama, dan email pengguna, atau tombol “Masuk atau daftar” kalau belum login. Fotonya dari akun Google, dan diganti inisial kalau tidak ada. Pada HP, menunya di bawah layar: Lowongan, Lamaran saya, Dokumen, dan Profil. Letak Tersimpan dan Pengaturan di HP ditentukan saat layar HP digambar. Lowongan selalu menjadi halaman pertama dan tidak meminta login. Menu lain tetap bisa dibuka, tetapi isinya penjelasan singkat dan tombol “Masuk atau daftar”.
 
 Menu kiri tidak tampil di halaman masuk, cek email, isi nama akun baru, dan error saat masuk. Bagian atasnya hanya nama MagangJelas dan tautan “Kembali ke lowongan”. Halaman 500, 503, dan internet terputus juga tanpa menu, tetapi memakai tombolnya sendiri.
 

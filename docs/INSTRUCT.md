@@ -109,13 +109,14 @@ Hanya `ADMIN_EMAIL` yang bisa masuk, lewat tautan email 15 menit.
 - Layar: [admin-antrean](https://www.figma.com/design/JaJdVP2POYghJX4Z9OGVMG?node-id=5-236), [admin-laporan](https://www.figma.com/design/JaJdVP2POYghJX4Z9OGVMG?node-id=128-10961), [admin-perusahaan](https://www.figma.com/design/JaJdVP2POYghJX4Z9OGVMG?node-id=5-328), [admin-tambah-lowongan](https://www.figma.com/design/JaJdVP2POYghJX4Z9OGVMG?node-id=129-10993)
 - Bagian: [Kotak centang](https://www.figma.com/design/JaJdVP2POYghJX4Z9OGVMG?node-id=113-9738), [Kolom isian](https://www.figma.com/design/JaJdVP2POYghJX4Z9OGVMG?node-id=2-68), [Logo](https://www.figma.com/design/JaJdVP2POYghJX4Z9OGVMG?node-id=134-14491)
 
-Antrean, setujui, ubah, tolak, tambah manual, laporan, dan perusahaan.
+Antrean, setujui, ubah, tolak, tambah manual, laporan, perusahaan, dan tombol keluar.
 
 **Buktikan:**
 - Tambah lowongan, pastikan belum tampil di daftar, setujui, lalu lihat di daftar.
 - Lowongan berjudul "unpaid" dengan angka gaji tidak bisa disetujui tanpa peringatan aturan A4.
 - Menolak tanpa alasan tidak bisa.
 - Satu lowongan dengan tiga laporan muncul sebagai satu baris. Sembunyikan, lalu periksa daftarnya.
+- Setelah keluar, halaman admin menjawab 404, juga dengan cookie login yang lama.
 
 ### 1.8 Pengambilan otomatis dan pembacaan dengan AI
 
