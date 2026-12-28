@@ -197,6 +197,8 @@ Cara web membaca halaman karier:
 - Hanya lowongan yang belum pernah terlihat yang masuk antrean. Kolomnya terisi sebisanya, dan yang tetap kosong tidak wajib diisi admin. Yang jelas bukan IT, unpaid, atau memungut biaya langsung dibuang. Begitu juga yang tanpa tanggal tutup dan sudah tayang lebih dari 90 hari (usulan).
 - Lowongan yang hilang dari halaman aslinya masuk antrean sebagai “mungkin sudah tutup”.
 - Kalau satu halaman gagal dibaca tiga hari berturut-turut, perusahaannya diubah menjadi “Manual, tidak terbaca” dan admin diberi tahu lewat email.
+- Waktu “Tayang” dan tanda “Baru” memakai tanggal di halaman aslinya, bukan tanggal masuk ke web ini.
+- Sebelum web diumumkan, pengisian awal dijalankan sekali: lowongan LinkedIn dari 30 hari terakhir, paling banyak 1.000, dan 100 pencarian perusahaan baru. Hasilnya tetap masuk antrean. Jadwal harian baru menyala setelah web diumumkan.
 
 Cara web memakai petunjuk dari LinkedIn:
 
@@ -358,7 +360,8 @@ Web dibuat dengan Next.js, TypeScript, dan PostgreSQL, lalu dijalankan di VPS Su
 - **HP:** semua halaman nyaman dipakai di layar 360 piksel.
 - **Google:** daftar dan detail lowongan dirender di server supaya bisa dibaca mesin pencari.
 - **Keamanan:** HTTPS, batas percobaan login, dan perlindungan spam di formulir laporan.
-- **Cadangan:** database dicadangkan setiap hari ke luar VPS, dan cadangannya dihapus setelah 14 hari.
+- **Cadangan:** database dicadangkan setiap hari ke luar VPS, di Cloudflare R2, dan disimpan 30 hari (usulan).
+- **Domain:** magangjelas.web.id, dibeli di DomaiNesia dan berlaku sampai 28 Desember 2027. DNS dan perlindungannya lewat Cloudflare paket gratis, sedangkan seluruh aplikasinya tetap di VPS.
 - **Email:** alert dan login dikirim lewat Resend. Paket gratisnya memuat 100 email per hari dan 3.000 per bulan, lalu US$20 per bulan untuk 50.000 email. Email login selalu didahulukan. Di paket gratis, alert dibatasi 80 email per hari supaya jatah login tidak habis (usulan).
 - **CV:** PDF dibuat dengan LaTeX di server. Karakter khusus dari isian pengguna diamankan dulu, perintah sistem dimatikan, dan setiap proses dibatasi waktunya.
 
@@ -372,5 +375,6 @@ Drafnya ada di [file Figma MagangJelas](https://www.figma.com/design/JaJdVP2POYg
 
 - [ ] Perusahaan IT mana saja yang langsung dimasukkan sejak awal? (opsional, karena web juga mencari sendiri)
 - [ ] Apakah target 100 pengunjung dalam 30 hari pas?
-- [ ] Domain
+- [x] Domain: magangjelas.web.id
 - [ ] Apakah 14 hari pas sebagai batas “belum ada kabar”?
+- [ ] Apakah 30 hari pas sebagai lama penyimpanan cadangan? Selama itu data akun yang dihapus masih ada di cadangan

@@ -40,7 +40,8 @@ Ini rancangan awal dari bagian "Data" di PRD. Nama tabel dan kolom boleh disesua
 | `apply_url`, `apply_via` | `company` atau `job_board`, untuk sakelar "Tanpa aplikasi loker" |
 | `status` | `pending`, `published`, `rejected`, `hidden`, `removed` |
 | `reject_reason` | Wajib kalau ditolak |
-| `published_at`, `closes_at`, `last_checked_at` | `last_checked_at` diperbarui setiap kali lowongannya masih terlihat di sumbernya |
+| `posted_at` | Tanggal tayang di sumber aslinya. Dipakai untuk "Tayang", "Baru", urutan terbaru, dan batas 90 hari. Kalau tidak diketahui, pakai `published_at` |
+| `published_at`, `closes_at`, `last_checked_at` | `published_at` adalah waktu disetujui, dipakai alert email untuk menentukan lowongan baru. `last_checked_at` diperbarui setiap kali lowongannya masih terlihat di sumbernya |
 | `verified_by_admin_at` | Wajib terisi sebelum lowongan "Hanya di LinkedIn" bisa disetujui. Tidak ikut diisi otomatis. Terisi juga saat admin memastikan lowongan yang hilang ternyata masih buka, lalu worker tidak menandainya lagi selama 7 hari |
 | `evidence` | Kutipan asli untuk bayaran dan tanggal tutup (jsonb). Dari LinkedIn hanya angka dan tanggalnya. `mentionsFee` menandai halaman LinkedIn yang menyebut biaya, dan `mentionsPay` yang menyebut dibayar, karena isinya tidak disimpan. `isFeeUnclear` menandai jawaban AI yang tidak memastikan soal biaya |
 | `missing_since` | Terisi kalau lowongannya hilang dari halaman aslinya |

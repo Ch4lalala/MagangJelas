@@ -10,8 +10,8 @@ Isi yang belum diputuskan pemilik jangan dikarang. Pakai nilai sementara di satu
 
 | Yang belum ada | Nilai sementara |
 | --- | --- |
-| Domain | `http://localhost:3000` |
 | Daftar perusahaan | Perusahaan karangan di data contoh |
+| Lama data di cadangan | 30 hari, ditulis di kebijakan privasi |
 | Kunci Resend, Google, SumoPod AI, Apify, dan Brave | Email ditulis ke folder lokal saat pengembangan. Pencarian dan AI dilewati |
 
 Halaman `/privasi` hanya menyebut data yang sudah disimpan. Setiap langkah yang menyimpan data baru dari pengguna juga menambahkannya di halaman itu, dengan teks dari layar kebijakan-privasi.
@@ -175,9 +175,18 @@ Aturan lowongan, kebijakan privasi, halaman error, `sitemap.xml`, `robots.txt`, 
 
 ### 1.10 Pasang di VPS
 
-Ikuti `docs/DEPLOY.md`, setelah pemilik setuju.
+Alamatnya `https://magangjelas.web.id`. Ikuti `docs/DEPLOY.md`, setelah pemilik setuju.
 
-**Buktikan:** buka domainnya dari HP dengan data seluler, lalu kembalikan cadangan database ke database kosong dan periksa isinya.
+Buat juga perintah `npm run isi-awal` untuk pengisian awal. Aturannya ada di `docs/DEPLOY.md`.
+
+**Buktikan:**
+- Buka domainnya dari HP dengan data seluler, dan dari Wi-Fi Indihome kalau ada. Catat waktu bukanya dengan proxy Cloudflare menyala dan mati.
+- `www.magangjelas.web.id` dan `http://` dialihkan ke `https://magangjelas.web.id`.
+- Buka halaman admin sambil login, lalu buka alamat yang sama dari browser lain tanpa login. Tidak ada isi admin yang tampil.
+- Batas percobaan login menghitung alamat pengunjung, bukan alamat Cloudflare.
+- Kembalikan cadangan database dari R2 ke database kosong, lalu periksa isinya.
+- Selama `SITE_LAUNCHED=false`, halamannya berisi `noindex` dan jadwal harian tidak berjalan.
+- Jalankan pengisian awal dengan batas 50. Laporkan berapa yang masuk antrean, berapa yang dibuang dan alasannya, serta biayanya. Tunggu persetujuan pemilik sebelum menjalankan yang penuh.
 
 ## Tahap 2: Akun
 
