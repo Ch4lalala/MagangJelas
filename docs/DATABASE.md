@@ -64,7 +64,7 @@ Jangan menyimpan alamat IP pelapor. Batas spam memakai hash yang berganti setiap
 
 ### ai_usage
 
-`job_id`, `input_tokens`, `output_tokens`, `cost_usd`, `created_at`. Dijumlahkan per bulan untuk batas biaya. `job_id` kosong kalau lowongannya dibuang, karena biayanya tetap dihitung.
+`job_id`, `input_tokens`, `output_tokens`, `cost_usd`, `is_initial_fill`, `created_at`. Dijumlahkan per bulan untuk batas biaya. Pengisian awal dijumlahkan sendiri lewat `is_initial_fill`. `job_id` kosong kalau lowongannya dibuang, karena biayanya tetap dihitung.
 
 ### skipped_postings
 

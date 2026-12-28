@@ -1,8 +1,7 @@
 import { z } from "zod";
-import { takeFromDailyLimit } from "../db/intake.ts";
 import { jobBoards } from "../lib/job-input.ts";
 
-const SEARCHES_PER_DAY = 30;
+export const SEARCHES_PER_DAY = 30;
 const roles = [
   "backend developer",
   "frontend developer",
@@ -35,12 +34,9 @@ const answer = z.object({
   web: z.object({ results: z.array(z.object({ url: z.url() })) }).optional(),
 });
 
-// null berarti jatah hari ini sudah habis
-export async function searchWeb(wordsFor: (turn: number) => string) {
-  const turn = await takeFromDailyLimit("web_search", SEARCHES_PER_DAY);
-  if (turn === null) return null;
+export async function searchWeb(words: string) {
   const query = new URLSearchParams({
-    q: wordsFor(turn),
+    q: words,
     country: "ID",
     count: "20",
   });

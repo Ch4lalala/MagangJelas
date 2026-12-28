@@ -134,6 +134,8 @@ export const jobs = pgTable(
     applyVia: applyVia().notNull(),
     status: jobStatus().notNull().default("pending"),
     rejectReason: text(),
+    // Tanggal tayang di sumber aslinya. Kosong kalau tidak diketahui
+    postedAt: timestamptz(),
     publishedAt: timestamptz(),
     closesAt: date(),
     lastCheckedAt: timestamptz().notNull().defaultNow(),
@@ -191,6 +193,8 @@ export const aiUsage = pgTable("ai_usage", {
   inputTokens: integer().notNull(),
   outputTokens: integer().notNull(),
   costUsd: numeric().notNull(),
+  // Pengisian awal punya batas biaya sendiri
+  isInitialFill: boolean().notNull().default(false),
   createdAt: timestamptz().notNull().defaultNow(),
 });
 

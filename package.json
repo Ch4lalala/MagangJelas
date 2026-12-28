@@ -10,10 +10,11 @@
     "build": "next build",
     "start": "next start",
     "worker": "node --env-file-if-exists=.env src/worker/index.ts",
+    "isi-awal": "npm run worker -- --isi-awal",
     "check": "biome check && next typegen && tsc --noEmit && vitest run --dir src",
     "test:e2e": "playwright test",
     "db:generate": "drizzle-kit generate",
-    "db:migrate": "drizzle-kit migrate",
+    "db:migrate": "node --env-file-if-exists=.env src/db/migrate.ts",
     "db:seed": "node --env-file-if-exists=.env src/db/seed.ts"
   },
   "dependencies": {

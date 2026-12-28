@@ -26,7 +26,11 @@ import { logError } from "../lib/log-error.ts";
 import { fullSiteOf, siteOf } from "../lib/site-of.ts";
 import { slugify } from "../lib/slug.ts";
 import { dateInWib } from "../lib/wib.ts";
-import { fetchLinkedIn, type LinkedInPosting } from "./linkedin.ts";
+import {
+  fetchDailyLinkedIn,
+  fetchInitialLinkedIn,
+  type LinkedInPosting,
+} from "./linkedin.ts";
 import {
   careersLink,
   cleanAddress,
@@ -48,8 +52,8 @@ import {
   remoteTitle,
   roleGroupsIn,
 } from "./read-text.ts";
-import { startAiRound } from "./read-with-ai.ts";
-import { searchWeb, searchWords } from "./search.ts";
+import { hasAiStopped, startAiRound } from "./read-with-ai.ts";
+import { SEARCHES_PER_DAY, searchWeb, searchWords } from "./search.ts";
 import { createSiteReader, isSkippedSite, SiteError } from "./site.ts";
 
 type Company = typeof companies.$inferSelect;
@@ -59,6 +63,7 @@ const MAX_PAGES_PER_NEW_SITE = 10;
 const MAX_OFFICIAL_PAGES = 3;
 const SITES_AT_ONCE = 5;
 const MAX_LOGO_TRIES = 5;
+const MAX_INITIAL_SEARCHES = 100;
 
 function createTally() {
   const counts = new Map<string, number>();
@@ -77,8 +82,11 @@ const reasonOf = (error: unknown) =>
 
 export async function fetchJobs(
   siteOptions: Omit<Parameters<typeof createSiteReader>[0], "isBlocked"> = {},
+  // Terisi hanya saat pengisian awal: jumlah lowongan LinkedIn yang diambil
+  initialLinkedInLimit?: number,
 ) {
-  startAiRound();
+  const isInitialFill = initialLinkedInLimit !== undefined;
+  startAiRound(isInitialFill);
   const now = new Date();
   const day = Date.parse(dateInWib(now)) / 86_400_000;
   const known = await listKnownPostings();
@@ -104,6 +112,20 @@ export async function fetchJobs(
   });
   const homePages = new Map<string, Promise<ReadPage | null>>();
   const postingLogos = new Map<string, string>();
+
+  let initialSearches = 0;
+  const takeSearch = async () =>
+    isInitialFill
+      ? initialSearches < MAX_INITIAL_SEARCHES
+        ? ++initialSearches
+        : null
+      : takeFromDailyLimit("web_search", SEARCHES_PER_DAY);
+
+  // null berarti jatah pencariannya sudah habis
+  async function search(wordsFor: (turn: number) => string) {
+    const turn = await takeSearch();
+    return turn === null ? null : searchWeb(wordsFor(turn));
+  }
 
   async function open(address: string) {
     const page = readPage(await openPage(cleanAddress(address)));
@@ -184,6 +206,8 @@ export async function fetchJobs(
     }
 
     const read = await readPosting(posting, origin, now);
+    // Tidak dicatat, supaya dibaca AI saat pengisian awalnya diulang
+    if (isInitialFill && hasAiStopped()) throw new Error("AI berhenti");
     if (read.unclear !== undefined) return read.unclear;
     if (read.refused !== undefined) return skip(source, read.refused);
 
@@ -427,7 +451,7 @@ export async function fetchJobs(
     let searches = 0;
     try {
       for (; ; searches++) {
-        const results = await searchWeb((turn) => searchWords(day, turn));
+        const results = await search((turn) => searchWords(day, turn));
         if (!results) break;
         while (results.length > 0) {
           await Promise.all(results.splice(0, SITES_AT_ONCE).map(visitResult));
@@ -476,7 +500,7 @@ export async function fetchJobs(
     const results = hasAddress
       ? [wanted.applyUrl]
       : process.env.BRAVE_SEARCH_API_KEY
-        ? await searchWeb(() => `${wanted.companyName} ${wanted.title} karier`)
+        ? await search(() => `${wanted.companyName} ${wanted.title} karier`)
         : null;
     if (!results) return null;
 
@@ -594,24 +618,32 @@ export async function fetchJobs(
   }
 
   async function readLinkedIn() {
-    if (!(await takeFromDailyLimit("linkedin", 1))) {
+    if (!isInitialFill && !(await takeFromDailyLimit("linkedin", 1))) {
       console.log("LinkedIn: sudah diambil hari ini");
       return;
     }
-    const items = await fetchLinkedIn(day);
+    const items = isInitialFill
+      ? fetchInitialLinkedIn(initialLinkedInLimit)
+      : await fetchDailyLinkedIn(day);
     const tally = createTally();
-    for (const item of items) {
+    let count = 0;
+    for await (const item of items) {
+      if (isInitialFill && hasAiStopped()) {
+        console.warn("LinkedIn: dihentikan karena AI berhenti");
+        break;
+      }
+      count++;
       try {
         tally.add(await considerLinkedIn(item));
       } catch (error) {
         logError(`LinkedIn ${item.id}: gagal diproses`, error);
       }
     }
-    console.log(`LinkedIn, ${items.length} hasil: ${tally}`);
+    console.log(`LinkedIn, ${count} hasil: ${tally}`);
   }
 
   async function findOfficialSite(companyName: string) {
-    const results = await searchWeb(() => `${companyName} situs resmi`);
+    const results = await search(() => `${companyName} situs resmi`);
     return (
       results &&
       (results.find(
@@ -687,12 +719,16 @@ export async function fetchJobs(
 
   await run("Halaman karier", readWatchedCompanies);
   if (process.env.BRAVE_SEARCH_API_KEY) {
+    // Di PRD, jatah pengisian awal untuk perusahaan baru. Sisanya dicari jadwal harian
+    if (isInitialFill) {
+      await run("Pencarian perusahaan baru", searchNewCompanies);
+    }
     await run("Pencarian halaman resmi", searchLeftOvers);
   }
   if (process.env.APIFY_TOKEN) await run("LinkedIn", readLinkedIn);
   // Sebelum pencarian perusahaan baru, yang selalu menghabiskan jatah pencarian
   await run("Logo perusahaan", findLogos);
-  if (process.env.BRAVE_SEARCH_API_KEY) {
+  if (process.env.BRAVE_SEARCH_API_KEY && !isInitialFill) {
     await run("Pencarian perusahaan baru", searchNewCompanies);
     await run("Logo perusahaan", findLogos);
   }

@@ -132,9 +132,9 @@ export const saveJob = (
         .where(eq(companies.id, company.id));
     }
 
-    const publishedAt =
-      saved?.publishedAt && dateInWib(saved.publishedAt) === publishedOn
-        ? saved.publishedAt
+    const postedAt =
+      saved?.postedAt && dateInWib(saved.postedAt) === publishedOn
+        ? saved.postedAt
         : publishedOn === dateInWib(now)
           ? now
           : new Date(`${publishedOn}T00:00:00+07:00`);
@@ -149,7 +149,7 @@ export const saveJob = (
       sourceLanguage: saved?.descriptionOriginal
         ? saved.sourceLanguage
         : input.sourceLanguage,
-      publishedAt,
+      postedAt,
       lastCheckedAt: now,
     };
 
@@ -222,7 +222,7 @@ export const approveJob = (
       .update(jobs)
       .set({
         status: "published",
-        publishedAt: job.publishedAt ?? now,
+        publishedAt: now,
         lastCheckedAt: now,
         missingSince: null,
         ...(isOnLinkedIn(job.sourceUrl) && { verifiedByAdminAt: now }),

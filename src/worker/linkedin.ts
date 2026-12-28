@@ -1,7 +1,9 @@
 import { z } from "zod";
 import { cleanLine } from "../lib/job-input.ts";
+import { logError } from "../lib/log-error.ts";
 
-const MAX_ITEMS = 100;
+const LAST_WEEK = "r604800";
+const LAST_MONTH = "r2592000";
 // Bergantian setiap hari, supaya sehari cukup satu panggilan
 const keywords = [
   "software engineer intern",
@@ -48,9 +50,13 @@ const fields =
   "id,title,companyName,url,postedDate,location,workType,contractType,salary,applyType,applyUrl,description";
 
 // Isi lowongannya hanya boleh ada di memori, jadi tidak pernah ditulis ke log atau database
-export async function fetchLinkedIn(day: number) {
+async function fetchLinkedIn(
+  words: string,
+  datePosted: string,
+  maxItems: number,
+) {
   const response = await fetch(
-    `https://api.apify.com/v2/actors/valig~linkedin-jobs-scraper/run-sync-get-dataset-items?fields=${fields}&maxItems=${MAX_ITEMS}`,
+    `https://api.apify.com/v2/actors/valig~linkedin-jobs-scraper/run-sync-get-dataset-items?fields=${fields}&maxItems=${maxItems}`,
     {
       method: "POST",
       headers: {
@@ -58,10 +64,10 @@ export async function fetchLinkedIn(day: number) {
         "content-type": "application/json",
       },
       body: JSON.stringify({
-        keywords: keywords[day % keywords.length],
+        keywords: words,
         location: "Indonesia",
-        datePosted: "r604800",
-        limit: MAX_ITEMS,
+        datePosted,
+        limit: maxItems,
         titleInclude: ["intern", "internship", "magang"],
         titleExclude: ["internal", "international", "unpaid"],
       }),
@@ -72,4 +78,23 @@ export async function fetchLinkedIn(day: number) {
     throw Object.assign(new Error("Apify menolak"), { code: response.status });
   const items = z.array(z.unknown()).parse(await response.json());
   return items.flatMap((item) => posting.safeParse(item).data ?? []);
+}
+
+export const fetchDailyLinkedIn = (day: number) =>
+  fetchLinkedIn(keywords[day % keywords.length], LAST_WEEK, 100);
+
+// Jatah yang tidak terpakai diteruskan ke kata kunci berikutnya
+export async function* fetchInitialLinkedIn(maxItems: number) {
+  let left = maxItems;
+  for (const [index, words] of keywords.entries()) {
+    if (left === 0) return;
+    const share = Math.ceil(left / (keywords.length - index));
+    try {
+      const items = await fetchLinkedIn(words, LAST_MONTH, share);
+      left -= items.length;
+      yield* items;
+    } catch (error) {
+      logError(`LinkedIn, ${words}: gagal diambil`, error);
+    }
+  }
 }

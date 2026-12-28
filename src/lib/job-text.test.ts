@@ -14,7 +14,7 @@ test.each([
   [null, 0, { kind: "new" }],
   [null, 72, null],
 ])("penanda untuk tutup %s, tayang %i jam lalu", (closesAt, hours, marker) => {
-  expect(getMarker({ closesAt, publishedAt: hoursAgo(hours) }, now)).toEqual(
+  expect(getMarker({ closesAt, postedAt: hoursAgo(hours) }, now)).toEqual(
     marker,
   );
 });

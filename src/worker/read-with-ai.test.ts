@@ -3,7 +3,7 @@ import { readWithAi, startAiRound } from "./read-with-ai.ts";
 
 vi.mock("../db/intake.ts", () => ({
   addAiUsage: async () => 1,
-  aiCostThisMonth: async () => 0,
+  aiCost: async () => 0,
 }));
 
 const answer = {
@@ -45,7 +45,7 @@ beforeEach(() => {
   vi.stubEnv("AI_MODEL", "uji");
   vi.stubEnv("AI_MONTHLY_LIMIT_USD", "3");
   vi.spyOn(console, "error").mockImplementation(() => {});
-  startAiRound();
+  startAiRound(false);
 });
 
 test("AI berhenti setelah tiga kegagalan, lalu dicoba lagi di putaran berikutnya", async () => {
@@ -55,7 +55,7 @@ test("AI berhenti setelah tiga kegagalan, lalu dicoba lagi di putaran berikutnya
 
   fetchAi.mockImplementation(async () => reply());
   expect(await read()).toBeNull();
-  startAiRound();
+  startAiRound(false);
   expect(await read()).not.toBeNull();
 });
 

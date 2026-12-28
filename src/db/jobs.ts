@@ -28,6 +28,8 @@ export const isOpen = sql`${jobs.status} = 'published' and case
   else ${jobs.closesAt} >= (now() at time zone 'Asia/Jakarta')::date
 end`;
 
+const postedAt = sql<Date>`coalesce(${jobs.postedAt}, ${jobs.publishedAt})`;
+
 const pay = sql`coalesce(${jobs.payMin}, ${jobs.payMax})`;
 // Hanya untuk urutan dan saringan: bayaran per jam dianggap 160 jam sebulan
 const monthlyPayInIdr = sql`${pay}
@@ -55,8 +57,7 @@ const filters: Record<
       value as (typeof jobs.roleGroups._.data)[number],
     ]),
   mode: (value) => sql`${jobs.workMode} = ${value}`,
-  tayang: (days) =>
-    sql`${jobs.publishedAt} >= now() - ${days}::int * interval '1 day'`,
+  tayang: (days) => sql`${postedAt} >= now() - ${days}::int * interval '1 day'`,
   bayaran: (value) =>
     ({
       "4-ke-atas": sql`${monthlyPayInIdr} >= 4000000`,
@@ -170,7 +171,7 @@ const cardColumns = {
   payPeriod: jobs.payPeriod,
   skills: jobs.skills,
   closesAt: jobs.closesAt,
-  publishedAt: sql<Date>`${jobs.publishedAt}`.mapWith(jobs.publishedAt),
+  postedAt: postedAt.mapWith(jobs.postedAt),
   companyName: companies.name,
   companyLogoPath: companies.logoPath,
 };
@@ -195,7 +196,7 @@ export async function listOpenJobs(query: JobQuery) {
     .innerJoin(companies, eq(companies.id, jobs.companyId))
     .leftJoin(exchangeRates, eq(exchangeRates.currency, jobs.payCurrency))
     .where(matches(query))
-    .orderBy(...orders[query.urut], desc(jobs.publishedAt), desc(jobs.id))
+    .orderBy(...orders[query.urut], desc(postedAt), desc(jobs.id))
     .limit(PAGE_SIZE)
     .offset(offset);
 
@@ -254,7 +255,7 @@ export const listSimilarOpenJobs = ({ roleGroups }: JobDetail) =>
       ...(roleGroups.length > 0
         ? [desc(arrayOverlaps(jobs.roleGroups, roleGroups))]
         : []),
-      desc(jobs.publishedAt),
+      desc(postedAt),
       desc(jobs.id),
     )
     .limit(3);

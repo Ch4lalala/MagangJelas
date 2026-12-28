@@ -80,7 +80,7 @@ export async function readPosting(
   // Dicek dengan pencarian kata juga, bukan hanya oleh AI
   const checked = {
     ...job,
-    publishedAt: publishedOn ? new Date(publishedOn) : null,
+    postedAt: publishedOn ? new Date(publishedOn) : null,
     sourceName: "",
     applyVia: isLinkedInOnly ? ("job_board" as const) : ("company" as const),
   };
