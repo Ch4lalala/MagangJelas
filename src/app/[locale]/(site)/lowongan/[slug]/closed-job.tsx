@@ -19,7 +19,8 @@ export async function ClosedJob({ job }: { job: JobDetail }) {
   return (
     <main className="flex-1 px-4 pt-6 pb-16 lg:px-10 lg:pt-10">
       <EmptyState
-        fullPage
+        titleAs="h1"
+        compact
         icon={<IconClock size={30} aria-hidden className="text-stone-dark" />}
         title={t("closed")}
         text={
