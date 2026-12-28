@@ -76,6 +76,14 @@ test.each([
   ["Peserta wajib membayar internship fee", true],
   ["Paid internship fee. Registration fee Rp50.000", true],
   ["Internship program fee is Rp1.000.000", true],
+  ["Monthly fee: Rp 300.000 for the dormitory.", true],
+  ["Monthly internship fee ditanggung peserta", true],
+  ["Internship fee\nRp 750.000, dilunasi di awal", true],
+  ["Benefits:\n- Internship fee\n- Certificate", false],
+  ["Benefits: lunch, internship fee, and laptop", false],
+  ["Internship fee Rp 1.500.000/bulan", false],
+  ["You will receive an internship fee of IDR 1,500,000", false],
+  ["Internship fee ditanggung perusahaan setiap bulan", false],
 ])("A1 mencari kata biaya di “%s”", (description, found) => {
   expect(mentionsFee({ ...job, description })).toBe(found);
   expect(statusOf({ description }, "A1")).toBe(found ? "check" : "passed");
@@ -89,11 +97,32 @@ test.each([
   ["Interns receive a monthly allowance", "passed"],
   ["Mengelola paid ads dan media sosial", "check"],
   ["Program ini tanpa uang saku", "check"],
+  ["Uang saku belum tersedia", "check"],
+  ["Biaya pendaftaran Rp50.000 dibayar saat wawancara", "check"],
+  ["Magang dibayar. Biaya makan ditanggung", "passed"],
   ["Biaya dibayar oleh peserta", "check"],
   ["Membuat halaman payment untuk toko", "check"],
 ])("A3 tanpa angka untuk “%s”: %s", (description, status) => {
   const unstated = { payMin: null, payMax: null, description };
   expect(statusOf(unstated, "A3")).toBe(status);
+});
+
+test.each([
+  "Internship fee Rp 750.000 ditanggung peserta dan dilunasi sebelum hari pertama.",
+  "Internship fee: IDR 1,500,000, payable before the program starts.",
+  "Internship fee: Rp. 750.000, sudah termasuk sertifikat",
+  "Kamu mendapat sertifikat, internship fee Rp 500.000",
+  "There is an internship fee of USD 300 to cover training materials.",
+  "The internship fee must be paid by the intern.",
+  "Internship fee applies to all participants",
+  "Monthly internship fee of Rp 300.000 for facilities",
+  "Internship fee Rp 400.000 per bulan ditransfer ke rekening kami",
+])("uang dari peserta tidak lolos A1 dan A3: %s", (description) => {
+  const change = { payMin: null, payMax: null, description };
+  expect(statusOf(change, "A1")).toBe("check");
+  expect(statusOf(change, "A3")).toBe("check");
+  const quoted = { description, evidence: { pay: description } };
+  expect(statusOf(quoted, "A3")).toBe("check");
 });
 
 test("A3 lolos dari penanda LinkedIn, karena isinya tidak disimpan", () => {
