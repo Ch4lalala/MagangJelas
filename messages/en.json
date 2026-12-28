@@ -169,7 +169,8 @@
       "sent": "We’ve got your report. The listing stays up until we finish checking it.",
       "invalid": "Your report wasn’t sent. Choose a reason, then send it again.",
       "limited": "Too many reports from your network. Try again in an hour.",
-      "failed": "Your report wasn’t sent. Check your connection or try again shortly."
+      "failed": "Your report wasn’t sent. Check your connection or try again shortly.",
+      "closed": "This job is no longer open, so there is no need to report it."
     },
     "thanks": "Thank you"
   }

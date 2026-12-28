@@ -7,11 +7,11 @@ import { reports } from "../src/db/schema";
 const jobPage = "/lowongan/frontend-developer-intern-lumbung-kode";
 const note = `uji e2e ${randomUUID()}`;
 
-test.use({
-  extraHTTPHeaders: {
-    "x-forwarded-for": `10.${randomInt(256)}.${randomInt(256)}.${randomInt(256)}`,
-  },
+const newNetwork = () => ({
+  "x-forwarded-for": `10.${randomInt(256)}.${randomInt(256)}.${randomInt(256)}`,
 });
+
+test.use({ extraHTTPHeaders: newNetwork() });
 
 test.afterAll(async () => {
   await db.delete(reports).where(eq(reports.note, note));
@@ -72,4 +72,37 @@ test("laporan tidak hilang saat internet putus", async ({ page, context }) => {
   await expect(page.getByLabel("Ceritakan sedikit")).toHaveValue(
     "Internet putus",
   );
+});
+
+test("panel yang ditutup saat mengirim tidak terbuka lagi", async ({
+  page,
+  context,
+}) => {
+  await context.setExtraHTTPHeaders(newNetwork());
+  await page.route("**/lowongan/**", async (route) => {
+    if (route.request().method() === "POST") await page.waitForTimeout(500);
+    await route.continue();
+  });
+  const answered = page.waitForResponse(
+    (response) => response.request().method() === "POST",
+  );
+  await sendReport(page);
+  await page.keyboard.press("Escape");
+  await (await answered).finished();
+  await page.waitForTimeout(300);
+  await expect(page.getByRole("dialog")).toBeHidden();
+
+  await page.getByRole("button", { name: "Laporkan lowongan ini" }).click();
+  await expect(page.getByText("Laporanmu sudah kami terima")).toBeVisible();
+});
+
+test("laporan untuk lowongan yang sudah tutup ditolak", async ({ page }) => {
+  await page.goto(jobPage);
+  await page.locator("input[name=slug]").evaluate((input: HTMLInputElement) => {
+    input.value = "business-intelligence-intern-rimba-data";
+  });
+  await page.getByRole("button", { name: "Laporkan lowongan ini" }).click();
+  await page.getByText("Alasan lain").click();
+  await page.getByRole("button", { name: "Kirim laporan" }).click();
+  await expect(page.getByText("sudah tidak dibuka")).toBeVisible();
 });

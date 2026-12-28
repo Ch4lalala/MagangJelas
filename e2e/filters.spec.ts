@@ -1,7 +1,7 @@
 import { expect, type Page, test } from "@playwright/test";
 
 const cards = (page: Page) => page.getByRole("article");
-const results = (page: Page) => page.getByRole("status");
+const results = (page: Page) => page.getByRole("main").getByRole("status");
 
 async function choose(page: Page, menu: string, option: string) {
   const button = page.getByRole("button", { name: new RegExp(`^${menu}`) });

@@ -169,7 +169,8 @@
       "sent": "Laporanmu sudah kami terima. Lowongannya tetap tampil sampai selesai kami periksa.",
       "invalid": "Laporannya belum terkirim. Pilih satu alasan, lalu kirim lagi.",
       "limited": "Terlalu banyak laporan dari jaringanmu. Coba lagi satu jam lagi.",
-      "failed": "Laporannya belum terkirim. Periksa internetmu atau coba lagi sebentar lagi."
+      "failed": "Laporannya belum terkirim. Periksa internetmu atau coba lagi sebentar lagi.",
+      "closed": "Lowongan ini sudah tidak dibuka, jadi tidak perlu dilaporkan lagi."
     },
     "thanks": "Terima kasih"
   }

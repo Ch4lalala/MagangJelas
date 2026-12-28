@@ -5,6 +5,8 @@ import { z } from "zod";
 import { db } from "@/db";
 import { getPublishedJob } from "@/db/jobs";
 import { reportReason, reports } from "@/db/schema";
+import { logError } from "@/lib/log-error";
+import { senderNetwork } from "@/lib/network";
 import { MAX_NOTE_LENGTH, takeReportSlot } from "@/lib/report-limit";
 
 const reportForm = z.object({
@@ -24,16 +26,14 @@ async function saveReport(form: FormData) {
   try {
     const { slug, reason, note } = report.data;
     const job = await getPublishedJob(slug);
-    if (!job) return "invalid";
+    if (!job?.isOpen) return "closed";
 
-    // Yang paling kanan ditulis oleh server kita, sisanya bisa dipalsukan pengirim
-    const ip = (await headers()).get("x-forwarded-for")?.split(",").at(-1);
-    if (!takeReportSlot(ip?.trim() ?? "")) return "limited";
+    if (!takeReportSlot(senderNetwork(await headers()))) return "limited";
 
     await db.insert(reports).values({ jobId: job.id, reason, note });
     return "sent";
   } catch (error) {
-    console.error(error);
+    logError("Laporan gagal disimpan", error);
     return "failed";
   }
 }

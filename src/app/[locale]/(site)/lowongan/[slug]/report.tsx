@@ -2,7 +2,7 @@
 
 import { IconX } from "@tabler/icons-react";
 import { useTranslations } from "next-intl";
-import { type MouseEvent, useActionState } from "react";
+import { type MouseEvent, useActionState, useState } from "react";
 import type { reportReason } from "@/db/schema";
 import { sendReport } from "./actions";
 
@@ -49,6 +49,9 @@ export function Report({
     null,
   );
   const isSent = state?.status === "sent";
+  // Hanya terisi kalau halamannya dirender ulang oleh kiriman tanpa JavaScript.
+  // Panel yang ditutup saat mengirim tidak boleh terbuka lagi oleh jawabannya.
+  const [startsOpen] = useState(state !== null);
 
   return (
     <>
@@ -62,7 +65,7 @@ export function Report({
       </button>
       <dialog
         id={PANEL_ID}
-        open={state !== null}
+        open={startsOpen}
         // Panel bisa sudah dibuka tombolnya sebelum JavaScript selesai dimuat
         suppressHydrationWarning
         closedby="any"
