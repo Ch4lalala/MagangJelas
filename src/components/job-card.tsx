@@ -78,7 +78,7 @@ export function JobCard({ job, now }: { job: ListedJob; now: Date }) {
       </div>
       <div className="flex items-center gap-2 border-line border-t px-5 py-3 text-ink-muted text-small">
         <IconClock size={20} aria-hidden className="shrink-0 text-stone-dark" />
-        <p className="flex-1">Tayang {agoText(job.publishedAt, now)}</p>
+        <p className="flex-1">Tayang {agoText(job.postedAt, now)}</p>
         {marker?.kind === "closingSoon" && (
           <p className="font-bold text-danger">
             Tutup {daysLeftText(marker.days)}

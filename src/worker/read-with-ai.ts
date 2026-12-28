@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { addAiUsage, aiCostThisMonth } from "../db/intake.ts";
+import { addAiUsage, aiCost } from "../db/intake.ts";
 import { payPeriod, roleGroup, workMode } from "../db/schema.ts";
 import { cleanLine } from "../lib/job-input.ts";
 import { logError } from "../lib/log-error.ts";
@@ -22,6 +22,7 @@ const PRICE = { input: 0.1 / 1_000_000, output: 0.5 / 1_000_000 };
 // Lima teks dan jawaban terpanjang sekaligus, supaya batasnya tidak pernah terlewati
 const SAFE_MARGIN =
   5 * (10_000 * PRICE.input + MAX_OUTPUT_TOKENS * PRICE.output);
+const INITIAL_FILL_LIMIT_USD = 1;
 const MAX_FAILURES = 3;
 const MAX_SKILLS = 8;
 const MAX_SKILL_WORDS = 4;
@@ -96,11 +97,17 @@ const translate = `if sourceLanguage is "en", an Indonesian translation of the r
 const noDescription = "always null.";
 
 let failures = 0;
+let isInitialFill = false;
+let isLimitReached = false;
 
 // Worker berjalan berhari-hari, jadi gangguan kemarin tidak boleh mematikan AI hari ini
-export function startAiRound() {
+export function startAiRound(isInitial: boolean) {
   failures = 0;
+  isInitialFill = isInitial;
+  isLimitReached = false;
 }
+
+export const hasAiStopped = () => isLimitReached || failures >= MAX_FAILURES;
 
 async function ask(title: string, content: string, wantsText: boolean) {
   const { AI_API_KEY, AI_BASE_URL, AI_MODEL, AI_MONTHLY_LIMIT_USD } =
@@ -108,8 +115,11 @@ async function ask(title: string, content: string, wantsText: boolean) {
   if (!AI_API_KEY || !AI_BASE_URL || !AI_MODEL || failures >= MAX_FAILURES) {
     return null;
   }
-  const limit = Number(AI_MONTHLY_LIMIT_USD);
-  if (!((await aiCostThisMonth()) + SAFE_MARGIN <= limit)) {
+  const limit = isInitialFill
+    ? INITIAL_FILL_LIMIT_USD
+    : Number(AI_MONTHLY_LIMIT_USD);
+  if (!((await aiCost(isInitialFill)) + SAFE_MARGIN <= limit)) {
+    isLimitReached = true;
     return null;
   }
 
@@ -143,6 +153,7 @@ async function ask(title: string, content: string, wantsText: boolean) {
   const usageId = await addAiUsage({
     inputTokens: usage.prompt_tokens,
     outputTokens: usage.completion_tokens,
+    isInitialFill,
     costUsd: String(
       usage.prompt_tokens * PRICE.input +
         usage.completion_tokens * PRICE.output,

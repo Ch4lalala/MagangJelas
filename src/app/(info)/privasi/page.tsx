@@ -44,7 +44,7 @@ export default function PrivacyPage() {
         </Explanation>
         <Explanation title="Menghapus data">
           Kalau catatan laporanmu memuat data pribadi dan mau dihapus, kirim
-          email ke kami. Salinan di cadangan kami baru hilang setelah 14 hari.
+          email ke kami. Salinan di cadangan kami baru hilang setelah 30 hari.
         </Explanation>
         <Explanation title="Ada pertanyaan?">
           Hubungi kami lewat email di {contactEmail}.

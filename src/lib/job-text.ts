@@ -7,7 +7,7 @@ const CLOSING_SOON_DAYS = 7;
 const NEW_DAYS = 2;
 
 export function getMarker(
-  job: Pick<Job, "closesAt"> & { publishedAt: Date },
+  job: Pick<Job, "closesAt"> & { postedAt: Date },
   now: Date,
 ) {
   const today = dateInWib(now);
@@ -16,7 +16,7 @@ export function getMarker(
     if (days <= CLOSING_SOON_DAYS)
       return { kind: "closingSoon", days } as const;
   }
-  if (daysBetween(dateInWib(job.publishedAt), today) <= NEW_DAYS) {
+  if (daysBetween(dateInWib(job.postedAt), today) <= NEW_DAYS) {
     return { kind: "new" } as const;
   }
   return job.closesAt

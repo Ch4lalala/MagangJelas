@@ -202,7 +202,7 @@ Cara web membaca halaman karier:
 
 Cara web memakai petunjuk dari LinkedIn:
 
-- Sekali sehari web meminta lowongan magang IT di Indonesia yang tayang dalam 24 jam terakhir lewat Apify, paling banyak 100.
+- Sekali sehari web meminta lowongan magang IT di Indonesia yang tayang dalam 7 hari terakhir lewat Apify, paling banyak 100.
 - AI membaca isinya sekali untuk mengambil data: posisi, kota, mode kerja, lama magang, bayaran, dan keahlian. Yang bukan IT, unpaid, atau memungut biaya langsung dibuang. Isi aslinya dan nama perekrut tidak disimpan.
 - Kalau lamarannya lewat situs perusahaan, web mencari halaman resminya. Kalau ketemu, halaman itulah yang dibaca dan masuk antrean, lalu perusahaannya ikut dipantau setelah disetujui.
 - Kalau tidak ketemu, lowongannya masuk antrean dengan tanda “Hanya di LinkedIn”. Tombol setujunya aktif setelah admin membuka halamannya dan mencentang bahwa magangnya benar-benar dibayar. Yang tampil hanya datanya, dengan tautan ke LinkedIn untuk penjelasan lengkapnya.
@@ -247,7 +247,7 @@ ya
 
 Kedua sumber melewati pemeriksaan yang sama, jadi aturannya cukup dijaga di satu tempat.
 
-Pada desktop, menunya di kiri dan dikelompokkan: Magang (Lowongan, Tersimpan, Lamaran saya), Dokumen (CV, Cover letter), dan Akun (Profil, Pengaturan). Di paling bawah menu ada foto, nama, dan email pengguna, atau tombol “Masuk atau daftar” kalau belum login. Fotonya dari akun Google, dan diganti inisial kalau tidak ada. Pada HP, menunya di bawah layar: Lowongan, Lamaran saya, Dokumen, dan Profil. Letak Tersimpan dan Pengaturan di HP ditentukan saat layar HP digambar. Lowongan selalu menjadi halaman pertama dan tidak meminta login. Menu lain tetap bisa dibuka, tetapi isinya penjelasan singkat dan tombol “Masuk atau daftar”. Di Pengaturan, bahasa bisa diganti tanpa login.
+Pada desktop, menunya di kiri dan dikelompokkan: Magang (Lowongan, Tersimpan, Lamaran saya), Dokumen (CV, Cover letter), dan Akun (Profil, Pengaturan). Di paling bawah menu ada foto, nama, dan email pengguna, atau tombol “Masuk atau daftar” kalau belum login. Fotonya dari akun Google, dan diganti inisial kalau tidak ada. Pada HP, menunya di bawah layar: Lowongan, Lamaran saya, Dokumen, dan Profil. Letak Tersimpan dan Pengaturan di HP ditentukan saat layar HP digambar. Lowongan selalu menjadi halaman pertama dan tidak meminta login. Menu lain tetap bisa dibuka, tetapi isinya penjelasan singkat dan tombol “Masuk atau daftar”.
 
 Menu kiri tidak tampil di halaman masuk, cek email, isi nama akun baru, dan error saat masuk. Bagian atasnya hanya nama MagangJelas dan tautan “Kembali ke lowongan”. Halaman 500, 503, dan internet terputus juga tanpa menu, tetapi memakai tombolnya sendiri.
 
@@ -377,5 +377,4 @@ Drafnya ada di [file Figma MagangJelas](https://www.figma.com/design/JaJdVP2POYg
 - [ ] Apakah target 100 pengunjung dalam 30 hari pas?
 - [x] Domain: magangjelas.web.id
 - [ ] Apakah 14 hari pas sebagai batas “belum ada kabar”?
-- [ ] Alamat email kontak untuk halaman aturan lowongan dan kebijakan privasi
 - [ ] Apakah 30 hari pas sebagai lama penyimpanan cadangan? Selama itu data akun yang dihapus masih ada di cadangan

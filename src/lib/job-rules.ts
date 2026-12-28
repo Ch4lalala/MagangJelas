@@ -23,7 +23,7 @@ type Job = Pick<
   Partial<
     Pick<
       typeof jobs.$inferSelect,
-      "evidence" | "foundVia" | "needsOfficialSearch" | "publishedAt"
+      "evidence" | "foundVia" | "needsOfficialSearch" | "postedAt"
     >
   >;
 
@@ -200,13 +200,10 @@ function findPaid(job: Job) {
 
 export const mentionsPay = (job: Job) => findPaid(job) !== null;
 
-export const isStale = (
-  job: Pick<Job, "closesAt" | "publishedAt">,
-  now: Date,
-) =>
+export const isStale = (job: Pick<Job, "closesAt" | "postedAt">, now: Date) =>
   !job.closesAt &&
-  !!job.publishedAt &&
-  daysBetween(dateInWib(job.publishedAt), dateInWib(now)) > OLD_AFTER_DAYS;
+  !!job.postedAt &&
+  daysBetween(dateInWib(job.postedAt), dateInWib(now)) > OLD_AFTER_DAYS;
 
 const quoteText = (quote?: string) => (quote ? ` Kutipannya: “${quote}”.` : "");
 
@@ -229,8 +226,8 @@ export function checkRules(job: Job, now: Date): Rule[] {
     ...job.skills,
   ].join(", ");
   const oldSince =
-    job.publishedAt && isStale(job, now)
-      ? dateText(dateInWib(job.publishedAt), "numeric")
+    job.postedAt && isStale(job, now)
+      ? dateText(dateInWib(job.postedAt), "numeric")
       : null;
   const isClosed = job.closesAt !== null && job.closesAt < dateInWib(now);
 

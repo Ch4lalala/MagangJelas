@@ -67,7 +67,7 @@ function readCard(
     payCurrency: text("payCurrency") || "IDR",
     payPeriod,
     closesAt: text("closesAt") || null,
-    publishedAt:
+    postedAt:
       publishedOn && publishedOn < dateInWib(now) ? new Date(publishedOn) : now,
   };
 }
@@ -274,9 +274,7 @@ export function JobForm({
                 name="publishedOn"
                 type="date"
                 max={today}
-                defaultValue={
-                  job?.publishedAt ? dateInWib(job.publishedAt) : today
-                }
+                defaultValue={job?.postedAt ? dateInWib(job.postedAt) : today}
                 error={errors.publishedOn}
               />
               <TextField

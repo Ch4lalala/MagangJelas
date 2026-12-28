@@ -10,10 +10,11 @@ Isi yang belum diputuskan pemilik jangan dikarang. Pakai nilai sementara di satu
 
 | Yang belum ada | Nilai sementara |
 | --- | --- |
-| Email kontak | Teks "[email kontak]" yang mudah dicari, dan web belum boleh tayang selama masih ada |
 | Daftar perusahaan | Perusahaan karangan di data contoh |
 | Lama data di cadangan | 30 hari, ditulis di kebijakan privasi |
 | Kunci Resend, Google, SumoPod AI, Apify, dan Brave | Email ditulis ke folder lokal saat pengembangan. Pencarian dan AI dilewati |
+
+Halaman `/privasi` hanya menyebut data yang sudah disimpan. Setiap langkah yang menyimpan data baru dari pengguna juga menambahkannya di halaman itu, dengan teks dari layar kebijakan-privasi.
 
 Data contoh dibuat dengan `npm run db:seed`, minimal 30 lowongan yang mencakup: tanpa angka bayaran, mata uang asing, tanpa tanggal tutup, tutup hari ini, sudah tutup, tanpa kota, tanpa logo, judul sangat panjang, asli berbahasa Inggris, dan hanya ada di LinkedIn (tanpa penjelasan). Nama perusahaannya karangan. Seed harus menolak berjalan di server asli.
 
@@ -108,13 +109,14 @@ Hanya `ADMIN_EMAIL` yang bisa masuk, lewat tautan email 15 menit.
 - Layar: [admin-antrean](https://www.figma.com/design/JaJdVP2POYghJX4Z9OGVMG?node-id=5-236), [admin-laporan](https://www.figma.com/design/JaJdVP2POYghJX4Z9OGVMG?node-id=128-10961), [admin-perusahaan](https://www.figma.com/design/JaJdVP2POYghJX4Z9OGVMG?node-id=5-328), [admin-tambah-lowongan](https://www.figma.com/design/JaJdVP2POYghJX4Z9OGVMG?node-id=129-10993)
 - Bagian: [Kotak centang](https://www.figma.com/design/JaJdVP2POYghJX4Z9OGVMG?node-id=113-9738), [Kolom isian](https://www.figma.com/design/JaJdVP2POYghJX4Z9OGVMG?node-id=2-68), [Logo](https://www.figma.com/design/JaJdVP2POYghJX4Z9OGVMG?node-id=134-14491)
 
-Antrean, setujui, ubah, tolak, tambah manual, laporan, dan perusahaan.
+Antrean, setujui, ubah, tolak, tambah manual, laporan, perusahaan, dan tombol keluar.
 
 **Buktikan:**
 - Tambah lowongan, pastikan belum tampil di daftar, setujui, lalu lihat di daftar.
 - Lowongan berjudul "unpaid" dengan angka gaji tidak bisa disetujui tanpa peringatan aturan A4.
 - Menolak tanpa alasan tidak bisa.
 - Satu lowongan dengan tiga laporan muncul sebagai satu baris. Sembunyikan, lalu periksa daftarnya.
+- Setelah keluar, halaman admin menjawab 404, juga dengan cookie login yang lama.
 
 ### 1.8 Pengambilan otomatis dan pembacaan dengan AI
 

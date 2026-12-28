@@ -21,6 +21,8 @@ vi.mock("../db/intake.ts", async (original) => ({
   addFoundJob: vi.fn(async () => "added" as const),
   listCompaniesWithoutLogo: vi.fn(async () => []),
   addFoundLogo: vi.fn(),
+  addAiUsage: async () => 1,
+  aiCost: vi.fn(async () => 0),
 }));
 
 const opened: string[] = [];
@@ -57,11 +59,14 @@ const company = (id: number, status: "watched" | "blocked", host: string) =>
     careersUrl: addressOf(host, "/karier"),
     manualReason: null,
   }) as Awaited<ReturnType<typeof intake.listCompanies>>[number];
-const run = () =>
-  fetchJobs({
-    pauseMs: 0,
-    resolve: async () => [{ address: "127.0.0.1", family: 4 }],
-  });
+const run = (initialLinkedInLimit?: number) =>
+  fetchJobs(
+    {
+      pauseMs: 0,
+      resolve: async () => [{ address: "127.0.0.1", family: 4 }],
+    },
+    initialLinkedInLimit,
+  );
 
 beforeAll(async () => {
   await new Promise<void>((done) => server.listen(0, "127.0.0.1", done));
@@ -186,4 +191,51 @@ test("satu situs yang rusak tidak menghentikan pencarian logo berikutnya", async
   expect(errors.mock.calls.map(([context]) => context)).toEqual([
     "Perusahaan 1: logo gagal dicari:",
   ]);
+});
+
+test("pengisian awal membagi jatahnya, dan berhenti tanpa mencatat saat AI mati", async () => {
+  vi.spyOn(console, "warn").mockImplementation(() => {});
+  vi.spyOn(console, "error").mockImplementation(() => {});
+  vi.mocked(intake.listCompanies).mockResolvedValue([]);
+  vi.mocked(intake.listCompaniesWithoutLogo).mockResolvedValue([]);
+  vi.stubEnv("APIFY_TOKEN", "uji");
+  vi.stubEnv("BRAVE_SEARCH_API_KEY", "uji");
+  const asked: { limit: number; datePosted: string }[] = [];
+  let searches = 0;
+  vi.stubGlobal("fetch", async (url: string, init: RequestInit) => {
+    if (url.includes("brave")) {
+      searches++;
+      return Response.json({});
+    }
+    if (url.includes("ai.example")) return new Response("", { status: 503 });
+    const input = JSON.parse(String(init.body));
+    // Kata kunci pertama hasilnya sedikit, jadi sisanya untuk yang lain
+    const count = asked.push(input) === 1 ? 1 : input.limit;
+    return Response.json(
+      Array.from({ length: count }, (_, index) => ({
+        id: asked.length * 1000 + index,
+        title: "React Web Intern",
+        companyName: `PT Uji ${asked.length} ${index}`,
+      })),
+    );
+  });
+
+  await run(50);
+  expect(asked.map(({ limit }) => limit)).toEqual([
+    5, 5, 5, 5, 5, 5, 4, 4, 4, 4, 4, 4,
+  ]);
+  expect(new Set(asked.map(({ datePosted }) => datePosted))).toEqual(
+    new Set(["r2592000"]),
+  );
+  expect(intake.addFoundJob).toHaveBeenCalledTimes(50);
+  expect(searches).toBe(100);
+  expect(intake.takeFromDailyLimit).not.toHaveBeenCalled();
+
+  vi.mocked(intake.addFoundJob).mockClear();
+  vi.stubEnv("AI_API_KEY", "uji");
+  vi.stubEnv("AI_BASE_URL", "https://ai.example");
+  vi.stubEnv("AI_MODEL", "uji");
+  await run(50);
+  expect(vi.mocked(intake.addFoundJob).mock.calls.length).toBeLessThan(3);
+  expect(intake.skipPosting).not.toHaveBeenCalled();
 });

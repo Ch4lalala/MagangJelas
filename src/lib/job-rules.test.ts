@@ -57,9 +57,9 @@ test.each([
 });
 
 test("A7 meminta lowongan lama tanpa tanggal tutup dicek", () => {
-  const old = { closesAt: null, publishedAt: new Date("2023-01-06") };
+  const old = { closesAt: null, postedAt: new Date("2023-01-06") };
   expect(statusOf(old, "A7")).toBe("check");
-  expect(statusOf({ ...old, publishedAt: now }, "A7")).toBe("passed");
+  expect(statusOf({ ...old, postedAt: now }, "A7")).toBe("passed");
   expect(statusOf({ ...old, closesAt: "2026-12-28" }, "A7")).toBe("passed");
 });
 

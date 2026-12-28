@@ -30,14 +30,19 @@ export async function addAiUsage(usage: typeof aiUsage.$inferInsert) {
   return id;
 }
 
-export async function aiCostThisMonth() {
+export async function aiCost(isInitialFill: boolean) {
   const [{ total }] = await db
     .select({
       total: sql`coalesce(sum(${aiUsage.costUsd}), 0)`.mapWith(Number),
     })
     .from(aiUsage)
     .where(
-      sql`${aiUsage.createdAt} >= date_trunc('month', now() at time zone 'Asia/Jakarta') at time zone 'Asia/Jakarta'`,
+      and(
+        eq(aiUsage.isInitialFill, isInitialFill),
+        isInitialFill
+          ? undefined
+          : sql`${aiUsage.createdAt} >= date_trunc('month', now() at time zone 'Asia/Jakarta') at time zone 'Asia/Jakarta'`,
+      ),
     );
   return total;
 }
@@ -337,6 +342,7 @@ export type FoundJob = Omit<
   | "sourceName"
   | "applyUrl"
   | "applyVia"
+  | "postedAt"
   | "publishedAt"
 > & {
   company: FoundCompany;
@@ -400,7 +406,7 @@ export const addFoundJob = (
       sourceName: sourceNameOf(found.sourceUrl, applyVia, company.name),
       applyUrl: found.sourceUrl,
       applyVia,
-      publishedAt:
+      postedAt:
         publishedOn && publishedOn <= dateInWib(now)
           ? new Date(`${publishedOn}T00:00:00+07:00`)
           : null,

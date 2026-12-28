@@ -1,0 +1,96 @@
+# Beda dari docker-compose.yml, supaya di laptop tidak memakai database pengembangan
+name: magangjelas-server
+
+# Menyala lagi setelah berhenti sendiri maupun setelah server dinyalakan ulang
+x-service: &service
+  restart: always
+  logging:
+    driver: json-file
+    options:
+      max-size: 10m
+      max-file: "3"
+
+x-app: &app
+  APP_URL: https://${DOMAIN:-magangjelas.web.id}
+  SITE_LAUNCHED: ${SITE_LAUNCHED:?}
+  DATABASE_URL: postgres://magangjelas:${POSTGRES_PASSWORD:?}@postgres:5432/magangjelas
+  ADMIN_EMAIL: ${ADMIN_EMAIL:?}
+  RESEND_API_KEY: ${RESEND_API_KEY:?}
+  EMAIL_FROM: ${EMAIL_FROM:?}
+
+services:
+  caddy:
+    <<: *service
+    image: caddy:2.11
+    mem_limit: 128m
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      DOMAIN: ${DOMAIN:-magangjelas.web.id}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./503.html:/srv/503.html:ro
+      - caddy:/data
+
+  web:
+    <<: *service
+    image: ghcr.io/ch4lalala/magangjelas-web:${IMAGE_TAG:?}
+    mem_limit: 768m
+    environment:
+      <<: *app
+      BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:?}
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  worker:
+    <<: *service
+    image: ghcr.io/ch4lalala/magangjelas-worker:${IMAGE_TAG:?}
+    mem_limit: 384m
+    environment:
+      <<: *app
+      AI_API_KEY: ${AI_API_KEY:?}
+      AI_BASE_URL: ${AI_BASE_URL:?}
+      AI_MODEL: ${AI_MODEL:?}
+      AI_MONTHLY_LIMIT_USD: ${AI_MONTHLY_LIMIT_USD:?}
+      BRAVE_SEARCH_API_KEY: ${BRAVE_SEARCH_API_KEY:?}
+      APIFY_TOKEN: ${APIFY_TOKEN:?}
+      R2_BUCKET: ${R2_BUCKET:?}
+      BACKUP_ENCRYPTION_KEY: ${BACKUP_ENCRYPTION_KEY:?}
+      RCLONE_CONFIG_R2_TYPE: s3
+      RCLONE_CONFIG_R2_PROVIDER: Cloudflare
+      RCLONE_CONFIG_R2_ENDPOINT: ${R2_ENDPOINT:?}
+      RCLONE_CONFIG_R2_ACCESS_KEY_ID: ${R2_ACCESS_KEY_ID:?}
+      RCLONE_CONFIG_R2_SECRET_ACCESS_KEY: ${R2_SECRET_ACCESS_KEY:?}
+      # Kuncinya hanya membuka satu bucket, jadi tidak bisa memeriksa daftarnya
+      RCLONE_CONFIG_R2_NO_CHECK_BUCKET: "true"
+      # Dibaca pg_dump, supaya kata sandinya tidak tampil di daftar proses
+      PGHOST: postgres
+      PGUSER: magangjelas
+      PGDATABASE: magangjelas
+      PGPASSWORD: ${POSTGRES_PASSWORD:?}
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  postgres:
+    <<: *service
+    image: postgres:18
+    # Galat kueri mengutip isi yang ditolak. Aplikasi sudah mencatatnya tanpa isinya
+    command: postgres -c log_min_messages=log
+    mem_limit: 1g
+    environment:
+      POSTGRES_USER: magangjelas
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?}
+      POSTGRES_DB: magangjelas
+    volumes:
+      - postgres:/var/lib/postgresql
+    healthcheck:
+      test: pg_isready -U magangjelas -h localhost
+      interval: 5s
+      retries: 30
+
+volumes:
+  caddy:
+  postgres:
