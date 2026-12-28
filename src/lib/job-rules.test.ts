@@ -70,6 +70,12 @@ test.each([
   ["Suka kopi (coffee) dan depositori data", false],
   ["Magang berbayar, dibayar setiap bulan", false],
   ["Paid internship fee.", false],
+  [
+    "Paid internship fee.\nMembuat dan menguji aplikasi web bersama tim.",
+    false,
+  ],
+  ["Internship fee\nRequirements\nMust be a final-year student", false],
+  ["You will get an internship fee. Must be a final-year student.", false],
   ["Mendapat uang saku dan internship fee setiap bulan", false],
   ["We pay a monthly internship fee", false],
   ["Participants must pay an internship fee", true],
@@ -81,6 +87,8 @@ test.each([
   ["Internship fee\nRp 750.000, dilunasi di awal", true],
   ["Benefits:\n- Internship fee\n- Certificate", false],
   ["Benefits: lunch, internship fee, and laptop", false],
+  ["- Uang saku magang (paid internship fee)", false],
+  ["- Magang dibayar (paid internship fee)", false],
   ["Internship fee Rp 1.500.000/bulan", false],
   ["You will receive an internship fee of IDR 1,500,000", false],
   ["Internship fee ditanggung perusahaan setiap bulan", false],
@@ -117,6 +125,15 @@ test.each([
   "Internship fee applies to all participants",
   "Monthly internship fee of Rp 300.000 for facilities",
   "Internship fee Rp 400.000 per bulan ditransfer ke rekening kami",
+  "Peserta wajib menyiapkan internship fee Rp 300.000 per bulan.",
+  "Internship fee bulanan ditagih setiap tanggal 1.",
+  "Internship fee is Rp 300.000 per month, to be paid to the company.",
+  "Internship fee (per month) is the intern's responsibility.",
+  "Internship fee Rp 300.000 per bulan. Wajib dilunasi setiap tanggal 1.",
+  "Kewajiban peserta:\n- Internship fee Rp 300.000 per bulan",
+  "Kami menerima internship fee Rp 300.000 per bulan",
+  "Peserta memberikan internship fee setiap bulan",
+  "Rp 300.000 per bulan harus dibayar peserta",
 ])("uang dari peserta tidak lolos A1 dan A3: %s", (description) => {
   const change = { payMin: null, payMax: null, description };
   expect(statusOf(change, "A1")).toBe("check");

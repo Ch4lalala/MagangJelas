@@ -37,38 +37,36 @@ export type Rule = {
 const OLD_AFTER_DAYS = 90;
 
 const feeWords =
-  /(?<!\p{L})(biaya|deposit|(?<!(?:internship|intern|paid|monthly) )fees?|pendaftaran berbayar|uang (?:jaminan|muka|pangkal|pendaftaran))(?!\p{L})/iu;
+  /(?<!\p{L})(biaya|deposit|iuran|kontribusi peserta|(?<!(?:internship|intern|paid|monthly) )fees?|pendaftaran berbayar|uang (?:jaminan|muka|pangkal|pendaftaran)|(?:dibayar|ditanggung|dilunasi|ditransfer)(?:kan)?(?: oleh)? peserta|(?:wajib|harus) (?:di|mem)?bayar(?:kan)?|(?:wajib|harus) (?:di|men)?transfer|must be (?:paid|transferred)|paid by (?:the |each )?(?:interns?|participants?|students?)|(?:interns?|participants?|students?|you) (?:must|have to|need to|are required to) pay)(?!\p{L})/iu;
 
-// “Internship fee” bisa uang untuk peserta, bisa juga uang dari peserta. Kalau kalimatnya tidak jelas, admin yang memastikan
+// “Internship fee” bisa uang untuk peserta, bisa juga uang dari peserta. Jadi hanya lolos kalau semua kata di kalimatnya dikenal, selebihnya admin yang memastikan
 const internFee =
-  "(?:(?:paid|monthly|competitive|attractive) )*(?:internship|intern|paid|monthly) fees?(?!\\p{L})";
-const internFeeWords = new RegExp(`(?<!\\p{L})${internFee}`, "iu");
-const endsWithInternFee = new RegExp(
-  `(?<!\\p{L})${internFee}[^\\p{L}\\d]*$`,
-  "iu",
+  "(?<!\\p{L})(?:(?:paid|monthly|competitive|attractive) )*(?:internship|intern|paid|monthly) fees?(?!\\p{L})";
+const internFeeWords = new RegExp(internFee, "iu");
+const endsWithInternFee = new RegExp(`${internFee}[^\\p{L}\\d]*$`, "iu");
+const givenPhrases =
+  /(?<!\p{L})(?:(?:(?:you|kamu|anda|interns?|peserta|mahasiswa)(?:'ll)? )?(?:(?:will|akan|also|juga) )*(?:receives?|gets?|earns?|menerima|mendapat(?:kan)?|dapat(?:kan)?|memperoleh)|(?:we|kami|(?:the |our )?company|perusahaan)(?:'ll)? (?:(?:will|akan|also|juga) )*(?:gives?|provides?|offers?|pays?|memberi(?:kan)?|menyediakan|menawarkan|membayar(?:kan)?|bayar)(?: (?:you|kamu|interns?|peserta))?|(?:you|interns?)(?:'ll)? (?:(?:will|are|be) )+(?:paid|given)|(?:kamu|peserta) (?:akan )?(?:dibayar|diberi(?:kan)?)|(?:provided|given|paid|covered) by (?:the |our )?company|(?:diberikan|dibayar(?:kan)?|ditanggung) (?:oleh )?perusahaan|magang (?:ini )?(?:dibayar|berbayar))(?!\p{L})/giu;
+const isGivenDirectly = new RegExp(`§ (?:\\p{L}+ ){0,3}${internFee}`, "iu");
+const isPaidOrRegular =
+  /(?<!\p{L})(?:paid (?:monthly )?(?:internship|intern) fee|monthly|bulanan|bulan|bln|month|mo|jam|hour|hari|day|minggu|week)(?!\p{L})/iu;
+const neutralWords = new Set(
+  `a an the of and plus dan serta sebesar mulai hingga sampai per setiap tiap each every is will be akan also juga
+  bulan bln month mo monthly bulanan minggu week hari day jam hour rp idr usd sgd rupiah juta jt ribu rb k million
+  provided given diberikan tersedia available competitive kompetitif attractive menarik
+  benefit benefits fasilitas perks keuntungan kompensasi compensation what you yang kamu
+  magang uang saku allowance stipend bonus transport transportasi lunch makan siang meals snack snacks coffee laptop
+  certificate sertifikat e mentoring mentor mentorship bpjs insurance asuransi experience pengalaman flexible working hours`.split(
+    /\s+/,
+  ),
 );
-const amountWords =
-  /(?:rp|idr|usd|sgd|\$)\.? ?\d|\d ?(?:juta|jt|ribu|rb|k|million|usd|idr|rupiah)(?!\p{L})|\d[.,]\d{3}/iu;
+// Hanya untuk memutuskan apakah kalimat atau judul di sebelahnya ikut dibaca
 const chargeWords =
-  /(?<!\p{L})(payable|due|(?:non-?)?refund\p{L}*|cover(?:s|ing)?|charg\p{L}*|collect\p{L}*|from (?:the |each |all )?(?:interns?|participants?|students?)|proof of|bukti|must be paid|paid (?:before|upfront|up front|in advance)|by (?:the |each |all )?(?:interns?|participants?|students?|applicants?|candidates?)|before|sebelum|(?<!(?:we|we will|company|company will|kami|kami akan|perusahaan|perusahaan akan) )(?:pay|bayar|membayar)|dibayar(?:kan)? (?:oleh|peserta|mahasiswa|saat|di (?:muka|awal))|(?:di|me)nanggung|ditanggung(?! (?:oleh )?(?:perusahaan|kami))|(?:di|me)lunasi|pelunasan|lunas|dikenakan|dikenai|ditarik|menarik|per (?:peserta|participant)|dibebankan|dipungut|disetor\p{L}*|menyetor|transfer (?:ke|to)|rekening kami|our account|(?:ke|kepada) kami|to us|(?:di)?cicil\p{L}*|(?:di)?angsur\p{L}*|install?ments?|asrama|dormitory|(?:for|untuk) (?:the |your )?(?:facilit\p{L}*|fasilitas|access|akses|certificate|sertifikat|training|pelatihan|materi\p{L}*|modul\p{L}*|registration|pendaftaran|enrol\p{L}*))(?!\p{L})/iu;
-const givenWords = (gap: string) =>
-  new RegExp(
-    `(?<!\\p{L})(?:(?:di|men)?dapat(?:kan)?|menerima|memperoleh|(?:di|mem)beri(?:kan)?|menyediakan|receiv\\p{L}*|gets?|earn\\p{L}*|provid\\p{L}*|offer\\p{L}*|giv\\p{L}*|(?:we|company|kami|perusahaan)(?: will| akan)? (?:pays?|bayar|membayar)|paid an?|benefits?|fasilitas|keuntungan|kompensasi|compensation):?${gap}(?:(?!(?:with|by|dengan|untuk|for|setelah|after)(?!\\p{L}))\\p{L}+${gap}){0,4}${internFee}`,
-    "iu",
-  );
-const givenWithAmount = givenWords(" ");
-const givenInList = givenWords("[^\\p{L}\\d]+");
-const regularFee = new RegExp(
-  `(?<!\\p{L})(?:(?:paid|monthly) (?:monthly )?(?:internship|intern) fee|${internFee}(?: (?:is|will be|akan))? (?:provided|given|diberikan|tersedia|available)(?!\\p{L})|${internFee}.*(?:(?<!\\p{L})(?:monthly|bulanan|(?:per|setiap|tiap|each|every|a) (?:bulan|month|jam|hour|hari|day|minggu|week))|/ ?(?:bulan|bln|month|mo|jam|hour|hari|day|minggu|week))(?!\\p{L}))`,
-  "iu",
-);
-const listedFee = new RegExp(
-  `(?:^[^\\p{L}\\d]*|[,&+/:] ?|(?<!\\p{L})(?:and|dan) )${internFee}(?:[^\\p{L}\\d]*$| ?[,&+/]| (?:and|dan)(?!\\p{L}))`,
-  "iu",
-);
+  /(?<!\p{L})(kewajiban|obligations?|responsibility|payable|due|pay|paid by|\p{L}*bayar\p{L}*|\p{L}*tanggung\p{L}*|\p{L}*lunas\p{L}*|\p{L}*tagih\p{L}*|\p{L}*transfer\p{L}*|\p{L}*setor\p{L}*|\p{L}*cicil\p{L}*|refund\p{L}*|non-refundable|charg\p{L}*|debit|rekening|account)(?!\p{L})/iu;
+const demandHeading =
+  /(?<!\p{L})(\p{L}*syarat\p{L}*|requirements?|wajib|harus|must|peserta|participants?)(?!\p{L})/iu;
 
 const paidWords =
-  /(?<!\p{L})(?<!(?:tanpa|tidak ada|tidak dapat|tidak mendapat|tidak mendapatkan|tidak menyediakan|no|not|without) )(paid(?! (?:ads?|advertis\p{L}*|by|campaigns?|leave|media|marketing|search|social|time|traffic)(?!\p{L}))|dibayar(?! oleh peserta)|digaji|(?:magang|internship|intern) (?:\p{L}+ ){0,3}berbayar|uang saku(?! (?:belum|tidak)(?!\p{L}))|stipends?|allowances?|internship fees?|honorarium|(?:dapat|mendapat|mendapatkan|menerima) (?:gaji|upah|bayaran|honor|insentif)|(?:gaji|insentif) (?:bulanan|kompetitif|menarik)|(?:monthly|competitive) salary)(?!\p{L})/iu;
+  /(?<!\p{L})(?<!(?:tanpa|tidak ada|tidak dapat|tidak mendapat|tidak mendapatkan|tidak menyediakan|no|not|without|must be|to be|harus|wajib) )(paid(?! (?:ads?|advertis\p{L}*|by|campaigns?|leave|media|marketing|search|social|time|traffic)(?!\p{L}))|dibayar(?! oleh peserta)|digaji|(?:magang|internship|intern) (?:\p{L}+ ){0,3}berbayar|uang saku(?! (?:belum|tidak)(?!\p{L}))|stipends?|allowances?|internship fees?|honorarium|(?:dapat|mendapat|mendapatkan|menerima) (?:gaji|upah|bayaran|honor|insentif)|(?:gaji|insentif) (?:bulanan|kompetitif|menarik)|(?:monthly|competitive) salary)(?!\p{L})/iu;
 const unpaidWords =
   /(?<!\p{L})((?:un|non|not)[ -]*paid|tidak (?:di ?bayar|di ?gaji|berbayar)|(?:tanpa|tidak ada) (?:bayaran|gaji))(?!\p{L})/iu;
 
@@ -97,36 +95,72 @@ function findWords(rawText: string, words: RegExp) {
 
 function sentencesIn(text: string) {
   const sentences: string[] = [];
-  const parts = text
+  let heading = "";
+  let lastLine = "";
+  const lines = text
     .replace(/(internship|intern|paid|monthly)\s+(?=fees?\b)/gi, "$1 ")
-    .split(/\n|[;•]|(?<!\brp)[.!?](?=\s|$)/i)
-    .map((part) => plainText(part).trim())
+    .split("\n")
+    .map((line) => plainText(line).trim())
     .filter(Boolean);
-  for (const part of parts) {
-    const last = sentences.at(-1);
-    // Kalimat yang terpotong setelah “internship fee” dibaca bersama lanjutannya
-    const isContinued =
-      last &&
-      endsWithInternFee.test(last) &&
-      /^[^-*]/.test(part) &&
-      (chargeWords.test(part) || amountWords.test(part));
-    if (isContinued) sentences.splice(-1, 1, `${last} ${part}`);
-    else sentences.push(part);
+  for (const line of lines) {
+    const isItem = /^[-*•]/.test(line);
+    const isUnderHeading =
+      (isItem || heading.endsWith(":")) &&
+      (demandHeading.test(heading) || chargeWords.test(heading));
+    const parts = line
+      .split(/[;•]|(?<!\brp)[.!?](?=\s|$)/i)
+      .map((part) => part.trim())
+      .filter(Boolean);
+    for (const [index, part] of parts.entries()) {
+      const last = sentences.at(-1) ?? "";
+      // Kalimat sesudah “internship fee” sering menjelaskan siapa yang membayar
+      const isContinued =
+        index > 0
+          ? internFeeWords.test(last) && chargeWords.test(part)
+          : !isItem &&
+            /(fees?|:)$/i.test(lastLine) &&
+            endsWithInternFee.test(last) &&
+            (chargeWords.test(part) ||
+              /(rp|idr|usd|\$)\.? ?\d|\d[.,]\d{3}|\d{5}/i.test(part));
+      if (isContinued) sentences.splice(-1, 1, `${last} ${part}`);
+      else sentences.push(isUnderHeading ? `${heading} ${part}` : part);
+    }
+    if (!isItem) heading = line;
+    lastLine = line;
   }
   return sentences;
 }
 
 function mayChargeIntern(sentence: string) {
   if (!internFeeWords.test(sentence)) return false;
-  if (chargeWords.test(sentence)) return true;
-  if (regularFee.test(sentence)) return false;
-  return amountWords.test(sentence)
-    ? !givenWithAmount.test(sentence)
-    : !givenInList.test(sentence) && !listedFee.test(sentence);
+  const marked = sentence.replace(/[‘’]/g, "'").replace(givenPhrases, "§");
+  const others = marked
+    .replace(new RegExp(internFee, "giu"), " ")
+    .match(/[\p{L}']+/gu);
+  if (others?.some((word) => !neutralWords.has(word.toLowerCase()))) {
+    return true;
+  }
+  return (
+    /\d/.test(sentence) &&
+    !isPaidOrRegular.test(sentence) &&
+    !isGivenDirectly.test(marked)
+  );
 }
 
-export const isUnclearPay = (quote?: string) =>
-  sentencesIn(quote ?? "").some(mayChargeIntern);
+const clearPayWords =
+  /(?<!\p{L})(gaji|salary|uang saku|allowance|stipend|honorarium|insentif|baseSalary)(?!\p{L})/iu;
+
+// Kutipan yang bisa berarti uang dari peserta tidak dianggap bayaran
+export const isUnclearPay = (quote = "", text = "") =>
+  sentencesIn(quote).some(
+    (sentence) =>
+      mayChargeIntern(sentence) ||
+      (feeWords.test(sentence) && !clearPayWords.test(sentence)),
+  ) ||
+  (internFeeWords.test(plainText(quote)) &&
+    sentencesIn(text).some(
+      (sentence) => mayChargeIntern(sentence) || feeWords.test(sentence),
+    ));
 
 function findFee(job: Job) {
   if (job.evidence?.mentionsFee) {
@@ -147,7 +181,7 @@ function findFee(job: Job) {
 export const mentionsFee = (job: Job) => findFee(job) !== null;
 
 function findPaid(job: Job) {
-  if (job.evidence?.pay && !isUnclearPay(job.evidence.pay)) {
+  if (job.evidence?.pay && !isUnclearPay(job.evidence.pay, textOf(job))) {
     return "Tertulis dibayar, tanpa angka yang pasti.";
   }
   if (job.evidence?.mentionsPay) {
@@ -186,7 +220,9 @@ function linkedInSourceText(job: Job) {
 export function checkRules(job: Job, now: Date): Rule[] {
   const fee = findFee(job);
   const unpaid = findWords(textOf(job), unpaidWords);
-  const pay = isUnclearPay(job.evidence?.pay) ? null : payText(job, "long");
+  const pay = isUnclearPay(job.evidence?.pay, textOf(job))
+    ? null
+    : payText(job, "long");
   const paid = findPaid(job);
   const field = [
     ...job.roleGroups.map((group) => roleGroupText[group]),

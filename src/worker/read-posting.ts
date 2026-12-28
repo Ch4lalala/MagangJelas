@@ -68,7 +68,7 @@ export async function readPosting(
     evidence: { ...read.evidence, ...posting.evidence },
     // Kutipan LinkedIn tidak disimpan, jadi admin tidak bisa menilai sendiri angkanya
     ...(isLinkedInOnly &&
-      isUnclearPay(read.evidence.pay) && {
+      isUnclearPay(read.evidence.pay, text) && {
         ...noPay,
         evidence: { ...read.evidence, pay: undefined },
       }),
