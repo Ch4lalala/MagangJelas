@@ -65,7 +65,6 @@ export function ReviewForm({
                 hybrid: "Hybrid",
                 unknown: "Belum ditulis",
               }}
-              defaultValue={job.workMode}
               isSeparate
             />
           </div>
