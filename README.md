@@ -21,6 +21,10 @@ Buka <http://localhost:3000> untuk bahasa Indonesia dan <http://localhost:3000/e
 
 `npm run db:seed` menghapus isi tabel lowongan, perusahaan, dan laporan di database lokal, lalu mengisinya lagi dengan data contoh.
 
+## Masuk sebagai admin
+
+Isi `ADMIN_EMAIL` dan `BETTER_AUTH_SECRET` di `.env`, jalankan ulang `npm run dev`, lalu buka <http://localhost:3000/masuk>. Selama `RESEND_API_KEY` kosong, emailnya ditulis ke folder `.emails/`. Buka tautan di dalamnya untuk masuk ke `/admin`.
+
 ## Perintah
 
 | Perintah | Gunanya |

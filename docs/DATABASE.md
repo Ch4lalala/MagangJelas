@@ -60,6 +60,10 @@ Jangan menyimpan alamat IP pelapor. Batas spam memakai hash yang berganti setiap
 
 Dibuat oleh Better Auth. Tambahkan `role` (`student`, `admin`) dan `locale` di tabel pengguna. `role` tidak boleh bisa diisi dari sisi pengguna.
 
+### login_attempts
+
+`network_hash`, `count`, `started_at`. Batas 5 permintaan tautan masuk per jaringan setiap 15 menit. Alamat IP tidak disimpan, hanya hash dengan kunci rahasia.
+
 ## Tahap 2
 
 - **saved_jobs:** `user_id`, `job_id`, `created_at`, `deleted_at`. Unik per pengguna dan lowongan.

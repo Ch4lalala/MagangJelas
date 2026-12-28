@@ -173,5 +173,44 @@
       "closed": "Lowongan ini sudah tidak dibuka, jadi tidak perlu dilaporkan lagi."
     },
     "thanks": "Terima kasih"
+  },
+  "Login": {
+    "backToJobs": "Kembali ke lowongan",
+    "title": "Masuk",
+    "adminOnly": "Untuk saat ini khusus pengelola MagangJelas. Lowongannya bisa dibaca tanpa masuk.",
+    "checkEmail": "Buka emailmu untuk lanjut",
+    "linkSent": "Kalau {email} terdaftar, tautannya sudah dikirim ke sana dan berlaku 15 menit. Buka dari perangkat ini supaya langsung masuk.",
+    "notReceived": "Belum masuk? Cek folder spam, atau kirim ulang setelah 30 detik.",
+    "expired": "Tautan masuk sudah tidak berlaku",
+    "expiredHint": "Tautan hanya bisa dipakai sekali dan berlaku 15 menit. Kami bisa kirim yang baru ke {email}.",
+    "expiredHintNoEmail": "Tautan hanya bisa dipakai sekali dan berlaku 15 menit.",
+    "tooMany": "Terlalu banyak percobaan masuk",
+    "tooManyHint": "Tunggu 15 menit, lalu coba lagi. Lowongan tetap bisa dibaca tanpa masuk.",
+    "seeJobs": "Lihat lowongan",
+    "code": "Kode {code}"
+  },
+  "LoginForm": {
+    "email": "Email",
+    "emailPlaceholder": "nama@email.com",
+    "continue": "Lanjut dengan email",
+    "resend": "Kirim ulang",
+    "sending": "Mengirim…",
+    "status": {
+      "invalid": "Alamat emailnya belum benar. Contohnya nama@email.com.",
+      "failed": "Belum terkirim. Periksa internetmu atau coba lagi sebentar lagi.",
+      "sent": "Kalau emailnya terdaftar, tautan baru sudah dikirim."
+    },
+    "sendNew": "Kirim tautan baru",
+    "changeEmail": "Ganti email"
+  },
+  "LoginEmail": {
+    "subject": "Tautan masuk MagangJelas",
+    "text": "Buka tautan ini untuk masuk ke MagangJelas:\n\n{url}\n\nTautannya berlaku 15 menit dan hanya bisa dipakai sekali. Kalau kamu tidak memintanya, abaikan email ini."
+  },
+  "Admin": {
+    "name": "MagangJelas admin",
+    "menu": "Menu admin",
+    "queue": "Antrean",
+    "waiting": "{count, number} lowongan menunggu"
   }
 }

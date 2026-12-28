@@ -173,5 +173,44 @@
       "closed": "This job is no longer open, so there is no need to report it."
     },
     "thanks": "Thank you"
+  },
+  "Login": {
+    "backToJobs": "Back to jobs",
+    "title": "Sign in",
+    "adminOnly": "For now, only for the people who run MagangJelas. You can read every job without signing in.",
+    "checkEmail": "Open your email to continue",
+    "linkSent": "If {email} is registered, the link is on its way there and works for 15 minutes. Open it on this device to sign in right away.",
+    "notReceived": "Nothing yet? Check your spam folder, or send it again after 30 seconds.",
+    "expired": "This sign-in link no longer works",
+    "expiredHint": "A link works once and lasts 15 minutes. We can send a new one to {email}.",
+    "expiredHintNoEmail": "A link works once and lasts 15 minutes.",
+    "tooMany": "Too many sign-in attempts",
+    "tooManyHint": "Wait 15 minutes, then try again. You can still read jobs without signing in.",
+    "seeJobs": "See jobs",
+    "code": "Code {code}"
+  },
+  "LoginForm": {
+    "email": "Email",
+    "emailPlaceholder": "name@email.com",
+    "continue": "Continue with email",
+    "resend": "Send again",
+    "sending": "Sending…",
+    "status": {
+      "invalid": "That email address does not look right. Example: name@email.com.",
+      "failed": "Not sent yet. Check your internet connection or try again shortly.",
+      "sent": "If the email is registered, a new link is on its way."
+    },
+    "sendNew": "Send a new link",
+    "changeEmail": "Change email"
+  },
+  "LoginEmail": {
+    "subject": "Your MagangJelas sign-in link",
+    "text": "Open this link to sign in to MagangJelas:\n\n{url}\n\nIt works once and lasts 15 minutes. If you did not ask for it, ignore this email."
+  },
+  "Admin": {
+    "name": "MagangJelas admin",
+    "menu": "Admin menu",
+    "queue": "Queue",
+    "waiting": "{count, plural, one {# job} other {# jobs}} waiting"
   }
 }

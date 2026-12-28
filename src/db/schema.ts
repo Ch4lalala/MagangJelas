@@ -1,7 +1,9 @@
 import { sql } from "drizzle-orm";
 import {
+  boolean,
   check,
   date,
+  index,
   integer,
   jsonb,
   numeric,
@@ -66,6 +68,7 @@ export const reportReason = pgEnum("report_reason", [
   "other",
 ]);
 export const reportStatus = pgEnum("report_status", ["new", "done"]);
+export const userRole = pgEnum("user_role", ["student", "admin"]);
 
 const id = () => integer().primaryKey().generatedAlwaysAsIdentity();
 const timestamptz = () => timestamp({ withTimezone: true });
@@ -166,4 +169,76 @@ export const aiUsage = pgTable("ai_usage", {
   outputTokens: integer().notNull(),
   costUsd: numeric().notNull(),
   createdAt: timestamptz().notNull().defaultNow(),
+});
+
+// Bentuk empat tabel berikut mengikuti Better Auth
+export const users = pgTable("users", {
+  id: text().primaryKey(),
+  name: text().notNull(),
+  email: text().notNull().unique(),
+  emailVerified: boolean().notNull().default(false),
+  image: text(),
+  role: userRole().notNull().default("student"),
+  locale: language().notNull().default("id"),
+  createdAt: timestamptz().notNull().defaultNow(),
+  updatedAt: timestamptz().notNull().defaultNow(),
+});
+
+const userId = () =>
+  text()
+    .notNull()
+    .references(() => users.id, { onDelete: "cascade" });
+
+export const sessions = pgTable(
+  "sessions",
+  {
+    id: text().primaryKey(),
+    token: text().notNull().unique(),
+    userId: userId(),
+    expiresAt: timestamptz().notNull(),
+    ipAddress: text(),
+    userAgent: text(),
+    createdAt: timestamptz().notNull().defaultNow(),
+    updatedAt: timestamptz().notNull().defaultNow(),
+  },
+  (session) => [index().on(session.userId)],
+);
+
+export const accounts = pgTable(
+  "accounts",
+  {
+    id: text().primaryKey(),
+    accountId: text().notNull(),
+    providerId: text().notNull(),
+    userId: userId(),
+    accessToken: text(),
+    refreshToken: text(),
+    idToken: text(),
+    accessTokenExpiresAt: timestamptz(),
+    refreshTokenExpiresAt: timestamptz(),
+    scope: text(),
+    password: text(),
+    createdAt: timestamptz().notNull().defaultNow(),
+    updatedAt: timestamptz().notNull().defaultNow(),
+  },
+  (account) => [index().on(account.userId)],
+);
+
+export const verifications = pgTable(
+  "verifications",
+  {
+    id: text().primaryKey(),
+    identifier: text().notNull(),
+    value: text().notNull(),
+    expiresAt: timestamptz().notNull(),
+    createdAt: timestamptz().notNull().defaultNow(),
+    updatedAt: timestamptz().notNull().defaultNow(),
+  },
+  (verification) => [index().on(verification.identifier)],
+);
+
+export const loginAttempts = pgTable("login_attempts", {
+  networkHash: text().primaryKey(),
+  count: integer().notNull().default(1),
+  startedAt: timestamptz().notNull().defaultNow(),
 });

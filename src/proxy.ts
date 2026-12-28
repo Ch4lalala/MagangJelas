@@ -37,11 +37,15 @@ export async function proxy(request: NextRequest) {
 
   const slug = url.pathname.match(/^(?:\/en)?\/lowongan\/([^/]+)$/)?.[1];
   const job = slug && (await getPublishedJob(slug));
-  if (job && !job.isOpen) {
-    // Halaman di App Router tidak bisa memilih kode 410 sendiri
+  const status =
+    job && !job.isOpen
+      ? 410
+      : /^(?:\/en)?\/masuk\/terlalu-sering$/.test(url.pathname) && 429;
+  if (status) {
+    // Halaman di App Router tidak bisa memilih kode 410 atau 429 sendiri
     if (!prefix) url.pathname = `/id${url.pathname}`;
     return NextResponse.rewrite(url, {
-      status: 410,
+      status,
       headers: handleLocale(request).headers,
     });
   }
@@ -49,5 +53,5 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: "/((?!_next|.*\\..*).*)",
+  matcher: "/((?!_next|(?:admin|api)(?:/|$)|.*\\..*).*)",
 };
