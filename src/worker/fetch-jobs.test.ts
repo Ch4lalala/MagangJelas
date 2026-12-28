@@ -166,3 +166,24 @@ test("logo diambil dari situs resmi, dan dicari sekali saja", async () => {
     ["Logo:Perusahaan 2", "tidak ada logo yang bisa dipakai"],
   ]);
 });
+
+test("satu situs yang rusak tidak menghentikan pencarian logo berikutnya", async () => {
+  const errors = vi.spyOn(console, "error").mockImplementation(() => {});
+  vi.mocked(intake.listCompanies).mockResolvedValue([]);
+  vi.mocked(intake.listCompaniesWithoutLogo).mockResolvedValue([
+    company(1, "watched", "rusak"),
+    company(2, "watched", "asli"),
+  ]);
+  pages["rusak.sewabersama.example/"] = "<div>".repeat(10_000);
+  pages["asli.sewabersama.example/"] = '<link rel="icon" href="/logo.svg">';
+  await run();
+  expect(vi.mocked(intake.addFoundLogo).mock.calls.map(([id]) => id)).toEqual([
+    2,
+  ]);
+  expect(vi.mocked(intake.skipPosting).mock.calls).toEqual([
+    ["Logo:Perusahaan 2", "ketemu"],
+  ]);
+  expect(errors.mock.calls.map(([context]) => context)).toEqual([
+    "Perusahaan 1: logo gagal dicari:",
+  ]);
+});

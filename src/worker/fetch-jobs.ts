@@ -665,7 +665,10 @@ export async function fetchJobs(
           outcome = logo ? "ketemu" : "tidak ada logo yang bisa dipakai";
         } catch (error) {
           const reason = reasonOf(error);
-          if (!reason) throw error;
+          if (!reason) {
+            logError(`${company.name}: logo gagal dicari`, error);
+            continue;
+          }
           outcome = `dilewati karena ${reason}`;
         }
       }
