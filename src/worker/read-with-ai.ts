@@ -33,7 +33,7 @@ const answerForm = z.object({
   isInternship: z.boolean(),
   isIt: z.boolean(),
   isPaid: z.boolean().nullable(),
-  asksFee: z.boolean(),
+  asksFee: z.boolean().nullable(),
   isOpenToIndonesia: z.boolean().nullable(),
   companyName: text(100),
   city: text(60),
@@ -68,7 +68,7 @@ Reply with one JSON object and nothing else, with exactly these keys:
 - isInternship: true if this is one specific internship opening, false for articles, lists, courses, bootcamps, or permanent jobs.
 - isIt: true if the work is about IT: software, mobile, game, AI, data, cloud, security, digital product design, QA, IT support, networking, or digital product management.
 - isPaid: true if the text says interns are paid, false if it says unpaid, null if not written.
-- asksFee: true only if participants must pay something (registration, deposit, program fee).
+- asksFee: true only if participants must pay something (registration, deposit, program fee), otherwise false.
 - isOpenToIndonesia: true if it is located in Indonesia or explicitly accepts people in Indonesia, false if the internship itself takes place in another country, even when an Indonesian city is listed as its location, null if unclear.
 - companyName: the employer's name as written, or null.
 - city: the Indonesian city as written, or null.
@@ -88,6 +88,11 @@ const translate = `if sourceLanguage is "en", an Indonesian translation of the r
 const noDescription = "always null.";
 
 let failures = 0;
+
+// Worker berjalan berhari-hari, jadi gangguan kemarin tidak boleh mematikan AI hari ini
+export function startAiRound() {
+  failures = 0;
+}
 
 async function ask(title: string, content: string, wantsText: boolean) {
   const { AI_API_KEY, AI_BASE_URL, AI_MODEL, AI_MONTHLY_LIMIT_USD } =

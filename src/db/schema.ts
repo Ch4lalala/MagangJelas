@@ -142,6 +142,7 @@ export const jobs = pgTable(
       pay?: string;
       closesAt?: string;
       mentionsFee?: boolean;
+      isFeeUnclear?: boolean;
     }>(),
     missingSince: timestamptz(),
     // Kosong berarti ditambahkan admin

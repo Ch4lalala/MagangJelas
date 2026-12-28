@@ -348,6 +348,95 @@ test("isi lowongan LinkedIn tidak pernah tersimpan", async () => {
   });
 });
 
+for (const status of ["watched", "new"] as const) {
+  test(`situs yang meniru nama perusahaan ${status} tidak menempel ke perusahaannya`, async ({
+    page,
+  }) => {
+    const shown = await insertJob(`Tiru ${status}`, { status: "published" });
+    await db
+      .update(companies)
+      .set({ status })
+      .where(eq(companies.id, shown.companyId));
+    const site = `penipu-${status}.example`;
+    const sourceUrl = `https://${site}/${randomUUID()}`;
+    await addFoundJob(
+      {
+        title: "Web Intern",
+        company: {
+          name: companyName(`Tiru ${status}`),
+          websiteUrl: `https://${site}/`,
+          careersUrl: `https://${site}/karier`,
+        },
+        publishedOn: null,
+        sourceUrl,
+        sourceJobId: sourceUrl,
+        sourceLanguage: "id",
+      },
+      [],
+    );
+
+    const [original] = await db
+      .select()
+      .from(companies)
+      .where(eq(companies.id, shown.companyId));
+    expect(original).toMatchObject({
+      status,
+      websiteUrl: null,
+      careersUrl: null,
+    });
+    await page.goto(`/lowongan/${shown.slug}`);
+    await expect(
+      page.getByRole("heading", { name: shown.title }),
+    ).toBeVisible();
+    await expect(page.getByText("Buka situs perusahaan")).toHaveCount(0);
+
+    const [found] = await db
+      .select()
+      .from(jobs)
+      .where(eq(jobs.sourceJobId, sourceUrl));
+    await signIn(page);
+    await page.goto(`/admin?lowongan=${found.id}`);
+    await expect(
+      page.getByText(
+        `Perusahaan baru, pastikan perusahaannya asli. Situsnya ${site}`,
+      ),
+    ).toBeVisible();
+    await page.getByRole("button", { name: "Tolak dengan alasan" }).click();
+    await expect(page.getByLabel("Perusahaannya mencurigakan")).toBeVisible();
+  });
+}
+
+test("situs resmi yang ketemu menggantikan lowongan LinkedIn-nya", async () => {
+  const waiting = await insertJob("Resmi", {
+    sourceUrl: "https://www.linkedin.com/jobs/view/1",
+    applyVia: "job_board",
+    needsOfficialSearch: true,
+  });
+  const sourceUrl = `https://resmi.example/${randomUUID()}`;
+  await addFoundJob(
+    {
+      title: "Web Intern",
+      company: {
+        name: companyName("Resmi"),
+        websiteUrl: "https://resmi.example/",
+        careersUrl: null,
+      },
+      publishedOn: null,
+      sourceUrl,
+      sourceJobId: sourceUrl,
+      sourceLanguage: "id",
+      replaces: waiting.id,
+    },
+    [],
+  );
+  const rows = await db
+    .select({ id: jobs.id, website: companies.websiteUrl })
+    .from(jobs)
+    .innerJoin(companies, eq(companies.id, jobs.companyId))
+    .where(like(companies.name, `${companyName("Resmi")}%`));
+  expect(rows).toEqual([{ id: waiting.id, website: "https://resmi.example/" }]);
+});
+
 test("perusahaan baru yang mencurigakan diblokir beserta semua lowongannya", async ({
   page,
 }) => {

@@ -310,7 +310,6 @@ export function readPage(page: Page) {
     allText: `${pageTitle} ${allText}`,
     links,
     postings,
-    hasJobData: allPostings.length > 0,
     // Halaman yang isinya baru muncul setelah JavaScript berjalan
     isReadable: allPostings.length > 0 || allText.length >= MIN_TEXT,
     asSinglePosting: (knownTitle?: string) =>

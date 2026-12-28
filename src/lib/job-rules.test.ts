@@ -74,6 +74,10 @@ test.each([
   expect(statusOf({ description }, "A1")).toBe(found ? "check" : "passed");
 });
 
+test("A1 meminta dicek kalau AI tidak yakin soal biaya", () => {
+  expect(statusOf({ evidence: { isFeeUnclear: true } }, "A1")).toBe("check");
+});
+
 test.each([
   [{ roleGroups: [] }, "A2", "check"],
   [{ payMin: null, payMax: null }, "A3", "check"],

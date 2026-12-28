@@ -1,4 +1,4 @@
-import { and, eq, inArray, isNull, or, sql } from "drizzle-orm";
+import { and, eq, inArray, isNull, ne, or, sql } from "drizzle-orm";
 import { isOnLinkedIn, sourceNameOf } from "../lib/job-input.ts";
 import { siteOf } from "../lib/site-of.ts";
 import { dateInWib } from "../lib/wib.ts";
@@ -228,7 +228,11 @@ export const isSameSite = (company: Company, address: string) =>
     (url) => url && siteOf(url) === siteOf(address),
   );
 
-async function findOrAddCompany(tx: Transaction, found: FoundCompany) {
+async function findOrAddCompany(
+  tx: Transaction,
+  found: FoundCompany,
+  replaces?: number,
+) {
   const known = await tx.select().from(companies).orderBy(companies.id);
   const { id, websiteUrl, ...rest } = found;
   const byId = known.find((company) => company.id === id);
@@ -240,16 +244,30 @@ async function findOrAddCompany(tx: Transaction, found: FoundCompany) {
   const namesake = known.find((company) =>
     isSameCompany(company.name, found.name),
   );
-  if (namesake && (!websiteUrl || !namesake.websiteUrl)) {
-    if (!websiteUrl) return namesake;
-    const [updated] = await tx
-      .update(companies)
-      .set({ websiteUrl, careersUrl: namesake.careersUrl ?? found.careersUrl })
-      .where(eq(companies.id, namesake.id))
-      .returning();
-    return updated;
+  if (namesake && !websiteUrl) return namesake;
+  // Nama mudah ditiru, jadi alamat situs hanya diisi kalau belum ada lowongan lain yang ikut terpengaruh
+  if (namesake && !namesake.websiteUrl) {
+    const [otherJob] = await tx
+      .select({ id: jobs.id })
+      .from(jobs)
+      .where(
+        and(
+          eq(jobs.companyId, namesake.id),
+          replaces ? ne(jobs.id, replaces) : undefined,
+        ),
+      )
+      .limit(1);
+    const [updated] = otherJob
+      ? []
+      : await tx
+          .update(companies)
+          .set({ websiteUrl, careersUrl: found.careersUrl })
+          .where(
+            and(eq(companies.id, namesake.id), eq(companies.status, "new")),
+          )
+          .returning();
+    if (updated) return updated;
   }
-  // Namanya sama tetapi situsnya berbeda, jadi jangan dianggap perusahaan yang sudah dikenal
   const [added] = await tx
     .insert(companies)
     .values({
@@ -290,7 +308,7 @@ export const addFoundJob = (
   usageIds: number[],
 ) =>
   db.transaction(async (tx) => {
-    const company = await findOrAddCompany(tx, foundCompany);
+    const company = await findOrAddCompany(tx, foundCompany, replaces);
     if (company.status === "blocked") return "blocked";
 
     const applyVia = isOnLinkedIn(found.sourceUrl) ? "job_board" : "company";
@@ -299,11 +317,11 @@ export const addFoundJob = (
       .from(jobs)
       .where(
         and(
-          eq(jobs.companyId, company.id),
           live,
           or(
             replaces ? eq(jobs.id, replaces) : undefined,
             and(
+              eq(jobs.companyId, company.id),
               sameTitle(found.title),
               found.city
                 ? or(isNull(jobs.city), eq(jobs.city, found.city))
@@ -330,6 +348,7 @@ export const addFoundJob = (
         evidence: {
           ...figuresOnly(found.evidence ?? {}, found.closesAt, now),
           ...(found.evidence?.mentionsFee && { mentionsFee: true }),
+          ...(found.evidence?.isFeeUnclear && { isFeeUnclear: true }),
         },
       }),
       companyId: company.id,

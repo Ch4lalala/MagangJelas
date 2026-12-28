@@ -67,7 +67,12 @@ function findFee(job: Job) {
   if (job.evidence?.mentionsFee) {
     return "Halaman LinkedIn-nya menyebut biaya. Baca dulu di sana.";
   }
-  return findWords(job, feeWords);
+  return (
+    findWords(job, feeWords) ??
+    (job.evidence?.isFeeUnclear
+      ? "AI tidak yakin soal biayanya. Baca dulu halamannya."
+      : null)
+  );
 }
 
 export const mentionsFee = (job: Job) => findFee(job) !== null;

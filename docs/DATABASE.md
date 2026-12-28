@@ -40,7 +40,7 @@ Ini rancangan awal dari bagian "Data" di PRD. Nama tabel dan kolom boleh disesua
 | `reject_reason` | Wajib kalau ditolak |
 | `published_at`, `closes_at`, `last_checked_at` | `last_checked_at` diperbarui setiap kali lowongannya masih terlihat di sumbernya |
 | `verified_by_admin_at` | Wajib terisi sebelum lowongan "Hanya di LinkedIn" bisa disetujui. Tidak ikut diisi otomatis. Terisi juga saat admin memastikan lowongan yang hilang ternyata masih buka, lalu worker tidak menandainya lagi selama 7 hari |
-| `evidence` | Kutipan asli untuk bayaran dan tanggal tutup (jsonb). Dari LinkedIn hanya angka dan tanggalnya. `mentionsFee` menandai halaman LinkedIn yang menyebut biaya, karena isinya tidak disimpan |
+| `evidence` | Kutipan asli untuk bayaran dan tanggal tutup (jsonb). Dari LinkedIn hanya angka dan tanggalnya. `mentionsFee` menandai halaman LinkedIn yang menyebut biaya, karena isinya tidak disimpan. `isFeeUnclear` menandai jawaban AI yang tidak memastikan soal biaya |
 | `missing_since` | Terisi kalau lowongannya hilang dari halaman aslinya |
 | `found_via` | `careers_page`, `web_search`, atau `linkedin`. Kosong kalau ditambahkan admin |
 | `needs_official_search` | Temuan LinkedIn yang belum kebagian jatah pencarian situs resminya. Dicari besok |

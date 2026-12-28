@@ -46,7 +46,7 @@ import {
   remoteTitle,
   roleGroupsIn,
 } from "./read-text.ts";
-import { readWithAi } from "./read-with-ai.ts";
+import { readWithAi, startAiRound } from "./read-with-ai.ts";
 import { searchWeb, searchWords } from "./search.ts";
 import { createSiteReader, isSkippedSite, SiteError } from "./site.ts";
 
@@ -75,6 +75,7 @@ const reasonOf = (error: unknown) =>
 export async function fetchJobs(
   siteOptions: Omit<Parameters<typeof createSiteReader>[0], "isBlocked"> = {},
 ) {
+  startAiRound();
   const now = new Date();
   const day = Date.parse(dateInWib(now)) / 86_400_000;
   const known = await listKnownPostings();
@@ -227,12 +228,12 @@ export async function fetchJobs(
     const outcome = await addFoundJob(
       {
         ...job,
-        ...(origin.isLinkedInOnly && {
-          evidence: {
-            ...fields.evidence,
-            ...(mentionsFee(checked) && { mentionsFee: true }),
-          },
-        }),
+        evidence: {
+          ...fields.evidence,
+          ...(origin.isLinkedInOnly &&
+            mentionsFee(checked) && { mentionsFee: true }),
+          ...(answer?.asksFee === null && { isFeeUnclear: true }),
+        },
         company: origin.company(answer?.companyName ?? null),
         publishedOn: posting.publishedOn ?? answer?.postedOn ?? null,
         sourceJobId,
@@ -618,6 +619,10 @@ export async function fetchJobs(
 
   async function searchLeftOvers() {
     for (const { job, company } of await listDueOfficialSearches()) {
+      if (company.status === "watched") {
+        await officialSearchDone(job.id);
+        continue;
+      }
       const outcome = await findOfficialPage(
         { title: job.title, companyName: company.name, applyUrl: "" },
         job.id,
