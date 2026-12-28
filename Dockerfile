@@ -14,6 +14,8 @@ ENV NODE_ENV=production HOSTNAME=0.0.0.0
 COPY --from=build /app/.next/standalone ./
 COPY --from=build /app/.next/static ./.next/static
 COPY --from=build /app/public ./public
+# Tempat Next.js menyimpan gambar yang sudah diolah
+RUN mkdir -p .next/cache && chown node .next/cache
 USER node
 CMD ["node", "server.js"]
 
