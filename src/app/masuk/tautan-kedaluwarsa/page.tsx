@@ -1,8 +1,11 @@
 import { IconLinkOff } from "@tabler/icons-react";
+import type { Metadata } from "next";
 import Link from "next/link";
 import { EmptyState } from "@/components/empty-state";
 import { readTypedEmail } from "../email-cookie";
 import { NewLinkForm } from "../login-form";
+
+export const metadata: Metadata = { title: "Tautan masuk sudah tidak berlaku" };
 
 export default async function ExpiredLinkPage() {
   const email = await readTypedEmail();

@@ -1,6 +1,9 @@
 import { IconHourglass } from "@tabler/icons-react";
+import type { Metadata } from "next";
 import Link from "next/link";
 import { EmptyState } from "@/components/empty-state";
+
+export const metadata: Metadata = { title: "Terlalu banyak percobaan masuk" };
 
 export default function TooManyAttemptsPage() {
   return (

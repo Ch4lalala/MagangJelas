@@ -1,5 +1,8 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { Logo } from "@/components/logo";
+
+export const metadata: Metadata = { robots: { index: false } };
 
 export default function LoginLayout({ children }: LayoutProps<"/masuk">) {
   return (

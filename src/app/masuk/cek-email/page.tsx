@@ -1,8 +1,11 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { readTypedEmail } from "../email-cookie";
 import { LoginCard } from "../login-card";
 import { ResendForm } from "../login-form";
+
+export const metadata: Metadata = { title: "Cek emailmu" };
 
 export default async function CheckEmailPage() {
   const email = await readTypedEmail();

@@ -202,6 +202,11 @@ export async function listOpenJobs(query: JobQuery) {
   return { items, options, total, page, pageCount, offset };
 }
 
+export async function listOpenJobSlugs() {
+  const rows = await db.select({ slug: jobs.slug }).from(jobs).where(isOpen);
+  return rows.map(({ slug }) => slug);
+}
+
 export type ListedJob = Awaited<
   ReturnType<typeof listOpenJobs>
 >["items"][number];
@@ -225,7 +230,13 @@ export async function getPublishedJob(slug: string) {
     })
     .from(jobs)
     .innerJoin(companies, eq(companies.id, jobs.companyId))
-    .where(and(eq(jobs.slug, slug), eq(jobs.status, "published")));
+    // PostgreSQL menolak huruf NUL di dalam teks
+    .where(
+      and(
+        eq(jobs.slug, slug.replaceAll("\0", "")),
+        eq(jobs.status, "published"),
+      ),
+    );
   return job;
 }
 
