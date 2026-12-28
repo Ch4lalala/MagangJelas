@@ -2,6 +2,7 @@ import { expect, test } from "vitest";
 import {
   cityIn,
   datesIn,
+  figuresOnly,
   isOtherField,
   mentionsInternship,
   payIn,
@@ -99,4 +100,22 @@ test("magang jarak jauh yang ditulis ulang per kota dianggap satu", () => {
   expect(others).toEqual([first, first, first]);
   expect(remoteTitle("Magang Data (Remote) - Kota Bandung")).not.toBe(first);
   expect(remoteTitle("IT Intern Jakarta")).toBeNull();
+});
+
+test("kutipan LinkedIn hanya berisi angka dan tanggalnya", () => {
+  const evidence = {
+    pay: "Uang saku Rp 2 - 3 juta per bulan, tanyakan ke Rina Uji",
+    closesAt: "Tutup 31 Januari 2027, kirim ke Rina Uji",
+  };
+  expect(figuresOnly(evidence, "2027-01-31", now)).toEqual({
+    pay: "Rp 2 - 3 juta per bulan",
+    closesAt: "31 Januari 2027",
+  });
+  expect(
+    figuresOnly(
+      { pay: "Gaji kompetitif, hubungi Rina Uji", closesAt: "Rina Uji" },
+      null,
+      now,
+    ),
+  ).toEqual({});
 });

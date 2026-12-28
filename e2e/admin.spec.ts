@@ -332,6 +332,7 @@ test("isi lowongan LinkedIn tidak pernah tersimpan", async () => {
       sourceLanguage: "en",
       description: "Terjemahan isi LinkedIn",
       descriptionOriginal: "Isi LinkedIn",
+      evidence: { pay: "Uang saku Rp3.000.000 per bulan, tanya Rina Uji" },
     },
     [],
   );
@@ -340,7 +341,11 @@ test("isi lowongan LinkedIn tidak pernah tersimpan", async () => {
     .select()
     .from(jobs)
     .where(eq(jobs.sourceJobId, sourceJobId));
-  expect(saved).toMatchObject({ description: null, descriptionOriginal: null });
+  expect(saved).toMatchObject({
+    description: null,
+    descriptionOriginal: null,
+    evidence: { pay: "Rp3.000.000 per bulan" },
+  });
 });
 
 test("perusahaan baru yang mencurigakan diblokir beserta semua lowongannya", async ({

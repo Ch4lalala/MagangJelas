@@ -194,13 +194,13 @@ function amountOf(digits: string, unitText: string) {
   return unitText ? value * 1_000 : value;
 }
 
+const payPattern = (sign: string) =>
+  `(?<![\\p{L}$])(?:${sign})\\s*${amount}\\s*${unit}(?![\\p{L}\\d])(?:\\s*(?:-|–|—|~|sampai|hingga|s\\/d|to)\\s*(?:${sign})?\\s*${amount}\\s*${unit}(?![\\p{L}\\d]))?`;
+
 export function payIn(text: string) {
   for (const [currency, sign] of currencies) {
     const [, first, firstUnit, last, lastUnit] =
-      new RegExp(
-        `(?<![\\p{L}$])(?:${sign})\\s*${amount}\\s*${unit}(?![\\p{L}\\d])(?:\\s*(?:-|–|—|~|sampai|hingga|s\\/d|to)\\s*(?:${sign})?\\s*${amount}\\s*${unit}(?![\\p{L}\\d]))?`,
-        "iu",
-      ).exec(text) ?? [];
+      new RegExp(payPattern(sign), "iu").exec(text) ?? [];
     if (!first) continue;
     if (/\d\s*(miliar|milyar|billion|triliun|trillion)/i.test(text))
       return null;
@@ -280,16 +280,20 @@ function asDate(day: number, month: number, year: number | null, now: Date) {
   return date && date < today ? write(thisYear + 1) : date;
 }
 
-export function datesIn(text: string, now: Date) {
+function findDates(text: string, now: Date) {
   const monthOf = (name: string) =>
     months.find(([start]) => start.test(name))?.[1] ?? 0;
-  const found: { index: number; date: string | null }[] = [];
+  const found: { index: number; written: string; date: string | null }[] = [];
   const collect = (
     pattern: RegExp,
     read: (parts: string[]) => string | null,
   ) => {
     for (const match of text.matchAll(pattern)) {
-      found.push({ index: match.index, date: read(match) });
+      found.push({
+        index: match.index,
+        written: match[0],
+        date: read(match),
+      });
     }
   };
   const yearOf = (year?: string) => (year ? Number(year) : null);
@@ -318,9 +322,33 @@ export function datesIn(text: string, now: Date) {
     ([, month, day, year]) =>
       asDate(Number(day), monthOf(month), yearOf(year), now),
   );
-  return found
-    .sort((a, b) => a.index - b.index)
-    .flatMap(({ date }) => date ?? []);
+  return found.sort((a, b) => a.index - b.index);
+}
+
+export const datesIn = (text: string, now: Date) =>
+  findDates(text, now).flatMap(({ date }) => date ?? []);
+
+// Kalimat di sekitar angkanya bisa memuat isi LinkedIn atau nama perekrut
+export function figuresOnly(
+  { pay, closesAt }: Fields["evidence"],
+  closingDate: string | null | undefined,
+  now: Date,
+): Fields["evidence"] {
+  const payFigure = currencies
+    .map(([, sign]) =>
+      new RegExp(
+        `${payPattern(sign)}(?:\\s*${each}(?:bulan|bln|month|mo|jam|hour|hr|hari|day|minggu|week|tahun|year)\\b)?`,
+        "iu",
+      ).exec(pay ?? ""),
+    )
+    .find((match) => match !== null)?.[0];
+  const dateFigure = findDates(closesAt ?? "", now).find(
+    ({ date }) => date && date === closingDate,
+  )?.written;
+  return {
+    ...(payFigure && { pay: payFigure }),
+    ...(dateFigure && { closesAt: dateFigure }),
+  };
 }
 
 const payWords =
