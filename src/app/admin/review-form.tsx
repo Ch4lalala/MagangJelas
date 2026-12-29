@@ -4,6 +4,7 @@ import Link from "next/link";
 import { type ReactNode, startTransition, useState } from "react";
 import type { jobs } from "@/db/schema";
 import { isOnLinkedIn, jobBoardOf } from "@/lib/job-input";
+import { workModeText } from "@/lib/job-text";
 import { ActionDialog } from "./action-dialog";
 import { submitApproval, submitChoices, submitRejection } from "./actions";
 import { buttonStyle, Checkbox, Choices, FieldError, TextArea } from "./fields";
@@ -60,11 +61,7 @@ export function ReviewForm({
             <Choices
               legend="Mode kerja"
               name="workMode"
-              options={{
-                wfo: "WFO",
-                hybrid: "Hybrid",
-                unknown: "Belum ditulis",
-              }}
+              options={{ ...workModeText, unknown: "Belum ditulis" }}
               isSeparate
             />
           </div>

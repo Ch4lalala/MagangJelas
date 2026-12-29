@@ -750,6 +750,28 @@ test("lowongan yang menunggu bisa diubah, dan pilihannya tersimpan sendiri", asy
   });
 });
 
+test("WFH Indonesia dan WFH global bisa dipilih di antrean", async ({
+  page,
+}) => {
+  const job = await insertJob("Jarak jauh", { workMode: "unknown" });
+  await signIn(page);
+  await page.goto(`/admin?lowongan=${job.id}`);
+  const modes = page.getByRole("group", { name: "Mode kerja" });
+  for (const [label, workMode] of [
+    ["WFH global", "wfh_global"],
+    ["WFH Indonesia", "wfh_id"],
+  ]) {
+    await modes.getByText(label).click();
+    await expect
+      .poll(async () => (await savedJob(job.id)).workMode)
+      .toBe(workMode);
+  }
+  await approve(page);
+  await expect
+    .poll(async () => await savedJob(job.id))
+    .toMatchObject({ status: "published", workMode: "wfh_id" });
+});
+
 test("lowongan yang sudah tampil bisa diubah tanpa ditarik, dan alamatnya tetap", async ({
   page,
 }) => {
