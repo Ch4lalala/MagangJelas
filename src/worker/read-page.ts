@@ -19,7 +19,6 @@ export type Posting = {
   title: string;
   text: string;
   companyName: string | null;
-  siteName?: string;
   publishedOn: string | null;
   isAbroad: boolean;
   logoUrl: string | null;
@@ -348,6 +347,7 @@ export function readPage(page: Page) {
 
   return {
     url: page.url,
+    title: pageTitle,
     siteName: siteName || null,
     allText: `${pageTitle} ${allText}`,
     links,
@@ -397,9 +397,6 @@ function readSinglePosting(
       texts.find((text) => text.length >= MIN_TEXT) ?? texts[3],
     ).slice(0, MAX_TEXT),
     companyName: null,
-    siteName: pageTitle.startsWith(title)
-      ? pageTitle.slice(title.length).split(/\s+[|–—-]\s+/)[1]
-      : undefined,
     publishedOn: isoDate(
       $('meta[property="article:published_time"]').attr("content") ??
         /"datePublished"\s*:\s*"([^"]+)"/.exec($.html())?.[1],

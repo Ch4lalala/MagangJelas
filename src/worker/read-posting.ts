@@ -18,6 +18,8 @@ import {
 import { readWithAi } from "./read-with-ai.ts";
 
 export const NO_CONTENT = "isinya tidak terbaca";
+const tasksOrRequirements =
+  /tugas|tanggung jawab|syarat|kualifikasi|kriteria|responsibilit|requirement|qualification/i;
 
 type Origin = {
   foundVia: (typeof foundVia.enumValues)[number];
@@ -48,7 +50,8 @@ export async function readPosting(
     if (
       !isLinkedInOnly &&
       foundVia !== "careers_page" &&
-      answer.fields.skills.length === 0
+      answer.fields.skills.length === 0 &&
+      !tasksOrRequirements.test(text)
     ) {
       return { refused: NO_CONTENT };
     }

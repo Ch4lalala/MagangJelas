@@ -104,13 +104,6 @@ test("berita dan halaman umum bukan lowongan", () => {
   expect(archive.asSinglePosting()).toBeNull();
 });
 
-test("nama situs dibaca dari judul tab sesudah nama posisinya", () => {
-  const siteOfTitle = (title: string) =>
-    page("", `<title>${title}</title>`).asSinglePosting()?.siteName;
-  expect(siteOfTitle("Cyber Security Intern | LUMBUNG")).toBe("LUMBUNG");
-  expect(siteOfTitle("Cyber Security Intern")).toBeUndefined();
-});
-
 test("ribuan baris kosong tidak membuat worker macet", () => {
   const start = performance.now();
   page(`<h1>Web Intern</h1>${"<br>".repeat(100_000)}`).asSinglePosting();

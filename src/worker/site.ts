@@ -80,8 +80,11 @@ async function resolvePublic(host: string): Promise<Address[]> {
 // Situs kampus boleh jadi petunjuk admin, tetapi tidak dibuka bot
 export const isSkippedSite = (address: string) =>
   jobBoardOf(address) !== null ||
-  /loker|lowker|lowongan|magang/.test(siteOf(address)) ||
   /\.(ac|sch)\.id$|\.edu$/.test(new URL(address).hostname);
+
+// Hanya untuk hasil pencarian, karena perusahaan yang dipantau bisa bernama Bloker
+export const soundsLikeJobBoard = (address: string) =>
+  /loker|lowker|lowongan|magang/.test(siteOf(address));
 
 export type Page = { url: string; html: string };
 

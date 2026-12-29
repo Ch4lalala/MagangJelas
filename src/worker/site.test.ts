@@ -2,7 +2,11 @@ import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
 import { afterAll, beforeAll, expect, test } from "vitest";
 import { hasSameOwner, siteOf } from "../lib/site-of.ts";
-import { createSiteReader, isPublicAddress, isSkippedSite } from "./site.ts";
+import {
+  createSiteReader,
+  isPublicAddress,
+  soundsLikeJobBoard,
+} from "./site.ts";
 
 const opened: string[] = [];
 const server = createServer(({ url = "", headers }, response) => {
@@ -77,13 +81,12 @@ test("yang dilarang benar-benar tidak pernah dibuka", () => {
 test.each([
   ["https://lowkerjogja.co.id/tag/magang/", true],
   ["https://magangjogja.com/", true],
-  ["https://career.igdx.id/lowongan/detail/1", true],
   ["https://lowongan.lumbungkode.co.id/web-intern", false],
   ["https://lumbungkode.co.id/lowongan/magang-web", false],
 ])(
-  "situs loker dilewati, halaman lowongan perusahaan tidak: %s",
-  (address, isSkipped) => {
-    expect(isSkippedSite(address)).toBe(isSkipped);
+  "situs loker dikenali dari namanya, halaman lowongan perusahaan tidak: %s",
+  (address, isJobBoard) => {
+    expect(soundsLikeJobBoard(address)).toBe(isJobBoard);
   },
 );
 

@@ -54,7 +54,12 @@ import {
 } from "./read-text.ts";
 import { hasAiStopped, startAiRound } from "./read-with-ai.ts";
 import { SEARCHES_PER_DAY, searchWeb, searchWords } from "./search.ts";
-import { createSiteReader, isSkippedSite, SiteError } from "./site.ts";
+import {
+  createSiteReader,
+  isSkippedSite,
+  SiteError,
+  soundsLikeJobBoard,
+} from "./site.ts";
 
 type Company = typeof companies.$inferSelect;
 
@@ -459,7 +464,7 @@ export async function fetchJobs(
         aiName ??
         page.siteName ??
         home?.siteName ??
-        posting.siteName ??
+        nameInTitle(page) ??
         site,
       websiteUrl: site.includes("/")
         ? `${origin}/${site.split("/")[1]}`
@@ -488,7 +493,7 @@ export async function fetchJobs(
 
     async function visitResult(address: string) {
       const site = fullSiteOf(address);
-      if (isSkippedSite(address))
+      if (isSkippedSite(address) || soundsLikeJobBoard(address))
         return tally.add("aplikasi loker atau medsos");
       if (isFile(address)) return tally.add("berkas, bukan halaman");
       if (visited.has(site)) return;
@@ -521,7 +526,9 @@ export async function fetchJobs(
     replaces?: number,
   ) {
     const hasAddress =
-      URL.canParse(wanted.applyUrl) && !isSkippedSite(wanted.applyUrl);
+      URL.canParse(wanted.applyUrl) &&
+      !isSkippedSite(wanted.applyUrl) &&
+      !soundsLikeJobBoard(wanted.applyUrl);
     const words = `${wanted.companyName} ${wanted.title} karier`;
     const results = hasAddress
       ? [wanted.applyUrl]
@@ -804,6 +811,15 @@ const isSiteOf = (companyName: string, address: string) =>
 function isNamedAfter(companyName: string, address: string) {
   const [first] = nameWords(companyName);
   return first !== undefined && siteLetters(address).includes(first);
+}
+
+// Judul tab juga memuat kota atau nama bagian, jadi hanya yang sama dengan alamatnya yang dipakai
+function nameInTitle({ title, url }: ReadPage) {
+  const site = siteOf(url);
+  const owner = site.includes("/") ? site.split("/")[1] : site.split(".")[0];
+  return title
+    .split(/\s+[|–—-]\s+/)
+    .find((part) => part && isSameCompany(part, owner));
 }
 
 async function tellAdmin(company: Company) {
