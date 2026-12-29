@@ -3,7 +3,7 @@ import { and, eq, exists, inArray, isNull, ne, or, sql } from "drizzle-orm";
 import { isOnLinkedIn, sourceNameOf } from "../lib/job-input.ts";
 import { fullSiteOf, hasSameOwner } from "../lib/site-of.ts";
 import { dateInWib } from "../lib/wib.ts";
-import { cityIn, figuresOnly } from "../worker/read-text.ts";
+import { cityIn, figuresOnly, payIn } from "../worker/read-text.ts";
 import { freeSlug, type Transaction } from "./free-slug.ts";
 import { db } from "./index.ts";
 import { isOpen } from "./jobs.ts";
@@ -354,11 +354,43 @@ export type FoundJob = Omit<
   publishedOn: string | null;
   // Lowongan LinkedIn yang situs resminya baru ketemu
   replaces?: number;
+  linkedIn?: Pay;
 };
+
+type Pay = Pick<
+  NewJob,
+  "payMin" | "payMax" | "payCurrency" | "payPeriod" | "evidence"
+>;
+
+// Bayaran di situs resmi diutamakan. Yang dari LinkedIn hanya mengisi kalau di sana tidak ada angkanya
+function payFromLinkedIn(official: Pay, linkedIn: Pay, now: Date) {
+  const { pay } = figuresOnly(linkedIn.evidence ?? {}, null, now);
+  const mentionsPay = linkedIn.evidence?.mentionsPay;
+  if (official.payMin || payIn(official.evidence?.pay ?? "")) return {};
+  return {
+    ...(linkedIn.payMin && {
+      payMin: linkedIn.payMin,
+      payMax: linkedIn.payMax,
+      payCurrency: linkedIn.payCurrency,
+      payPeriod: linkedIn.payPeriod,
+    }),
+    evidence: {
+      ...official.evidence,
+      ...(pay && { pay: `LinkedIn: ${pay}` }),
+      ...(mentionsPay && { mentionsPay }),
+    },
+  };
+}
 
 // Worker hanya bisa membuat lowongan yang menunggu diperiksa
 export const addFoundJob = (
-  { company: foundCompany, publishedOn, replaces, ...found }: FoundJob,
+  {
+    company: foundCompany,
+    publishedOn,
+    replaces,
+    linkedIn,
+    ...found
+  }: FoundJob,
   usageIds: number[],
 ) =>
   db.transaction(async (tx) => {
@@ -393,8 +425,11 @@ export const addFoundJob = (
 
     const now = new Date();
     const waitingTwin = twins.find(({ status }) => status === "pending");
+    // Sampai di sini, yang kembar pasti dari LinkedIn
+    const onLinkedIn = linkedIn ?? waitingTwin ?? twins[0];
     const values = {
       ...found,
+      ...(onLinkedIn && payFromLinkedIn(found, onLinkedIn, now)),
       // Isi LinkedIn tidak boleh tersimpan, apa pun jawaban AI
       ...(applyVia === "job_board" && {
         description: null,

@@ -291,7 +291,7 @@ test("halaman resmi hanya dicari untuk temuan LinkedIn yang lolos saringan", asy
   vi.stubGlobal("fetch", async (url: string) => {
     if (url.includes("apify")) {
       return Response.json([
-        { ...posting, id: 1, companyName: "Kasirku" },
+        { ...posting, id: 1, companyName: "Kasirku", salary: "2M IDR/month" },
         { ...posting, id: 2, companyName: "Kasirku" },
         { ...posting, id: 3, companyName: "Ditolak", description: "Unpaid." },
         {
@@ -329,6 +329,10 @@ test("halaman resmi hanya dicari untuk temuan LinkedIn yang lolos saringan", asy
     ["Kasirku", `http://kasirku.example:${port}/magang-web`],
     ["Nirsitus", "https://www.linkedin.com/jobs/view/4"],
   ]);
+  expect(vi.mocked(intake.addFoundJob).mock.calls[0][0]).toMatchObject({
+    payMin: null,
+    linkedIn: { payMin: 2_000_000, evidence: { pay: "IDR 2 juta/month" } },
+  });
   expect(vi.mocked(intake.addFoundJob).mock.calls[1][0]).toMatchObject({
     payMin: 2_000_000,
     payMax: 4_000_000,

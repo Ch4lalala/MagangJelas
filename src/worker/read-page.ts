@@ -315,8 +315,8 @@ export function isGenericTitle(title: string) {
   return rest === "";
 }
 
-const modeLabel =
-  /^(- )?(on-?site|wfo|hybrid|remote|wfh)\s*([•·|,(–-].{0,40})?$/im;
+const modeLabels =
+  /^(- )?(on-?site|wfo|hybrid|remote|wfh)\s*([•·|,(–-].{0,40})?$/gim;
 
 export function readPage(page: Page) {
   const $ = cheerio.load(page.html);
@@ -353,8 +353,9 @@ export function readPage(page: Page) {
   if (postings.length === 1 && workModeIn(only.text) === "unknown") {
     // Sebagian situs menulis mode kerjanya hanya di bawah judul, tidak di data JobPosting
     const top = readSinglePosting($, page, pageTitle, only.title)?.text;
-    const label = modeLabel.exec(top?.slice(0, 400) ?? "")?.[0];
-    if (label) only.facts.workMode = workModeIn(label);
+    const labels = top?.slice(0, 400).match(modeLabels) ?? [];
+    const workMode = workModeIn(labels.join("\n"));
+    if (workMode !== "unknown") only.facts.workMode = workMode;
   }
 
   return {

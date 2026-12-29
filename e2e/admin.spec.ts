@@ -520,6 +520,69 @@ test("situs resmi yang ketemu menggantikan lowongan LinkedIn-nya", async () => {
   expect(rows).toEqual([{ id: waiting.id, website: "https://resmi.example/" }]);
 });
 
+test("bayaran dari LinkedIn dipakai kalau situs resminya tidak menulis angka", async () => {
+  const pay = (payMin: number, quote: string) => ({
+    payMin,
+    payMax: payMin,
+    payCurrency: "IDR",
+    payPeriod: "month" as const,
+    evidence: { pay: quote },
+  });
+  const linkedIn = pay(3_000_000, "IDR 3,000,000/mo, hubungi Rina Uji");
+  const own = pay(1_000_000, "Uang saku Rp1.000.000 per bulan");
+  const daily = { evidence: { pay: "Uang saku Rp100.000 per hari" } };
+  const noPay = {
+    payMin: null,
+    payMax: null,
+    payCurrency: null,
+    payPeriod: null,
+  };
+  const filled = {
+    payMin: 3_000_000,
+    evidence: { pay: "LinkedIn: IDR 3,000,000/mo" },
+  };
+  for (const [label, official, isWaiting, expected] of [
+    ["langsung", {}, false, filled],
+    ["besoknya", {}, true, filled],
+    [
+      "angka sendiri",
+      own,
+      false,
+      { payMin: 1_000_000, evidence: own.evidence },
+    ],
+    ["harian", daily, true, { payMin: null, evidence: daily.evidence }],
+  ] as const) {
+    const name = companyName(`Gaji ${label}`);
+    const waiting = isWaiting
+      ? await insertJob(`Gaji ${label}`, {
+          ...linkedIn,
+          sourceUrl: `https://www.linkedin.com/jobs/view/${randomInt(1e9)}`,
+          applyVia: "job_board",
+        })
+      : null;
+    const sourceUrl = `https://gaji.example/${randomUUID()}`;
+    await addFoundJob(
+      {
+        title: "Web Intern",
+        company: { name, websiteUrl: null, careersUrl: null },
+        publishedOn: null,
+        sourceUrl,
+        sourceJobId: sourceUrl,
+        sourceLanguage: "id",
+        ...noPay,
+        ...official,
+        ...(waiting ? { replaces: waiting.id } : { linkedIn }),
+      },
+      [],
+    );
+    const [saved] = await db
+      .select({ payMin: jobs.payMin, evidence: jobs.evidence })
+      .from(jobs)
+      .where(eq(jobs.sourceUrl, sourceUrl));
+    expect(saved, label).toEqual(expected);
+  }
+});
+
 test("situs resmi dari LinkedIn hanya digabung ke perusahaan baru yang namanya ada di alamatnya", async () => {
   for (const [status, isNameInSite] of [
     ["new", true],

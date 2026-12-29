@@ -5,6 +5,7 @@ import {
   companyFailed,
   companyFetched,
   companyForbids,
+  type FoundJob,
   isSameCompany,
   isSameSite,
   jobMissing,
@@ -210,8 +211,9 @@ export async function fetchJobs(
         careersUrl: string | null;
       };
       isLinkedInOnly?: boolean;
-      findOfficial?: () => Promise<string | null>;
+      findOfficial?: (linkedIn: FoundJob["linkedIn"]) => Promise<string | null>;
       replaces?: number;
+      linkedIn?: FoundJob["linkedIn"];
     },
   ) {
     const { title } = posting;
@@ -233,7 +235,7 @@ export async function fetchJobs(
     if (read.refused !== undefined) return skip(source, read.refused);
 
     // Sesudah saringan, supaya jatah pencarian tidak terbuang
-    const official = await origin.findOfficial?.();
+    const official = await origin.findOfficial?.(read.job);
     if (official && official !== "tidak ketemu") {
       await skip(source, "ada di situs resminya");
       return `ketemu di situs resmi (${official})`;
@@ -247,6 +249,7 @@ export async function fetchJobs(
         foundVia: origin.foundVia,
         needsOfficialSearch: official === null,
         replaces: origin.replaces,
+        linkedIn: origin.linkedIn,
       },
       read.usageIds,
     );
@@ -524,7 +527,7 @@ export async function fetchJobs(
   // Mencari halaman resmi satu lowongan LinkedIn. null berarti jatah pencariannya habis.
   async function findOfficialPage(
     wanted: { title: string; companyName: string; applyUrl: string },
-    replaces?: number,
+    { replaces, linkedIn }: Pick<FoundJob, "replaces" | "linkedIn">,
   ) {
     const hasAddress =
       URL.canParse(wanted.applyUrl) &&
@@ -573,6 +576,7 @@ export async function fetchJobs(
             isNameInSite: isNamedAfter(wanted.companyName, page.url),
           }),
           replaces,
+          linkedIn,
         });
         if (outcome !== NO_CONTENT) return outcome;
       } catch (error) {
@@ -627,8 +631,8 @@ export async function fetchJobs(
         sourceJobId: item.id,
         isLinkedInOnly: true,
         findOfficial: mayHaveOfficialPage
-          ? () =>
-              findOfficialPage(item).catch((error) => {
+          ? (linkedIn) =>
+              findOfficialPage(item, { linkedIn }).catch((error) => {
                 logError(`LinkedIn ${item.id}: situs resminya gagal`, error);
                 return null;
               })
@@ -650,7 +654,7 @@ export async function fetchJobs(
       }
       const outcome = await findOfficialPage(
         { title: job.title, companyName: company.name, applyUrl: "" },
-        job.id,
+        { replaces: job.id },
       );
       if (outcome === null) return;
       await officialSearchDone(job.id);
