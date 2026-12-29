@@ -1,6 +1,6 @@
 import * as cheerio from "cheerio";
 import type { ChildNode, Element } from "domhandler";
-import { cleanLine } from "../lib/job-input.ts";
+import { cleanLine, jobBoardOf } from "../lib/job-input.ts";
 import { hasSameOwner, siteOf } from "../lib/site-of.ts";
 import { dateInWib } from "../lib/wib.ts";
 import {
@@ -8,6 +8,7 @@ import {
   type Fields,
   mentionsInternship,
   roleGroupsIn,
+  workModeIn,
 } from "./read-text.ts";
 import type { Page } from "./site.ts";
 
@@ -314,6 +315,9 @@ export function isGenericTitle(title: string) {
   return rest === "";
 }
 
+const modeLabel =
+  /^(- )?(on-?site|wfo|hybrid|remote|wfh)\s*([•·|,(–-].{0,40})?$/im;
+
 export function readPage(page: Page) {
   const $ = cheerio.load(page.html);
   const siteName = cleanLine(
@@ -344,6 +348,14 @@ export function readPage(page: Page) {
   const postings = allPostings
     .filter(isInternship)
     .flatMap((data) => asPosting(data, page) ?? []);
+
+  const [only] = postings;
+  if (postings.length === 1 && workModeIn(only.text) === "unknown") {
+    // Sebagian situs menulis mode kerjanya hanya di bawah judul, tidak di data JobPosting
+    const top = readSinglePosting($, page, pageTitle, only.title)?.text;
+    const label = modeLabel.exec(top?.slice(0, 400) ?? "")?.[0];
+    if (label) only.facts.workMode = workModeIn(label);
+  }
 
   return {
     url: page.url,
@@ -467,6 +479,7 @@ export const careersLink = ({ links, url }: ReadPage) =>
   links.find(
     (link) =>
       hasSameOwner(link.url, url) &&
+      !jobBoardOf(link.url) &&
       (careersWords.test(link.text) ||
         careersWords.test(new URL(link.url).pathname)),
   );

@@ -5,6 +5,7 @@ import { hasSameOwner, siteOf } from "../lib/site-of.ts";
 import {
   createSiteReader,
   isPublicAddress,
+  isSkippedSite,
   soundsLikeJobBoard,
 } from "./site.ts";
 
@@ -87,6 +88,21 @@ test.each([
   "situs loker dikenali dari namanya, halaman lowongan perusahaan tidak: %s",
   (address, isJobBoard) => {
     expect(soundsLikeJobBoard(address)).toBe(isJobBoard);
+  },
+);
+
+test.each([
+  ["https://dealls.com/robots.txt", false],
+  ["https://dealls.com/karir/dealls-yc-w22", false],
+  ["https://dealls.com/loker/web-intern~dealls-yc-w22", false],
+  ["https://dealls.com/loker/web-intern~lumbung-kode", true],
+  ["https://dealls.com/karir/lumbung-kode", true],
+  ["https://dealls.com/karir", true],
+  ["https://glints.com/", true],
+])(
+  "di Dealls hanya lowongan perusahaan lain yang dilewati: %s",
+  (address, isSkipped) => {
+    expect(isSkippedSite(address)).toBe(isSkipped);
   },
 );
 

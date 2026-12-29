@@ -598,7 +598,7 @@ export const noPay = {
   payPeriod: null,
 };
 
-function workModeIn(text: string): Job["workMode"] {
+export function workModeIn(text: string): Job["workMode"] {
   const modes = (
     [
       ["hybrid", /\b(hybrid|hibrida)\b/i],

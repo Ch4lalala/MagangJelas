@@ -116,8 +116,16 @@ export const jobBoards: Record<string, string> = {
   "sites.google.com": "Google Sites",
 };
 
+// Dealls juga merekrut untuk dirinya sendiri di situsnya. Yang dilewati hanya lowongan perusahaan lain
+const isDeallsItself = ({ hostname, pathname }: URL) =>
+  /(^|\.)dealls\.com$/.test(hostname) &&
+  (!/(loker|karir)(\/|$)/.test(pathname) ||
+    /[/~]dealls-yc-w22\/?$/.test(pathname));
+
 export function jobBoardOf(url: string) {
-  const { hostname } = new URL(url);
+  const address = new URL(url);
+  if (isDeallsItself(address)) return null;
+  const { hostname } = address;
   const domain = Object.keys(jobBoards).find(
     (board) => hostname === board || hostname.endsWith(`.${board}`),
   );

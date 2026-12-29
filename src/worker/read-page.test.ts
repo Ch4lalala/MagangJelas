@@ -45,6 +45,17 @@ test("data JobPosting dipakai, dan hanya yang magang", () => {
   });
 });
 
+test.each([
+  ["<h1>Web Intern</h1><ul><li>On-site • Bandung</li></ul>", "wfo"],
+  ["<h1>Web Intern</h1><p>Remote team of five</p>", undefined],
+  ["<h1>Web Intern</h1>", undefined],
+])("mode kerja di bawah judul melengkapi data JobPosting: %s", (top, mode) => {
+  const { postings } = page(
+    jobData({ title: "Web Intern", description: "Membuat API" }) + top,
+  );
+  expect(postings[0].facts.workMode).toBe(mode);
+});
+
 test("lowongan di luar Indonesia ditandai, kecuali yang jarak jauh", () => {
   const place = { jobLocation: { address: { addressCountry: "SG" } } };
   const isAbroad = (data: object) =>
