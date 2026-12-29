@@ -97,7 +97,8 @@ test("panel yang ditutup saat mengirim tidak terbuka lagi", async ({
 });
 
 test("laporan untuk lowongan yang sudah tutup ditolak", async ({ page }) => {
-  await page.goto(jobPage);
+  // React mengembalikan isi kolomnya kalau diubah sebelum halamannya siap
+  await page.goto(jobPage, { waitUntil: "networkidle" });
   await page.locator("input[name=slug]").evaluate((input: HTMLInputElement) => {
     input.value = "business-intelligence-intern-rimba-data";
   });
