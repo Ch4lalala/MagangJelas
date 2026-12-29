@@ -110,7 +110,7 @@ Komponen yang hanya dipakai satu halaman diletakkan di samping halamannya. Buat 
 
 ```
 POST https://api.apify.com/v2/actors/valig~linkedin-jobs-scraper/run-sync-get-dataset-items
-     ?fields=id,title,companyName,url,postedDate,location,workType,contractType,salary,applyType,applyUrl,description&maxItems=100
+     ?fields=id,title,companyName,url,postedDate,location,contractType,salary,applyType,applyUrl,description&maxItems=100
 
 {
   "keywords": "software engineer intern",
@@ -124,6 +124,9 @@ POST https://api.apify.com/v2/actors/valig~linkedin-jobs-scraper/run-sync-get-da
 
 - Parameter `fields` membuat nama perekrut tidak pernah sampai ke server kita. Jangan menambah `recruiterName` atau `recruiterUrl`.
 - `description` hanya dipakai di memori untuk dibaca AI, lalu dibuang. Jangan menyimpannya di database, antrean pekerjaan, atau log. Kutipan bayaran di `evidence` paling panjang 200 karakter.
+- `salary` berisi bayaran yang tertulis di LinkedIn, misalnya `IDR 2,000,000.00/mo - IDR 4,000,000.00/mo`, dan kosong kalau tidak ditulis. Kolom ini dipakai lebih dulu daripada hasil bacaan AI.
+- Mode kerja tidak tersedia. `workType` berisi bidang industri perusahaannya, dan `f_WT` di `urlParam` maupun `urlPath` diabaikan: nilai 1, 2, dan 3 menghasilkan lowongan yang sama (diuji 29 Desember 2026). Jadi mode kerja hanya diisi kalau tertulis di isi lowongannya.
+- `maxItems` paling kecil 4, karena Apify menolak panggilan yang batas biayanya di bawah US$0,0014.
 - `applyUrl` pernah kosong walaupun `applyType` berisi `EXTERNAL`, jadi jangan diandalkan.
 - Ganti `keywords` setiap hari menurut kelompok posisi. Jangan menjalankan semuanya sekaligus.
 - Panggilannya dibatasi 300 detik oleh Apify. Kalau gagal, catat dan coba lagi besok.

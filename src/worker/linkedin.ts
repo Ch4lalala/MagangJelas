@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { cleanLine } from "../lib/job-input.ts";
 import { logError } from "../lib/log-error.ts";
+import { payIn } from "./read-text.ts";
 
 const LAST_WEEK = "r604800";
 const LAST_MONTH = "r2592000";
@@ -38,6 +39,7 @@ const posting = z.object({
   location: text,
   applyType: text,
   applyUrl: text,
+  salary: text,
   description: z
     .string()
     .nullish()
@@ -47,7 +49,23 @@ const posting = z.object({
 export type LinkedInPosting = z.infer<typeof posting>;
 
 const fields =
-  "id,title,companyName,url,postedDate,location,workType,contractType,salary,applyType,applyUrl,description";
+  "id,title,companyName,url,postedDate,location,contractType,salary,applyType,applyUrl,description";
+
+// Kolomnya berisi “IDR 2,000,000.00/mo - IDR 4,000,000.00/mo”, atau “2M-4M IDR/month” seperti di halamannya
+export function readLinkedInPay(salary: string) {
+  const quote = salary
+    .replace(/[.,]00(?!\d)/g, "")
+    .replace(/(\d)\s*M(?![a-z])/gi, "$1 juta")
+    .replace(/\/[a-z]+(?=\s*[-–])/gi, "")
+    .replace(/\/yr\b/i, "/year")
+    .replace(/\/wk\b/i, "/week")
+    .replace(/^([^a-z]*?\d.*?)\s*\b(IDR|USD|SGD)\b/i, "$2 $1");
+  const pay = payIn(quote);
+  return {
+    facts: pay?.payPeriod ? pay : {},
+    evidence: pay ? { pay: quote } : {},
+  };
+}
 
 // Isi lowongannya hanya boleh ada di memori, jadi tidak pernah ditulis ke log atau database
 async function fetchLinkedIn(

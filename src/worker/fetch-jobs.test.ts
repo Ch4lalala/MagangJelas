@@ -294,7 +294,12 @@ test("halaman resmi hanya dicari untuk temuan LinkedIn yang lolos saringan", asy
         { ...posting, id: 1, companyName: "Kasirku" },
         { ...posting, id: 2, companyName: "Kasirku" },
         { ...posting, id: 3, companyName: "Ditolak", description: "Unpaid." },
-        { ...posting, id: 4, companyName: "Nirsitus" },
+        {
+          ...posting,
+          id: 4,
+          companyName: "Nirsitus",
+          salary: "IDR 2,000,000.00/mo - IDR 4,000,000.00/mo",
+        },
       ]);
     }
     const words = new URL(url).searchParams.get("q") ?? "";
@@ -324,6 +329,12 @@ test("halaman resmi hanya dicari untuk temuan LinkedIn yang lolos saringan", asy
     ["Kasirku", `http://kasirku.example:${port}/magang-web`],
     ["Nirsitus", "https://www.linkedin.com/jobs/view/4"],
   ]);
+  expect(vi.mocked(intake.addFoundJob).mock.calls[1][0]).toMatchObject({
+    payMin: 2_000_000,
+    payMax: 4_000_000,
+    payPeriod: "month",
+    evidence: { pay: "IDR 2,000,000 - IDR 4,000,000/mo" },
+  });
   expect(vi.mocked(intake.skipPosting).mock.calls).toEqual([
     ["LinkedIn:1", "ada di situs resminya"],
     ["LinkedIn:2", "ada di situs resminya"],

@@ -30,6 +30,7 @@ import {
   fetchDailyLinkedIn,
   fetchInitialLinkedIn,
   type LinkedInPosting,
+  readLinkedInPay,
 } from "./linkedin.ts";
 import {
   careersLink,
@@ -619,8 +620,7 @@ export async function fetchJobs(
         publishedOn: item.postedDate,
         isAbroad: false,
         logoUrl: null,
-        facts: {},
-        evidence: {},
+        ...readLinkedInPay(item.salary),
       },
       {
         foundVia: "linkedin",
