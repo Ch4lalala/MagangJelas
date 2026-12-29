@@ -12,6 +12,7 @@ import {
   saveCompany,
   saveJob,
   saveJobChoices,
+  setJobShown,
 } from "@/db/admin";
 import { applyVia, roleGroup, workMode } from "@/db/schema";
 import { auth, requireAdmin } from "@/lib/auth";
@@ -25,6 +26,7 @@ import {
   parseDuration,
   parseWebAddress,
 } from "@/lib/job-input";
+import type { Rule } from "@/lib/job-rules";
 import { logError } from "@/lib/log-error";
 import { MAX_LOGO_BYTES } from "@/lib/logo-file";
 import { dateInWib } from "@/lib/wib";
@@ -234,23 +236,48 @@ export async function submitJob(
       skills: uniqueSkills(job.skills),
       description: description || null,
       sourceLanguage: guessLanguage(description),
+      isFree: job.isFree,
     });
   } catch (error) {
     logError("Lowongan gagal disimpan", error);
     return NOT_SAVED;
   }
 
-  if (saved.problem === "processed") return PROCESSED;
-  if (saved.problem === "duplicate") {
-    return {
-      message: "Ada isian yang perlu diperbaiki.",
-      fields: {
-        sourceUrl: `Lowongan dari tautan ini ${statusText[saved.status]}.`,
-      },
-    };
+  const message = "Ada isian yang perlu diperbaiki.";
+  switch (saved.problem) {
+    case "processed":
+      return PROCESSED;
+    case "duplicate":
+      return {
+        message,
+        fields: {
+          sourceUrl: `Lowongan dari tautan ini ${statusText[saved.status]}.`,
+        },
+      };
+    case "broken":
+      return {
+        message: `Tidak bisa disimpan karena melanggar aturan ${ruleText(saved.rule)}`,
+      };
+    case "unconfirmedFree":
+      return {
+        message,
+        fields: { isFree: "Isinya menyebut biaya. Centang setelah dicek." },
+      };
+    case "unconfirmedPaid":
+      return {
+        message,
+        fields: {
+          sourceUrl:
+            "Lowongan yang sudah disetujui tidak bisa dipindah ke tautan LinkedIn lain. Tambahkan sebagai lowongan baru.",
+        },
+      };
   }
-  redirect(`/admin?lowongan=${saved.jobId}`);
+  redirect(
+    `/admin${saved.wasApproved ? "/tampil" : ""}?lowongan=${saved.jobId}`,
+  );
 }
+
+const ruleText = ({ code, name, text }: Rule) => `${code}, ${name}. ${text}`;
 
 const choicesForm = z.object({
   id,
@@ -304,7 +331,7 @@ export async function submitApproval(
       return PROCESSED;
     case "broken":
       return {
-        message: `Tidak bisa disetujui karena melanggar aturan ${refused.rule.code}, ${refused.rule.name}. ${refused.rule.text}`,
+        message: `Tidak bisa disetujui karena melanggar aturan ${ruleText(refused.rule)}`,
       };
     case "unconfirmedFree":
       return {
@@ -362,6 +389,25 @@ export async function submitMissingDecision(
     return NOT_SAVED;
   }
   redirect("/admin");
+}
+
+const visibility = z.object({ id, decision: z.enum(["show", "hide"]) });
+
+export async function submitVisibility(
+  _previous: FormState,
+  form: FormData,
+): Promise<FormState> {
+  await requireAdmin();
+  const parsed = visibility.safeParse(Object.fromEntries(form));
+  if (!parsed.success) return NOT_SAVED;
+  const { id, decision } = parsed.data;
+  try {
+    if (!(await setJobShown(id, decision === "show"))) return PROCESSED;
+  } catch (error) {
+    logError("Lowongan gagal ditarik atau ditampilkan lagi", error);
+    return NOT_SAVED;
+  }
+  redirect(`/admin/tampil?lowongan=${id}`);
 }
 
 const decision = z.object({

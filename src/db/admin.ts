@@ -10,6 +10,7 @@ import {
   lte,
   ne,
   or,
+  type SQL,
   sql,
 } from "drizzle-orm";
 import { isOnLinkedIn, jobBoardOf, sourceNameOf } from "@/lib/job-input";
@@ -18,7 +19,7 @@ import { dateInWib } from "@/lib/wib";
 import { freeSlug, isUsedByOther, type Transaction } from "./free-slug.ts";
 import { db } from "./index.ts";
 import { sameTitle, saveLogo } from "./intake.ts";
-import { isOpen } from "./jobs.ts";
+import { isCurrent, isOpen } from "./jobs.ts";
 import { companies, jobs, logos, reports } from "./schema.ts";
 
 type NewJob = typeof jobs.$inferInsert;
@@ -33,12 +34,23 @@ export const listPendingJobs = () =>
     .where(eq(jobs.status, "pending"))
     .orderBy(asc(jobs.id));
 
-export async function getPendingJob(id: number) {
+const isShownOrHidden = inArray(jobs.status, ["published", "hidden"]);
+const isEditable = or(eq(jobs.status, "pending"), isShownOrHidden);
+
+export const listShownJobs = () =>
+  db
+    .select(jobWithCompany)
+    .from(jobs)
+    .innerJoin(companies, eq(companies.id, jobs.companyId))
+    .where(and(isShownOrHidden, isCurrent))
+    .orderBy(desc(jobs.publishedAt), desc(jobs.id));
+
+export async function getEditableJob(id: number) {
   const [found] = await db
     .select(jobWithCompany)
     .from(jobs)
     .innerJoin(companies, eq(companies.id, jobs.companyId))
-    .where(and(eq(jobs.id, id), eq(jobs.status, "pending")));
+    .where(and(eq(jobs.id, id), isEditable));
   return found;
 }
 
@@ -70,11 +82,15 @@ export async function listJobSuggestions() {
 const hasName = (name: string) =>
   sql`lower(${companies.name}) = lower(${name})`;
 
-async function lockPendingJob(tx: Transaction, id: number) {
+async function lockJob(
+  tx: Transaction,
+  id: number,
+  condition: SQL | undefined,
+) {
   const [job] = await tx
     .select()
     .from(jobs)
-    .where(and(eq(jobs.id, id), eq(jobs.status, "pending")))
+    .where(and(eq(jobs.id, id), condition))
     .for("update");
   return job;
 }
@@ -106,15 +122,17 @@ export type JobInput = Pick<
   applyVia: "company" | "job_board";
   companyName: string;
   publishedOn: string;
+  isFree: boolean;
 };
 
 export const saveJob = (
   id: number | null,
-  { companyName, publishedOn, ...input }: JobInput,
+  { companyName, publishedOn, isFree, ...input }: JobInput,
 ) =>
   db.transaction(async (tx) => {
-    const saved = id === null ? null : await lockPendingJob(tx, id);
+    const saved = id === null ? null : await lockJob(tx, id, isEditable);
     if (saved === undefined) return { problem: "processed" } as const;
+    const wasApproved = saved !== null && saved.status !== "pending";
 
     const [duplicate] = await tx
       .select({ status: jobs.status })
@@ -124,8 +142,26 @@ export const saveJob = (
     if (duplicate) return { problem: "duplicate", ...duplicate } as const;
 
     const now = new Date();
+    // Yang sudah disetujui tidak lewat Antrean lagi, jadi aturannya diperiksa di sini
+    if (wasApproved) {
+      const edited = { ...saved, ...input };
+      const broken = findBroken(edited, now);
+      if (broken) return { problem: "broken", rule: broken } as const;
+      if (mentionsFee(edited) && !isFree) {
+        return { problem: "unconfirmedFree" } as const;
+      }
+      if (
+        isOnLinkedIn(input.sourceUrl) &&
+        input.sourceUrl !== saved.sourceUrl
+      ) {
+        return { problem: "unconfirmedPaid" } as const;
+      }
+    }
+
     const company = await findOrAddCompany(tx, companyName);
-    if (input.applyVia === "company") {
+    if (wasApproved) {
+      await watchCompany(tx, company.id);
+    } else if (input.applyVia === "company") {
       await tx
         .update(companies)
         .set({ lastCheckedAt: now })
@@ -141,7 +177,10 @@ export const saveJob = (
     const values = {
       ...input,
       companyId: company.id,
-      slug: await freeSlug(tx, id, `${input.title} ${company.name}`),
+      // Alamat yang sudah dibagikan tidak boleh berubah
+      slug: wasApproved
+        ? saved.slug
+        : await freeSlug(tx, id, `${input.title} ${company.name}`),
       sourceName: sourceNameOf(input.sourceUrl, input.applyVia, company.name),
       applyUrl: input.sourceUrl,
       payPeriod: saved?.payPeriod ?? ("month" as const),
@@ -150,7 +189,7 @@ export const saveJob = (
         ? saved.sourceLanguage
         : input.sourceLanguage,
       postedAt,
-      lastCheckedAt: now,
+      lastCheckedAt: wasApproved ? saved.lastCheckedAt : now,
     };
 
     const [{ jobId }] = saved
@@ -163,8 +202,28 @@ export const saveJob = (
           .insert(jobs)
           .values({ ...values, sourceJobId: input.sourceUrl })
           .returning({ jobId: jobs.id });
-    return { jobId };
+    return { jobId, wasApproved };
   });
+
+const findBroken = (job: Parameters<typeof checkRules>[0], now: Date) =>
+  checkRules(job, now).find(({ status }) => status === "broken");
+
+const watchCompany = (tx: Transaction, id: number) =>
+  tx
+    .update(companies)
+    .set({ status: "watched" })
+    .where(and(eq(companies.id, id), eq(companies.status, "new")));
+
+export async function setJobShown(id: number, isShown: boolean) {
+  const changed = await db
+    .update(jobs)
+    .set({ status: isShown ? "published" : "hidden" })
+    .where(
+      and(eq(jobs.id, id), eq(jobs.status, isShown ? "hidden" : "published")),
+    )
+    .returning({ id: jobs.id });
+  return changed.length > 0;
+}
 
 export type JobChoices = Pick<NewJob, "roleGroups" | "workMode"> & {
   applyVia: "company" | "job_board";
@@ -175,7 +234,7 @@ async function saveChoices(
   id: number,
   { applyVia: chosen, ...choices }: JobChoices,
 ) {
-  const saved = await lockPendingJob(tx, id);
+  const saved = await lockJob(tx, id, eq(jobs.status, "pending"));
   if (!saved) return undefined;
   const applyVia = jobBoardOf(saved.sourceUrl) ? "job_board" : chosen;
   const [company] = await tx
@@ -207,9 +266,7 @@ export const approveJob = (
     if (!job) return { problem: "processed" } as const;
 
     const now = new Date();
-    const broken = checkRules(job, now).find(
-      ({ status }) => status === "broken",
-    );
+    const broken = findBroken(job, now);
     if (broken) return { problem: "broken", rule: broken } as const;
     if (mentionsFee(job) && !confirmed.free) {
       return { problem: "unconfirmedFree" } as const;
@@ -229,10 +286,7 @@ export const approveJob = (
       })
       .where(eq(jobs.id, id));
     if (job.applyVia === "company") await removeLinkedInTwins(tx, job);
-    await tx
-      .update(companies)
-      .set({ status: "watched" })
-      .where(and(eq(companies.id, job.companyId), eq(companies.status, "new")));
+    await watchCompany(tx, job.companyId);
     return null;
   });
 

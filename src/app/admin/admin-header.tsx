@@ -5,6 +5,7 @@ import { signOut } from "./actions";
 
 const menu = [
   { href: "/admin", label: "Antrean" },
+  { href: "/admin/tampil", label: "Sudah tampil" },
   { href: "/admin/laporan", label: "Laporan" },
   { href: "/admin/perusahaan", label: "Perusahaan pantauan" },
   { href: "/admin/tambah", label: "Tambah lowongan" },

@@ -164,6 +164,7 @@ Semua fitur admin masuk tahap 1. Karena login mahasiswa baru ada di tahap 2, tah
 | D5 | Daftar perusahaan pantauan | Perusahaan masuk otomatis setelah lowongan pertamanya disetujui, atau ditambahkan admin. Yang tersimpan nama, halaman karier, cara pengambilan, dan kapan terakhir dicek |
 | D6 | Posisi dan keahlian lowongan | Setiap lowongan punya kelompok posisi (kalau ada yang cocok) dan daftar keahlian sebelum disetujui, karena dipakai di filter, kartu, dan pencocokan profil. Keduanya diisi AI dari isi lowongan aslinya, termasuk dari LinkedIn. Admin boleh mengubahnya, tetapi tidak wajib mengisi |
 | D7 | Logo dan penjelasan perusahaan | Logo dan penjelasan dua atau tiga kalimat diisi sekali per perusahaan, lalu dipakai di semua lowongannya. Penjelasannya ditulis admin dari situs resmi perusahaan. Logonya diambil otomatis dari situs itu, dan admin bisa menggantinya |
+| D8 | Lowongan yang sudah tampil | Admin bisa mengubah isinya tanpa menariknya, dengan alamat yang tetap sama. Admin juga bisa menariknya dari web, lalu menampilkannya lagi |
 
 ### Pengambilan otomatis (scraping)
 

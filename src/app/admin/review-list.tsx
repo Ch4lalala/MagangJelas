@@ -76,7 +76,7 @@ export function ReviewedJob({
           </a>
           {canChangeLogo && (
             <Link
-              href={`/admin/perusahaan/${company.id}?lowongan=${job.id}#logo`}
+              href={`/admin/perusahaan/${company.id}${job.status === "pending" ? `?lowongan=${job.id}` : ""}#logo`}
               className="py-2.5 font-bold underline"
             >
               Ganti logo

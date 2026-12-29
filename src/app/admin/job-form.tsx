@@ -342,7 +342,7 @@ export function JobForm({
           )}
         </section>
 
-        {!job && (
+        {job?.status !== "pending" && (
           <div data-invalid={errors.isFree ? true : undefined}>
             <Checkbox
               name="isFree"
@@ -363,7 +363,11 @@ export function JobForm({
             {job ? "Simpan perubahan" : "Simpan ke Antrean"}
           </button>
           <Link
-            href={job ? `/admin?lowongan=${job.id}` : "/admin"}
+            href={
+              job
+                ? `/admin${job.status === "pending" ? "" : "/tampil"}?lowongan=${job.id}`
+                : "/admin"
+            }
             className={buttonStyle.outline}
           >
             Batal

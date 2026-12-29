@@ -616,6 +616,99 @@ test("lowongan yang menunggu bisa diubah, dan pilihannya tersimpan sendiri", asy
   });
 });
 
+test("lowongan yang sudah tampil bisa diubah tanpa ditarik, dan alamatnya tetap", async ({
+  page,
+}) => {
+  const checkedAt = new Date(Date.now() - 86_400_000);
+  const job = await insertJob("Tampil", {
+    status: "published",
+    description: "Syaratnya\n- Paham SQL",
+    lastCheckedAt: checkedAt,
+  });
+  await signIn(page);
+  await page.goto(`/admin/tampil?lowongan=${job.id}`);
+  await page.getByRole("link", { name: "Ubah isi" }).click();
+  const title = page.getByLabel("Posisi", { exact: true });
+  const save = page.getByRole("button", { name: "Simpan perubahan" });
+  await page.getByLabel("Tidak ada tanggal tutup").check();
+
+  await title.fill("Unpaid Intern");
+  await save.click();
+  await expect(page.getByText("melanggar aturan A4")).toBeVisible();
+
+  await title.fill(`Data Intern ${companyName("Tampil")}`);
+  await page.getByLabel("Penjelasan").fill("Syaratnya\n- Ada deposit");
+  await save.click();
+  await expect(page.getByText("Isinya menyebut biaya")).toBeVisible();
+
+  await page.getByLabel("Penjelasan").fill("");
+  await page
+    .getByLabel("Tautan halaman lowongan")
+    .fill("https://www.linkedin.com/jobs/view/1");
+  await page.getByText("Aplikasi loker", { exact: true }).click();
+  await page
+    .getByLabel("Perusahaan", { exact: true })
+    .fill(companyName("Batal"));
+  await save.click();
+  await expect(page.getByText("ke tautan LinkedIn lain")).toBeVisible();
+  expect(await savedJob(job.id)).toEqual(job);
+  expect(
+    await db
+      .select()
+      .from(companies)
+      .where(eq(companies.name, companyName("Batal"))),
+  ).toEqual([]);
+
+  await page.getByLabel("Tautan halaman lowongan").fill(job.sourceUrl);
+  await page.getByText("Web perusahaan", { exact: true }).click();
+  await page
+    .getByLabel("Perusahaan", { exact: true })
+    .fill(companyName("Pindah"));
+  await page.getByLabel("Penjelasan").fill("Syaratnya\n- Ada deposit laptop");
+  await page.getByLabel("peserta tidak membayar apa pun").check();
+  await save.click();
+  await expect(page).toHaveURL(`/admin/tampil?lowongan=${job.id}`);
+  expect(await savedJob(job.id)).toMatchObject({
+    status: "published",
+    title: `Data Intern ${companyName("Tampil")}`,
+    slug: job.slug,
+    publishedAt: job.publishedAt,
+    lastCheckedAt: checkedAt,
+  });
+  await page.goto(`/lowongan/${job.slug}`);
+  await expect(page.getByRole("heading", { level: 1 })).toContainText(
+    "Data Intern",
+  );
+  await page.goto("/admin/perusahaan");
+  await expect(
+    page.getByRole("row", { name: companyName("Pindah") }),
+  ).toContainText("1 tampil");
+});
+
+test("lowongan yang ditarik hilang dari web, lalu bisa ditampilkan lagi", async ({
+  page,
+}) => {
+  const job = await insertJob("Tarik", { status: "published" });
+  await signIn(page);
+  await page.goto(`/admin/tampil?lowongan=${job.id}`);
+  const oldTab = await page.context().newPage();
+  await oldTab.goto(`/admin/tampil?lowongan=${job.id}`);
+  const visitor = await page.context().newPage();
+
+  await page.getByRole("button", { name: "Tarik dari web" }).click();
+  await expect(page.getByText("Pengunjung tidak bisa")).toBeVisible();
+  expect((await visitor.goto(`/lowongan/${job.slug}`))?.status()).toBe(404);
+  await visitor.goto("/");
+  await expect(visitor.getByText(job.title)).toHaveCount(0);
+
+  await oldTab.getByRole("button", { name: "Tarik dari web" }).click();
+  await expect(oldTab.getByText("sudah diproses")).toBeVisible();
+
+  await page.getByRole("button", { name: "Tampilkan lagi" }).click();
+  await expect(page.getByText("langsung terlihat pengunjung")).toBeVisible();
+  expect((await visitor.goto(`/lowongan/${job.slug}`))?.status()).toBe(200);
+});
+
 test("tiga laporan menjadi satu baris, lalu lowongannya disembunyikan", async ({
   page,
 }) => {
@@ -803,6 +896,7 @@ test("tanpa login semua halaman dan aksi admin menjawab 404, juga dengan cookie 
     const visitor = await playwright.request.newContext({ baseURL });
     for (const path of [
       "/admin",
+      "/admin/tampil",
       "/admin/laporan",
       "/admin/tambah",
       "/admin/perusahaan",

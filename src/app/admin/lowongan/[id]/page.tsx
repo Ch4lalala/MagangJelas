@@ -1,5 +1,5 @@
 import { notFound } from "next/navigation";
-import { getPendingJob, listJobSuggestions } from "@/db/admin";
+import { getEditableJob, listJobSuggestions } from "@/db/admin";
 import { requireAdmin } from "@/lib/auth";
 import { parseId } from "@/lib/job-input";
 import { AdminHeader } from "../../admin-header";
@@ -10,12 +10,14 @@ export default async function EditJobPage({
 }: PageProps<"/admin/lowongan/[id]">) {
   await requireAdmin();
   const id = parseId((await params).id);
-  const found = id && (await getPendingJob(id));
+  const found = id && (await getEditableJob(id));
   if (!found) notFound();
 
   return (
     <>
-      <AdminHeader current="/admin" />
+      <AdminHeader
+        current={found.job.status === "pending" ? "/admin" : "/admin/tampil"}
+      />
       <main className="px-4 pt-8 pb-12 lg:px-10">
         <h1 className="mb-6 text-title">Ubah isi lowongan</h1>
         <JobForm
