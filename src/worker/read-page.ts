@@ -409,9 +409,15 @@ function readSinglePosting(
     text: withoutLeftovers(
       texts.find((text) => text.length >= MIN_TEXT) ?? texts[3],
     ).slice(0, MAX_TEXT),
-    companyName: null,
+    companyName:
+      cleanLine(
+        $('[itemprop="hiringOrganization"] [itemprop="name"]')
+          .first()
+          .attr("content") ?? "",
+      ).slice(0, 100) || null,
     publishedOn: isoDate(
-      $('meta[property="article:published_time"]').attr("content") ??
+      $('[itemprop="datePosted"]').attr("content") ??
+        $('meta[property="article:published_time"]').attr("content") ??
         /"datePublished"\s*:\s*"([^"]+)"/.exec($.html())?.[1],
     ),
     isAbroad: false,
