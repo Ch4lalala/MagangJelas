@@ -24,7 +24,7 @@ import type { companies, foundVia } from "../db/schema.ts";
 import { convertLogo } from "../lib/convert-logo.ts";
 import { sendEmail } from "../lib/email.ts";
 import { logError } from "../lib/log-error.ts";
-import { fullSiteOf, siteOf } from "../lib/site-of.ts";
+import { fullSiteOf, hasSameOwner, siteOf } from "../lib/site-of.ts";
 import { slugify } from "../lib/slug.ts";
 import { dateInWib } from "../lib/wib.ts";
 import {
@@ -441,12 +441,34 @@ export async function fetchJobs(
       tally.add("situs loker lain");
       return;
     }
+    const isElsewhere = ({ url }: Posting) => !hasSameOwner(url, page.url);
+    // Satu situs lain bisa jadi situs karier milik perusahaan ini. Lebih dari satu berarti perusahaannya berbeda-beda
+    const hasManyOwners =
+      new Set(
+        postings.flatMap(({ posting }) =>
+          isElsewhere(posting) ? fullSiteOf(posting.url) : [],
+        ),
+      ).size > 1;
     for (const { posting, sourceJobId } of postings) {
       tally.add(
         await consider(posting, {
           foundVia: "web_search",
           sourceJobId,
-          company: (aiName) => ownerOf(page, home, posting, aiName),
+          company: (aiName) =>
+            hasManyOwners && isElsewhere(posting)
+              ? ownerOf(
+                  {
+                    ...page,
+                    url: posting.url,
+                    title: "",
+                    siteName: null,
+                    links: [],
+                  },
+                  null,
+                  posting,
+                  aiName,
+                )
+              : ownerOf(page, home, posting, aiName),
         }),
       );
     }

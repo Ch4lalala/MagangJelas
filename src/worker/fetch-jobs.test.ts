@@ -145,6 +145,67 @@ test.each([
   );
 });
 
+test("satu halaman yang menautkan lowongan beberapa perusahaan dicatat atas nama masing-masing", async () => {
+  vi.mocked(intake.listCompanies).mockResolvedValue([]);
+  vi.mocked(intake.takeFromDailyLimit)
+    .mockResolvedValueOnce(1)
+    .mockResolvedValue(null);
+  vi.stubEnv("BRAVE_SEARCH_API_KEY", "uji");
+  const at = (host: string) => `http://${host}.example:${port}/`;
+  const job = (name: string, postedOn: string) =>
+    `<main><h1>React Web Intern</h1><p>${work.repeat(8)}</p>
+    <div itemprop="hiringOrganization"><meta itemprop="name" content="${name}"></div>
+    <meta itemprop="datePosted" content="${postedOn}T04:58:41.669Z"></main>`;
+  pages["kumpulan.example/daftar"] =
+    `<meta property="og:site_name" content="Kumpulan"><main><h1>Info</h1><p>${work.repeat(8)}</p>
+    ${["awan", "bumi", "lama"].map((host) => `<a href="${at(host)}magang-web">Magang ${host}</a>`).join("")}</main>`;
+  const today = new Date().toISOString().slice(0, 10);
+  pages["awan.example/magang-web"] = job("PT Awan", today);
+  pages["bumi.example/magang-web"] = job("PT Bumi", today);
+  pages["lama.example/magang-web"] = job("PT Awan", "2024-05-27");
+  vi.stubGlobal("fetch", async () =>
+    Response.json({ web: { results: [{ url: `${at("kumpulan")}daftar` }] } }),
+  );
+  await run();
+  expect(
+    vi.mocked(intake.addFoundJob).mock.calls.map(([{ company }]) => company),
+  ).toEqual([
+    {
+      name: "PT Awan",
+      websiteUrl: at("awan"),
+      careersUrl: `${at("awan")}magang-web`,
+    },
+    {
+      name: "PT Bumi",
+      websiteUrl: at("bumi"),
+      careersUrl: `${at("bumi")}magang-web`,
+    },
+  ]);
+  expect(intake.skipPosting).toHaveBeenCalledWith(
+    `${at("lama")}magang-web`,
+    "tayang lebih dari 90 hari tanpa tanggal tutup",
+  );
+});
+
+test("lowongan di satu situs karier luar tetap milik perusahaan yang menautkannya", async () => {
+  vi.mocked(intake.listCompanies).mockResolvedValue([]);
+  vi.mocked(intake.takeFromDailyLimit)
+    .mockResolvedValueOnce(1)
+    .mockResolvedValue(null);
+  vi.stubEnv("BRAVE_SEARCH_API_KEY", "uji");
+  pages["pemilik.example/daftar"] =
+    `<main><h1>Karier</h1><p>${work.repeat(8)}</p><a href="http://layanan.example:${port}/magang-web">React Web Intern</a></main>`;
+  vi.stubGlobal("fetch", async () =>
+    Response.json({
+      web: { results: [{ url: `http://pemilik.example:${port}/daftar` }] },
+    }),
+  );
+  await run();
+  expect(
+    vi.mocked(intake.addFoundJob).mock.calls.map(([{ company }]) => company),
+  ).toMatchObject([{ websiteUrl: `http://pemilik.example:${port}/` }]);
+});
+
 test("perusahaan pantauan yang alamatnya memuat kata loker tetap dibaca", async () => {
   const careersUrl = `http://blokermedia.example:${port}/magang-web`;
   vi.mocked(intake.listCompanies).mockResolvedValue([
