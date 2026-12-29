@@ -142,11 +142,15 @@ export const saveJob = (
     if (saved === undefined) return { problem: "processed" } as const;
     const wasApproved = saved !== null && isApproved;
 
-    const [duplicate] = await tx
-      .select({ status: jobs.status })
-      .from(jobs)
-      .where(and(eq(jobs.sourceUrl, input.sourceUrl), isUsedByOther(id)))
-      .limit(1);
+    // Beberapa lowongan bisa berasal dari satu halaman yang sama
+    const [duplicate] =
+      saved?.sourceUrl === input.sourceUrl
+        ? []
+        : await tx
+            .select({ status: jobs.status })
+            .from(jobs)
+            .where(and(eq(jobs.sourceUrl, input.sourceUrl), isUsedByOther(id)))
+            .limit(1);
     if (duplicate) return { problem: "duplicate", ...duplicate } as const;
 
     const now = new Date();
