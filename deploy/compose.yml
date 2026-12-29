@@ -47,7 +47,7 @@ services:
   worker:
     <<: *service
     image: ghcr.io/ch4lalala/magangjelas-worker:${IMAGE_TAG:?}
-    mem_limit: 384m
+    mem_limit: 768m
     environment:
       <<: *app
       AI_API_KEY: ${AI_API_KEY:?}

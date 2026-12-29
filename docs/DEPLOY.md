@@ -34,11 +34,11 @@ Semuanya berjalan lewat Docker Compose, di `deploy/compose.yml`. Setiap containe
 | --- | --- | --- |
 | caddy | 128 MB | Sertifikat otomatis dan halaman 502–504 |
 | web | 768 MB | Hasil build `standalone` |
-| worker | 384 MB | Pekerjaan berkala |
+| worker | 768 MB | Pekerjaan berkala. Satu halaman web yang sangat besar bisa memakai 400 MB |
 | postgres | 1 GB | Data di volume tetap |
 | latex | 512 MB | Mulai tahap 5 |
 
-Totalnya sekitar 2,8 GB, sisanya untuk Ubuntu. Tambahkan swap 2 GB. Sesuaikan batasnya setelah melihat pemakaian asli dengan `docker stats`.
+Totalnya sekitar 3,2 GB, sisanya untuk Ubuntu. Tambahkan swap 2 GB. Sesuaikan batasnya setelah melihat pemakaian asli dengan `docker stats`.
 
 ## Domain dan Cloudflare
 

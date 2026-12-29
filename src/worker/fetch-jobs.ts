@@ -173,7 +173,16 @@ export async function fetchJobs(
     if (terms && forbidsBots(terms.allText)) {
       throw new SiteError("forbidden", "syarat situsnya melarang bot");
     }
-    return home;
+    // Disimpan sampai pencariannya selesai, jadi isi halamannya tidak ikut
+    return (
+      home && {
+        ...home,
+        allText: "",
+        links: [careersLink(home) ?? []].flat(),
+        postings: [],
+        asSinglePosting: () => null,
+      }
+    );
   }
 
   async function skip(source: string, reason: string) {
