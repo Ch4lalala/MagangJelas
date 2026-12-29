@@ -119,6 +119,7 @@ export async function fetchJobs(
   });
   const homePages = new Map<string, Promise<ReadPage | null>>();
   const postingLogos = new Map<string, string>();
+  const forbiddenSites = new Set<string>();
 
   const officialResults = new Map<string, string[]>();
   const searchTally = createTally();
@@ -180,17 +181,17 @@ export async function fetchJobs(
     if (terms && forbidsBots(terms.allText)) {
       throw new SiteError("forbidden", "syarat situsnya melarang bot");
     }
-    // Disimpan sampai pencariannya selesai, jadi isi halamannya tidak ikut
-    return (
-      home && {
-        ...home,
-        allText: "",
-        links: [careersLink(home) ?? []].flat(),
-        postings: [],
-        asSinglePosting: () => null,
-      }
-    );
+    return home && withoutContent(home);
   }
+
+  // Disimpan sampai pencariannya selesai, jadi isi halamannya tidak ikut
+  const withoutContent = (page: ReadPage): ReadPage => ({
+    ...page,
+    allText: "",
+    links: [careersLink(page) ?? [], termsLink(page) ?? []].flat(),
+    postings: [],
+    asSinglePosting: () => null,
+  });
 
   async function skip(source: string, reason: string) {
     known.add(source);
@@ -269,13 +270,13 @@ export async function fetchJobs(
     accepts: (link: PageLink) => boolean = () => true,
   ) {
     const seen = new Set<string>([cleanAddress(page.url)]);
-    const postings = [...page.postings];
+    const postings = page.postings.map((posting) => ({ posting, page }));
     const links = internshipLinks(page).filter(
-      ({ url }) => !postings.some((posting) => posting.url === url),
+      ({ url }) => !postings.some(({ posting }) => posting.url === url),
     );
     const single = postings.length === 0 ? page.asSinglePosting() : null;
     if (single && !isListTitle(single.title, links.length)) {
-      postings.push(single);
+      postings.push({ posting: single, page });
     }
 
     let opened = 0;
@@ -308,9 +309,11 @@ export async function fetchJobs(
           more.length > 0 &&
           (!only || isListTitle(only.title, more.length));
         if (isList) links.push(...more);
-        else if (only) postings.push({ ...only, url: link.url });
-        else if (sub.postings.length > 1) postings.push(...sub.postings);
-        else if (!isGenericTitle(link.text)) {
+        else if (only || sub.postings.length > 1) {
+          const found = only ? [{ ...only, url: link.url }] : sub.postings;
+          const owner = withoutContent(sub);
+          postings.push(...found.map((posting) => ({ posting, page: owner })));
+        } else if (!isGenericTitle(link.text)) {
           await skip(link.url, "bukan lowongan magang");
         }
       } catch (error) {
@@ -330,12 +333,14 @@ export async function fetchJobs(
   }
 
   // Beberapa lowongan bisa ditulis di satu halaman yang sama
-  function withIds(postings: Posting[]) {
-    return postings.map((posting) => {
+  function withIds(postings: { posting: Posting; page: ReadPage }[]) {
+    return postings.map(({ posting, page }) => {
       const isShared =
-        postings.filter(({ url }) => url === posting.url).length > 1;
+        postings.filter((other) => other.posting.url === posting.url).length >
+        1;
       return {
         posting,
+        page,
         sourceJobId: isShared
           ? `${posting.url}#${slugify(posting.title)}`
           : posting.url,
@@ -441,38 +446,52 @@ export async function fetchJobs(
       tally.add("situs loker lain");
       return;
     }
-    const isElsewhere = ({ url }: Posting) => !hasSameOwner(url, page.url);
     // Satu situs lain bisa jadi situs karier milik perusahaan ini. Lebih dari satu berarti perusahaannya berbeda-beda
+    const isElsewhere = (other: ReadPage) => !hasSameOwner(other.url, page.url);
     const hasManyOwners =
       new Set(
-        postings.flatMap(({ posting }) =>
-          isElsewhere(posting) ? fullSiteOf(posting.url) : [],
-        ),
+        postings
+          .filter((found) => isElsewhere(found.page))
+          .map((found) => fullSiteOf(found.page.url)),
       ).size > 1;
-    for (const { posting, sourceJobId } of postings) {
+    for (const { posting, sourceJobId, page: source } of postings) {
+      const isOthers = hasManyOwners && isElsewhere(source);
+      let sourceHome = home;
+      if (isOthers) {
+        try {
+          sourceHome = await checkTerms(source);
+        } catch (error) {
+          const reason = reasonOf(error);
+          if (!reason) throw error;
+          await addForbiddenSite(source.url);
+          tally.add(await skip(sourceJobId, `dilewati karena ${reason}`));
+          continue;
+        }
+      }
       tally.add(
         await consider(posting, {
           foundVia: "web_search",
           sourceJobId,
           company: (aiName) =>
-            hasManyOwners && isElsewhere(posting)
-              ? ownerOf(
-                  {
-                    ...page,
-                    url: posting.url,
-                    title: "",
-                    siteName: null,
-                    links: [],
-                  },
-                  null,
-                  posting,
-                  aiName,
-                )
-              : ownerOf(page, home, posting, aiName),
+            ownerOf(isOthers ? source : page, sourceHome, posting, aiName),
         }),
       );
     }
     if (postings.length === 0) tally.add("tanpa lowongan magang");
+  }
+
+  const isFamiliar = (address: string) =>
+    allCompanies.some(
+      (company) =>
+        isSameSite(company, address) &&
+        (company.status !== "new" || company.manualReason),
+    );
+
+  async function addForbiddenSite(address: string) {
+    const site = fullSiteOf(address);
+    if (forbiddenSites.has(site) || isFamiliar(address)) return;
+    forbiddenSites.add(site);
+    await addForbiddenCompany(site, homeOf(address));
   }
 
   function ownerOf(
@@ -481,8 +500,6 @@ export async function fetchJobs(
     posting: Posting,
     aiName: string | null,
   ) {
-    const site = fullSiteOf(page.url);
-    const { origin } = new URL(page.url);
     const careers = (home && careersLink(home)) ?? careersLink(page);
     return {
       name:
@@ -491,10 +508,8 @@ export async function fetchJobs(
         page.siteName ??
         home?.siteName ??
         nameInTitle(page) ??
-        site,
-      websiteUrl: site.includes("/")
-        ? `${origin}/${site.split("/")[1]}`
-        : `${origin}/`,
+        fullSiteOf(page.url),
+      websiteUrl: homeOf(page.url),
       careersUrl: careers?.url ?? page.url,
     };
   }
@@ -524,12 +539,7 @@ export async function fetchJobs(
       if (isFile(address)) return tally.add("berkas, bukan halaman");
       if (visited.has(site)) return;
       visited.add(site);
-      const isFamiliar = allCompanies.some(
-        (company) =>
-          isSameSite(company, address) &&
-          (company.status !== "new" || company.manualReason),
-      );
-      if (isFamiliar) return tally.add("sudah dikenal");
+      if (isFamiliar(address)) return tally.add("sudah dikenal");
       try {
         await readNewSite(address, tally);
       } catch (error) {
@@ -540,7 +550,7 @@ export async function fetchJobs(
         }
         tally.add(`dilewati karena ${reason}`);
         if (error instanceof SiteError && error.reason === "forbidden") {
-          await addForbiddenCompany(site, new URL("/", address).href);
+          await addForbiddenSite(address);
         }
       }
     }
@@ -839,6 +849,12 @@ const isSiteOf = (companyName: string, address: string) =>
 function isNamedAfter(companyName: string, address: string) {
   const [first] = nameWords(companyName);
   return first !== undefined && siteLetters(address).includes(first);
+}
+
+// Situs karier bersama punya halaman depan sendiri untuk tiap perusahaan
+function homeOf(address: string) {
+  const [, folder = ""] = fullSiteOf(address).split("/");
+  return new URL(`/${folder}`, address).href;
 }
 
 // Judul tab juga memuat kota atau nama bagian, jadi hanya yang sama dengan alamatnya yang dipakai

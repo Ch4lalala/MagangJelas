@@ -28,6 +28,7 @@ vi.mock("../db/intake.ts", async (original) => ({
 const opened: string[] = [];
 const work = "Membuat aplikasi kasir React untuk koperasi bersama tim. ";
 const pages: Record<string, string> = {};
+const redirects: Record<string, string> = {};
 const server = createServer(({ url = "", headers }, response) => {
   const page = `${headers.host?.split(":")[0]}${url}`;
   opened.push(page);
@@ -40,6 +41,10 @@ const server = createServer(({ url = "", headers }, response) => {
     return response.end(
       '<svg xmlns="http://www.w3.org/2000/svg" width="9" height="9"><circle cx="4" cy="4" r="3" fill="#0a5"/></svg>',
     );
+  }
+  if (redirects[page]) {
+    response.writeHead(302, { location: redirects[page] });
+    return response.end();
   }
   if (pages[page]) return response.end(pages[page]);
   const title = url.startsWith("/magang") ? "React Web Intern" : "Beranda";
@@ -158,11 +163,16 @@ test("satu halaman yang menautkan lowongan beberapa perusahaan dicatat atas nama
     <meta itemprop="datePosted" content="${postedOn}T04:58:41.669Z"></main>`;
   pages["kumpulan.example/daftar"] =
     `<meta property="og:site_name" content="Kumpulan"><main><h1>Info</h1><p>${work.repeat(8)}</p>
-    ${["awan", "bumi", "lama"].map((host) => `<a href="${at(host)}magang-web">Magang ${host}</a>`).join("")}</main>`;
+    ${["pendek", "bumi", "lama", "larang"].map((host) => `<a href="${at(host)}magang-web">Magang ${host}</a>`).join("")}</main>`;
+  redirects["pendek.example/magang-web"] = `${at("awan")}magang-web`;
   const today = new Date().toISOString().slice(0, 10);
   pages["awan.example/magang-web"] = job("PT Awan", today);
   pages["bumi.example/magang-web"] = job("PT Bumi", today);
   pages["lama.example/magang-web"] = job("PT Awan", "2024-05-27");
+  pages["larang.example/magang-web"] =
+    `${job("", today)}<a href="/syarat">Syarat</a>`;
+  pages["larang.example/syarat"] =
+    `<p>Dilarang memakai bot untuk mengambil isi situs ini.</p>`;
   vi.stubGlobal("fetch", async () =>
     Response.json({ web: { results: [{ url: `${at("kumpulan")}daftar` }] } }),
   );
@@ -173,18 +183,25 @@ test("satu halaman yang menautkan lowongan beberapa perusahaan dicatat atas nama
     {
       name: "PT Awan",
       websiteUrl: at("awan"),
-      careersUrl: `${at("awan")}magang-web`,
+      careersUrl: `${at("awan")}karier`,
     },
     {
       name: "PT Bumi",
       websiteUrl: at("bumi"),
-      careersUrl: `${at("bumi")}magang-web`,
+      careersUrl: `${at("bumi")}karier`,
     },
   ]);
   expect(intake.skipPosting).toHaveBeenCalledWith(
     `${at("lama")}magang-web`,
     "tayang lebih dari 90 hari tanpa tanggal tutup",
   );
+  expect(intake.skipPosting).toHaveBeenCalledWith(
+    `${at("larang")}magang-web`,
+    "dilewati karena syarat situsnya melarang bot",
+  );
+  expect(vi.mocked(intake.addForbiddenCompany).mock.calls).toEqual([
+    ["larang.example", at("larang")],
+  ]);
 });
 
 test("lowongan di satu situs karier luar tetap milik perusahaan yang menautkannya", async () => {
