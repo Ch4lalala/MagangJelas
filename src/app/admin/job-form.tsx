@@ -87,6 +87,8 @@ export function JobForm({
   const today = dateInWib(now);
   const payPeriod = job?.payPeriod ?? "month";
   const hasPay = Boolean(job?.payMin ?? job?.payMax);
+  const isApproved = job !== undefined && job.status !== "pending";
+  const shownDate = job?.postedAt ?? job?.publishedAt;
 
   const [skills, setSkills] = useState(job?.skills ?? []);
   const [isPayUnstated, setIsPayUnstated] = useState(
@@ -130,6 +132,7 @@ export function JobForm({
         className="flex min-w-0 flex-1 flex-col gap-6"
       >
         {job && <input type="hidden" name="id" value={job.id} />}
+        {isApproved && <input type="hidden" name="isApproved" value="on" />}
         <section className={card}>
           <h2 className="text-subtitle">Sumber</h2>
           <TextField
@@ -274,7 +277,7 @@ export function JobForm({
                 name="publishedOn"
                 type="date"
                 max={today}
-                defaultValue={job?.postedAt ? dateInWib(job.postedAt) : today}
+                defaultValue={shownDate ? dateInWib(shownDate) : today}
                 error={errors.publishedOn}
               />
               <TextField
@@ -342,7 +345,7 @@ export function JobForm({
           )}
         </section>
 
-        {job?.status !== "pending" && (
+        {(!job || isApproved) && (
           <div data-invalid={errors.isFree ? true : undefined}>
             <Checkbox
               name="isFree"
@@ -365,7 +368,7 @@ export function JobForm({
           <Link
             href={
               job
-                ? `/admin${job.status === "pending" ? "" : "/tampil"}?lowongan=${job.id}`
+                ? `/admin${isApproved ? "/tampil" : ""}?lowongan=${job.id}`
                 : "/admin"
             }
             className={buttonStyle.outline}

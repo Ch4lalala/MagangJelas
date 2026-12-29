@@ -111,6 +111,7 @@ const jobForm = z
     requirements: points,
     description: paragraph(20_000).optional(),
     isFree: isTicked,
+    isApproved: isTicked,
   })
   // Dijalankan juga saat isian lain salah, supaya semua kekurangan tampil sekaligus
   .superRefine(
@@ -237,6 +238,7 @@ export async function submitJob(
       description: description || null,
       sourceLanguage: guessLanguage(description),
       isFree: job.isFree,
+      isApproved: job.isApproved,
     });
   } catch (error) {
     logError("Lowongan gagal disimpan", error);
@@ -272,9 +274,7 @@ export async function submitJob(
         },
       };
   }
-  redirect(
-    `/admin${saved.wasApproved ? "/tampil" : ""}?lowongan=${saved.jobId}`,
-  );
+  redirect(`/admin${job.isApproved ? "/tampil" : ""}?lowongan=${saved.jobId}`);
 }
 
 const ruleText = ({ code, name, text }: Rule) => `${code}, ${name}. ${text}`;

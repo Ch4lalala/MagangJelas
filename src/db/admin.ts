@@ -123,16 +123,24 @@ export type JobInput = Pick<
   companyName: string;
   publishedOn: string;
   isFree: boolean;
+  isApproved: boolean;
 };
 
 export const saveJob = (
   id: number | null,
-  { companyName, publishedOn, isFree, ...input }: JobInput,
+  { companyName, publishedOn, isFree, isApproved, ...input }: JobInput,
 ) =>
   db.transaction(async (tx) => {
-    const saved = id === null ? null : await lockJob(tx, id, isEditable);
+    const saved =
+      id === null
+        ? null
+        : await lockJob(
+            tx,
+            id,
+            isApproved ? isShownOrHidden : eq(jobs.status, "pending"),
+          );
     if (saved === undefined) return { problem: "processed" } as const;
-    const wasApproved = saved !== null && saved.status !== "pending";
+    const wasApproved = saved !== null && isApproved;
 
     const [duplicate] = await tx
       .select({ status: jobs.status })
@@ -168,9 +176,10 @@ export const saveJob = (
         .where(eq(companies.id, company.id));
     }
 
+    const shownDate = saved?.postedAt ?? saved?.publishedAt;
     const postedAt =
-      saved?.postedAt && dateInWib(saved.postedAt) === publishedOn
-        ? saved.postedAt
+      shownDate && dateInWib(shownDate) === publishedOn
+        ? saved?.postedAt
         : publishedOn === dateInWib(now)
           ? now
           : new Date(`${publishedOn}T00:00:00+07:00`);
@@ -202,7 +211,7 @@ export const saveJob = (
           .insert(jobs)
           .values({ ...values, sourceJobId: input.sourceUrl })
           .returning({ jobId: jobs.id });
-    return { jobId, wasApproved };
+    return { jobId };
   });
 
 const findBroken = (job: Parameters<typeof checkRules>[0], now: Date) =>

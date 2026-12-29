@@ -685,6 +685,52 @@ test("lowongan yang sudah tampil bisa diubah tanpa ditarik, dan alamatnya tetap"
   ).toContainText("1 tampil");
 });
 
+test("ubah isi tidak mengubah tanggal tayang yang tidak disentuh", async ({
+  page,
+}) => {
+  const publishedAt = new Date(Date.now() - 12 * 86_400_000);
+  const job = await insertJob("Tanggal", { status: "published", publishedAt });
+  await signIn(page);
+  const date = page.getByLabel("Tanggal tayang");
+  const edit = async (city: string) => {
+    await page.goto(`/admin/lowongan/${job.id}`);
+    await page.getByLabel("Kota").fill(city);
+    await page.getByLabel("Tidak ada tanggal tutup").check();
+  };
+
+  await edit("Bandung");
+  await expect(date).toHaveValue(dateInWib(publishedAt));
+  await page.getByRole("button", { name: "Simpan perubahan" }).click();
+  await expect(page).toHaveURL(`/admin/tampil?lowongan=${job.id}`);
+  expect(await savedJob(job.id)).toMatchObject({
+    city: "Bandung",
+    postedAt: null,
+    publishedAt,
+  });
+
+  await edit("Solo");
+  await date.fill("2026-12-01");
+  await page.getByRole("button", { name: "Simpan perubahan" }).click();
+  await expect(page).toHaveURL(`/admin/tampil?lowongan=${job.id}`);
+  expect((await savedJob(job.id)).postedAt).toEqual(
+    new Date("2026-12-01T00:00:00+07:00"),
+  );
+});
+
+test("form lama dari antrean ditolak setelah lowongannya disetujui", async ({
+  page,
+}) => {
+  const job = await insertJob("Lama", {
+    description: "Syaratnya\n- Membayar deposit laptop",
+  });
+  await signIn(page);
+  await page.goto(`/admin/lowongan/${job.id}`);
+  await page.getByLabel("Tidak ada tanggal tutup").check();
+  await db.update(jobs).set({ status: "published" }).where(eq(jobs.id, job.id));
+  await page.getByRole("button", { name: "Simpan perubahan" }).click();
+  await expect(page.getByText("sudah diproses")).toBeVisible();
+});
+
 test("lowongan yang ditarik hilang dari web, lalu bisa ditampilkan lagi", async ({
   page,
 }) => {
