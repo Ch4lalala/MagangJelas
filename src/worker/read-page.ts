@@ -403,6 +403,10 @@ function readSinglePosting(
   const texts = ["main", "[role=main]", "article", "body"].map((area) =>
     writeText($, area, isOutside),
   );
+  const employer = $(
+    '[itemprop="hiringOrganization"] [itemprop="name"]',
+  ).first();
+  const postedOn = $('[itemprop="datePosted"]').first();
   return {
     url: cleanAddress(page.url),
     title,
@@ -410,16 +414,14 @@ function readSinglePosting(
       texts.find((text) => text.length >= MIN_TEXT) ?? texts[3],
     ).slice(0, MAX_TEXT),
     companyName:
-      cleanLine(
-        $('[itemprop="hiringOrganization"] [itemprop="name"]')
-          .first()
-          .attr("content") ?? "",
-      ).slice(0, 100) || null,
-    publishedOn: isoDate(
-      $('[itemprop="datePosted"]').attr("content") ??
+      cleanLine(employer.attr("content") ?? employer.text()).slice(0, 100) ||
+      null,
+    publishedOn:
+      isoDate(postedOn.attr("content") ?? postedOn.attr("datetime")) ??
+      isoDate(
         $('meta[property="article:published_time"]').attr("content") ??
-        /"datePublished"\s*:\s*"([^"]+)"/.exec($.html())?.[1],
-    ),
+          /"datePublished"\s*:\s*"([^"]+)"/.exec($.html())?.[1],
+      ),
     isAbroad: false,
     logoUrl: null,
     facts: {},

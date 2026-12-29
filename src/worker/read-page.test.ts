@@ -156,3 +156,17 @@ test("logo yang sama dengan foto situsnya dilewati", () => {
     "https://lumbung.example/ikon.png",
   ]);
 });
+
+test.each([
+  [
+    '<time itemprop="datePosted" datetime="2024-05-27">lama</time>',
+    "2024-05-27",
+  ],
+  ['<span itemprop="datePosted">3 hari lalu</span>', "2025-01-10"],
+])("tanggal tayang dari penanda di halaman: %s", (tag, publishedOn) => {
+  const posting = page(
+    `<h1>React Web Intern</h1>${tag}<div itemprop="hiringOrganization"><span itemprop="name">PT Uji</span></div>`,
+    '<meta property="article:published_time" content="2025-01-10">',
+  ).asSinglePosting();
+  expect(posting).toMatchObject({ publishedOn, companyName: "PT Uji" });
+});
