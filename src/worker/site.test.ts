@@ -2,7 +2,7 @@ import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
 import { afterAll, beforeAll, expect, test } from "vitest";
 import { hasSameOwner, siteOf } from "../lib/site-of.ts";
-import { createSiteReader, isPublicAddress } from "./site.ts";
+import { createSiteReader, isPublicAddress, isSkippedSite } from "./site.ts";
 
 const opened: string[] = [];
 const server = createServer(({ url = "", headers }, response) => {
@@ -73,6 +73,19 @@ test("yang dilarang benar-benar tidak pernah dibuka", () => {
   expect(opened.some((page) => page.startsWith("diblokir"))).toBe(false);
   expect(opened).not.toContain("rusak.example/karier");
 });
+
+test.each([
+  ["https://lowkerjogja.co.id/tag/magang/", true],
+  ["https://magangjogja.com/", true],
+  ["https://career.igdx.id/lowongan/detail/1", true],
+  ["https://lowongan.lumbungkode.co.id/web-intern", false],
+  ["https://lumbungkode.co.id/lowongan/magang-web", false],
+])(
+  "situs loker dilewati, halaman lowongan perusahaan tidak: %s",
+  (address, isSkipped) => {
+    expect(isSkippedSite(address)).toBe(isSkipped);
+  },
+);
 
 test("nama yang mengarah ke jaringan sendiri ditolak", async () => {
   const { openPage: readSite } = createSiteReader({ pauseMs: 0 });

@@ -272,6 +272,7 @@ export const isSameSite = (company: Company, address: string) =>
 async function findOrAddCompany(
   tx: Transaction,
   found: FoundCompany,
+  via: FoundJob["foundVia"],
   replaces?: number,
 ) {
   const known = await tx.select().from(companies).orderBy(companies.id);
@@ -293,18 +294,22 @@ async function findOrAddCompany(
     isSameCompany(company.name, found.name),
   );
   if (namesake && !websiteUrl) return namesake;
-  // Nama mudah ditiru, jadi alamat situs hanya diisi kalau belum ada lowongan lain yang ikut terpengaruh
+  // Nama mudah ditiru, jadi alamat situs hanya diisi kalau belum ada lowongan lain yang ikut terpengaruh.
+  // Halaman resmi untuk temuan LinkedIn sudah dicocokkan dengan nama dan judulnya
   if (namesake && !namesake.websiteUrl) {
-    const [otherJob] = await tx
-      .select({ id: jobs.id })
-      .from(jobs)
-      .where(
-        and(
-          eq(jobs.companyId, namesake.id),
-          replaces ? ne(jobs.id, replaces) : undefined,
-        ),
-      )
-      .limit(1);
+    const [otherJob] =
+      via === "linkedin"
+        ? []
+        : await tx
+            .select({ id: jobs.id })
+            .from(jobs)
+            .where(
+              and(
+                eq(jobs.companyId, namesake.id),
+                replaces ? ne(jobs.id, replaces) : undefined,
+              ),
+            )
+            .limit(1);
     const [updated] = otherJob
       ? []
       : await tx
@@ -357,7 +362,12 @@ export const addFoundJob = (
   usageIds: number[],
 ) =>
   db.transaction(async (tx) => {
-    const company = await findOrAddCompany(tx, foundCompany, replaces);
+    const company = await findOrAddCompany(
+      tx,
+      foundCompany,
+      found.foundVia,
+      replaces,
+    );
     if (company.status === "blocked") return "blocked";
 
     const applyVia = isOnLinkedIn(found.sourceUrl) ? "job_board" : "company";

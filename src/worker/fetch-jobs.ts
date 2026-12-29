@@ -45,7 +45,7 @@ import {
   stillLists,
   termsLink,
 } from "./read-page.ts";
-import { readPosting } from "./read-posting.ts";
+import { NO_CONTENT, readPosting } from "./read-posting.ts";
 import {
   isOtherField,
   mentionsInternship,
@@ -459,6 +459,7 @@ export async function fetchJobs(
         aiName ??
         page.siteName ??
         home?.siteName ??
+        posting.siteName ??
         site,
       websiteUrl: site.includes("/")
         ? `${origin}/${site.split("/")[1]}`
@@ -555,7 +556,7 @@ export async function fetchJobs(
             ? page.asSinglePosting(wanted.title)
             : null);
         if (!match) continue;
-        return await consider(match, {
+        const outcome = await consider(match, {
           foundVia: "linkedin",
           company: () => ({
             ...ownerOf(page, home, match, null),
@@ -563,6 +564,7 @@ export async function fetchJobs(
           }),
           replaces,
         });
+        if (outcome !== NO_CONTENT) return outcome;
       } catch (error) {
         const reason = reasonOf(error);
         if (!reason) throw error;

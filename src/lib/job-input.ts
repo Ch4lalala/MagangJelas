@@ -60,6 +60,7 @@ export const jobBoards: Record<string, string> = {
   "foundit.sg": "Foundit",
   "freehire.me": "FreeHire",
   "gamesjobsdirect.com": "Games Jobs Direct",
+  "career.igdx.id": "IGDX Career",
   "getredy.id": "Getredy",
   "goletskerja.com": "Goletskerja",
   "halodesigners.com": "Halo Designers",

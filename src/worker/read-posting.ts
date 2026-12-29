@@ -17,6 +17,8 @@ import {
 } from "./read-text.ts";
 import { readWithAi } from "./read-with-ai.ts";
 
+export const NO_CONTENT = "isinya tidak terbaca";
+
 type Origin = {
   foundVia: (typeof foundVia.enumValues)[number];
   isLinkedInOnly?: boolean;
@@ -42,6 +44,14 @@ export async function readPosting(
     if (answer.isUnpaid) return { refused: "tidak dibayar" };
     if (answer.asksFee) return { refused: "memungut biaya" };
     if (answer.isAbroad) return { refused: "di luar Indonesia" };
+    // Tanpa tugas dan syarat, yang terbaca biasanya hanya menu atau pemberitahuan cookie
+    if (
+      !isLinkedInOnly &&
+      foundVia !== "careers_page" &&
+      answer.fields.skills.length === 0
+    ) {
+      return { refused: NO_CONTENT };
+    }
   }
 
   // Tanpa AI, hasil pencarian yang bidangnya tidak jelas kebanyakan artikel. Dicoba lagi nanti.

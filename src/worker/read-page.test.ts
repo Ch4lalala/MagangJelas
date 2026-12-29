@@ -97,6 +97,18 @@ test("berita dan halaman umum bukan lowongan", () => {
     '<script type="application/ld+json">{"@type":"NewsArticle"}</script>',
   );
   expect(news.asSinglePosting()).toBeNull();
+  const archive = page(
+    "<h1>Tag: Magang Product Specialist</h1>",
+    "<title>Magang Product Specialist – Lumbung</title>",
+  );
+  expect(archive.asSinglePosting()).toBeNull();
+});
+
+test("nama situs dibaca dari judul tab sesudah nama posisinya", () => {
+  const siteOfTitle = (title: string) =>
+    page("", `<title>${title}</title>`).asSinglePosting()?.siteName;
+  expect(siteOfTitle("Cyber Security Intern | LUMBUNG")).toBe("LUMBUNG");
+  expect(siteOfTitle("Cyber Security Intern")).toBeUndefined();
 });
 
 test("ribuan baris kosong tidak membuat worker macet", () => {

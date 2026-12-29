@@ -4,6 +4,7 @@ import https from "node:https";
 import { BlockList, type LookupFunction } from "node:net";
 import robotsParser from "robots-parser";
 import { jobBoardOf, parseWebAddress } from "../lib/job-input.ts";
+import { siteOf } from "../lib/site-of.ts";
 
 const BOT_NAME = "MagangJelasBot";
 const MAX_REDIRECTS = 5;
@@ -79,6 +80,7 @@ async function resolvePublic(host: string): Promise<Address[]> {
 // Situs kampus boleh jadi petunjuk admin, tetapi tidak dibuka bot
 export const isSkippedSite = (address: string) =>
   jobBoardOf(address) !== null ||
+  /loker|lowker|lowongan|magang/.test(siteOf(address)) ||
   /\.(ac|sch)\.id$|\.edu$/.test(new URL(address).hostname);
 
 export type Page = { url: string; html: string };

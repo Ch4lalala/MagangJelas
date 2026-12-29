@@ -7,6 +7,7 @@ const sharedByFolder = [
   "apply.workable.com",
   "careers.smartrecruiters.com",
   "jobs.smartrecruiters.com",
+  "jobs.talentics.id",
   "linktr.ee",
 ];
 const sharedBySubdomain = [

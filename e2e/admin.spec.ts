@@ -520,6 +520,71 @@ test("situs resmi yang ketemu menggantikan lowongan LinkedIn-nya", async () => {
   expect(rows).toEqual([{ id: waiting.id, website: "https://resmi.example/" }]);
 });
 
+test("situs resmi dari LinkedIn tidak membuat perusahaan kedua, kecuali yang sudah dipantau", async () => {
+  for (const status of ["new", "watched"] as const) {
+    const name = companyName(`Kembar ${status}`);
+    const first = await insertJob(`Kembar ${status}`, {
+      sourceUrl: `https://www.linkedin.com/jobs/view/${randomInt(1e9)}`,
+      applyVia: "job_board",
+    });
+    await db
+      .update(companies)
+      .set({ status })
+      .where(eq(companies.id, first.companyId));
+    const websiteUrl = `https://kembar-${status}.example/`;
+    const sourceUrl = `${websiteUrl}${randomUUID()}`;
+    await addFoundJob(
+      {
+        title: "Data Warehouse Intern",
+        company: { name, websiteUrl, careersUrl: null },
+        publishedOn: null,
+        sourceUrl,
+        sourceJobId: sourceUrl,
+        sourceLanguage: "id",
+        foundVia: "linkedin",
+      },
+      [],
+    );
+    expect(
+      await db
+        .select({ name: companies.name, websiteUrl: companies.websiteUrl })
+        .from(companies)
+        .where(like(companies.name, `${name}%`))
+        .orderBy(companies.id),
+    ).toEqual(
+      status === "new"
+        ? [{ name, websiteUrl }]
+        : [
+            { name, websiteUrl: null },
+            { name: `${name} (kembar-watched.example)`, websiteUrl },
+          ],
+    );
+  }
+});
+
+test("dua lowongan dari satu halaman tetap bisa diubah", async ({ page }) => {
+  const job = await insertJob("Sehalaman");
+  const { id: _, ...copy } = job;
+  const [other] = await db
+    .insert(jobs)
+    .values({ ...copy, slug: `${job.slug}-2`, sourceJobId: randomUUID() })
+    .returning();
+  await signIn(page);
+  const save = async (address: string) => {
+    await page.goto(`/admin/lowongan/${other.id}`);
+    await page.getByLabel("Kota").fill("Solo");
+    await page.getByLabel("Tautan halaman lowongan").fill(address);
+    await page.getByRole("button", { name: "Simpan perubahan" }).click();
+  };
+  await save(other.sourceUrl);
+  await expect(page).toHaveURL(`/admin?lowongan=${other.id}`);
+  expect((await savedJob(other.id)).city).toBe("Solo");
+
+  const third = await insertJob("Halaman lain");
+  await save(third.sourceUrl);
+  await expect(page.getByText("masih menunggu di Antrean")).toBeVisible();
+});
+
 test("perusahaan baru yang mencurigakan diblokir beserta semua lowongannya", async ({
   page,
 }) => {

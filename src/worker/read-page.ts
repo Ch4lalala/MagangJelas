@@ -19,6 +19,7 @@ export type Posting = {
   title: string;
   text: string;
   companyName: string | null;
+  siteName?: string;
   publishedOn: string | null;
   isAbroad: boolean;
   logoUrl: string | null;
@@ -367,6 +368,7 @@ function readSinglePosting(
   pageTitle: string,
   knownTitle?: string,
 ): Posting | null {
+  if (archiveTitle.test(cleanLine($("h1").first().text()))) return null;
   // Judul tab biasanya diikuti nama situsnya
   const withoutSite = (text: string) => text.split(/\s+[|–—]\s+/)[0];
   const titles = [
@@ -395,6 +397,9 @@ function readSinglePosting(
       texts.find((text) => text.length >= MIN_TEXT) ?? texts[3],
     ).slice(0, MAX_TEXT),
     companyName: null,
+    siteName: pageTitle.startsWith(title)
+      ? pageTitle.slice(title.length).split(/\s+[|–—-]\s+/)[1]
+      : undefined,
     publishedOn: isoDate(
       $('meta[property="article:published_time"]').attr("content") ??
         /"datePublished"\s*:\s*"([^"]+)"/.exec($.html())?.[1],
@@ -405,6 +410,9 @@ function readSinglePosting(
     evidence: {},
   };
 }
+
+// Daftar tulisan dengan label yang sama, bukan satu lowongan
+const archiveTitle = /^(tag|label|category|kategori|archives?|arsip)\s*:/i;
 
 const leftoverHeading =
   /^(((karier|karir|lowongan|posisi|artikel) (lain(nya)?|serupa|terkait))|(related|similar|other|more) (jobs|posts|articles|openings|positions)|leave a (comment|reply)|tinggalkan (komentar|balasan)|share( to| this)?|bagikan( ke)?|follow us)\b.{0,20}$/im;

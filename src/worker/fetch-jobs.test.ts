@@ -298,3 +298,70 @@ test("halaman resmi hanya dicari untuk temuan LinkedIn yang lolos saringan", asy
     "Pencarian Brave: 2 halaman resmi, 1 perusahaan baru",
   );
 });
+
+test("halaman resmi yang isinya tidak terbaca tidak menggantikan temuan LinkedIn", async () => {
+  vi.mocked(intake.listCompanies).mockResolvedValue([]);
+  vi.mocked(intake.takeFromDailyLimit)
+    .mockResolvedValueOnce(1)
+    .mockResolvedValueOnce(1)
+    .mockResolvedValue(null);
+  for (const key of ["APIFY_TOKEN", "BRAVE_SEARCH_API_KEY", "AI_API_KEY"]) {
+    vi.stubEnv(key, "uji");
+  }
+  vi.stubEnv("AI_BASE_URL", "https://ai.example");
+  vi.stubEnv("AI_MODEL", "uji");
+  vi.stubEnv("AI_MONTHLY_LIMIT_USD", "3");
+  pages["kasirku.example/magang-web"] =
+    `<main><h1>React Web Intern</h1><p>${"Situs ini memakai cookie. ".repeat(12)}</p></main>`;
+  vi.stubGlobal("fetch", async (url: string, init: RequestInit) => {
+    if (url.includes("apify")) {
+      return Response.json([
+        {
+          id: 1,
+          title: "React Web Intern",
+          companyName: "Kasirku",
+          applyType: "EXTERNAL",
+          description: work,
+        },
+      ]);
+    }
+    if (url.includes("brave")) {
+      return Response.json({
+        web: {
+          results: [{ url: `http://kasirku.example:${port}/magang-web` }],
+        },
+      });
+    }
+    const isEmpty = String(init.body).includes("memakai cookie");
+    const answer = {
+      isInternship: true,
+      isIt: true,
+      isPaid: null,
+      asksFee: false,
+      isOpenToIndonesia: null,
+      companyName: null,
+      city: null,
+      workMode: "unknown",
+      durationMinMonths: null,
+      durationMaxMonths: null,
+      payQuote: null,
+      payPeriod: null,
+      postedOn: null,
+      closesAt: null,
+      closesAtQuote: null,
+      roleGroups: [],
+      skills: isEmpty ? [] : ["React"],
+      sourceLanguage: "id",
+      description: null,
+    };
+    return Response.json({
+      choices: [{ message: { content: JSON.stringify(answer) } }],
+      usage: { prompt_tokens: 1, completion_tokens: 1 },
+    });
+  });
+  await run();
+  delete pages["kasirku.example/magang-web"];
+  expect(
+    vi.mocked(intake.addFoundJob).mock.calls.map(([job]) => job.sourceUrl),
+  ).toEqual(["https://www.linkedin.com/jobs/view/1"]);
+});
