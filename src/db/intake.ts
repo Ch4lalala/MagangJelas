@@ -253,6 +253,8 @@ type FoundCompany = {
   name: string;
   websiteUrl: string | null;
   careersUrl: string | null;
+  // Alamat situsnya memuat nama perusahaannya
+  isNameInSite?: boolean;
 };
 
 const companyKey = (name: string) =>
@@ -272,11 +274,10 @@ export const isSameSite = (company: Company, address: string) =>
 async function findOrAddCompany(
   tx: Transaction,
   found: FoundCompany,
-  via: FoundJob["foundVia"],
   replaces?: number,
 ) {
   const known = await tx.select().from(companies).orderBy(companies.id);
-  const { id, websiteUrl, ...rest } = found;
+  const { id, websiteUrl, isNameInSite, ...rest } = found;
   const byId = known.find((company) => company.id === id);
   if (byId) return byId;
   // Perusahaan yang sudah dipercaya admin tidak boleh dipakai nama lain
@@ -294,22 +295,21 @@ async function findOrAddCompany(
     isSameCompany(company.name, found.name),
   );
   if (namesake && !websiteUrl) return namesake;
-  // Nama mudah ditiru, jadi alamat situs hanya diisi kalau belum ada lowongan lain yang ikut terpengaruh.
-  // Halaman resmi untuk temuan LinkedIn sudah dicocokkan dengan nama dan judulnya
+  // Nama mudah ditiru, jadi alamat situs yang tidak memuat nama itu hanya diisi
+  // kalau belum ada lowongan lain yang ikut terpengaruh
   if (namesake && !namesake.websiteUrl) {
-    const [otherJob] =
-      via === "linkedin"
-        ? []
-        : await tx
-            .select({ id: jobs.id })
-            .from(jobs)
-            .where(
-              and(
-                eq(jobs.companyId, namesake.id),
-                replaces ? ne(jobs.id, replaces) : undefined,
-              ),
-            )
-            .limit(1);
+    const [otherJob] = isNameInSite
+      ? []
+      : await tx
+          .select({ id: jobs.id })
+          .from(jobs)
+          .where(
+            and(
+              eq(jobs.companyId, namesake.id),
+              replaces ? ne(jobs.id, replaces) : undefined,
+            ),
+          )
+          .limit(1);
     const [updated] = otherJob
       ? []
       : await tx
@@ -362,12 +362,7 @@ export const addFoundJob = (
   usageIds: number[],
 ) =>
   db.transaction(async (tx) => {
-    const company = await findOrAddCompany(
-      tx,
-      foundCompany,
-      found.foundVia,
-      replaces,
-    );
+    const company = await findOrAddCompany(tx, foundCompany, replaces);
     if (company.status === "blocked") return "blocked";
 
     const applyVia = isOnLinkedIn(found.sourceUrl) ? "job_board" : "company";

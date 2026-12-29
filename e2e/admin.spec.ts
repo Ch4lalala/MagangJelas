@@ -520,10 +520,15 @@ test("situs resmi yang ketemu menggantikan lowongan LinkedIn-nya", async () => {
   expect(rows).toEqual([{ id: waiting.id, website: "https://resmi.example/" }]);
 });
 
-test("situs resmi dari LinkedIn tidak membuat perusahaan kedua, kecuali yang sudah dipantau", async () => {
-  for (const status of ["new", "watched"] as const) {
-    const name = companyName(`Kembar ${status}`);
-    const first = await insertJob(`Kembar ${status}`, {
+test("situs resmi dari LinkedIn hanya digabung ke perusahaan baru yang namanya ada di alamatnya", async () => {
+  for (const [status, isNameInSite] of [
+    ["new", true],
+    ["new", false],
+    ["watched", true],
+  ] as const) {
+    const label = `Kembar ${status} ${isNameInSite}`;
+    const name = companyName(label);
+    const first = await insertJob(label, {
       sourceUrl: `https://www.linkedin.com/jobs/view/${randomInt(1e9)}`,
       applyVia: "job_board",
     });
@@ -531,12 +536,13 @@ test("situs resmi dari LinkedIn tidak membuat perusahaan kedua, kecuali yang sud
       .update(companies)
       .set({ status })
       .where(eq(companies.id, first.companyId));
-    const websiteUrl = `https://kembar-${status}.example/`;
+    const site = `kembar-${status}-${isNameInSite}.example`;
+    const websiteUrl = `https://${site}/`;
     const sourceUrl = `${websiteUrl}${randomUUID()}`;
     await addFoundJob(
       {
         title: "Data Warehouse Intern",
-        company: { name, websiteUrl, careersUrl: null },
+        company: { name, websiteUrl, careersUrl: null, isNameInSite },
         publishedOn: null,
         sourceUrl,
         sourceJobId: sourceUrl,
@@ -552,11 +558,11 @@ test("situs resmi dari LinkedIn tidak membuat perusahaan kedua, kecuali yang sud
         .where(like(companies.name, `${name}%`))
         .orderBy(companies.id),
     ).toEqual(
-      status === "new"
+      status === "new" && isNameInSite
         ? [{ name, websiteUrl }]
         : [
             { name, websiteUrl: null },
-            { name: `${name} (kembar-watched.example)`, websiteUrl },
+            { name: `${name} (${site})`, websiteUrl },
           ],
     );
   }

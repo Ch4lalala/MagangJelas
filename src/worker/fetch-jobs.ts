@@ -568,6 +568,8 @@ export async function fetchJobs(
           company: () => ({
             ...ownerOf(page, home, match, null),
             name: wanted.companyName,
+            // Tautan lamaran diisi pemasang lowongan, jadi bisa mengarah ke mana saja
+            isNameInSite: isNamedAfter(wanted.companyName, page.url),
           }),
           replaces,
         });

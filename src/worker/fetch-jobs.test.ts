@@ -408,3 +408,39 @@ test.each([
     ).toEqual([source]);
   },
 );
+
+test.each([
+  ["tiket.com", "tiketdotcom.wd3.myworkdayjobs.com", true],
+  ["Flipuji", "lamar-cepat.example", false],
+])(
+  "tautan lamaran %s ke %s: alamatnya memuat nama perusahaan %s",
+  async (companyName, host, isNameInSite) => {
+    vi.mocked(intake.listCompanies).mockResolvedValue([]);
+    vi.mocked(intake.takeFromDailyLimit)
+      .mockResolvedValueOnce(1)
+      .mockResolvedValue(null);
+    vi.stubEnv("APIFY_TOKEN", "uji");
+    vi.stubGlobal("fetch", async () =>
+      Response.json([
+        {
+          id: 1,
+          title: "React Web Intern",
+          companyName,
+          applyType: "EXTERNAL",
+          applyUrl: `http://${host}:${port}/magang-web`,
+          description: work,
+        },
+      ]),
+    );
+    await run();
+    expect(
+      vi.mocked(intake.addFoundJob).mock.calls.map(([job]) => job.company),
+    ).toMatchObject([
+      {
+        name: companyName,
+        websiteUrl: `http://${host}:${port}/`,
+        isNameInSite,
+      },
+    ]);
+  },
+);
