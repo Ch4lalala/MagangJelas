@@ -1,6 +1,7 @@
 import type { applications } from "../db/schema.ts";
 
 export const MAX_NOTE_LENGTH = 500;
+export const NO_NEWS_DAYS = 14;
 
 type Application = typeof applications.$inferSelect;
 export type Status = Application["status"];

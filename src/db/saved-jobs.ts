@@ -2,7 +2,7 @@ import { and, desc, eq, inArray, isNull, sql } from "drizzle-orm";
 import { cache } from "react";
 import { db } from "./index.ts";
 import { cardColumns, getPublishedJob, isOpen } from "./jobs.ts";
-import { companies, jobs, savedJobs } from "./schema.ts";
+import { activityEvents, companies, jobs, savedJobs } from "./schema.ts";
 
 export const isSavedBy = (userId: string) =>
   and(eq(savedJobs.userId, userId), isNull(savedJobs.deletedAt));
@@ -12,13 +12,24 @@ export async function saveJob(userId: string, slug: string) {
   const job = await getPublishedJob(slug);
   if (!job) return false;
 
-  await db
-    .insert(savedJobs)
-    .values({ userId, jobId: job.id })
-    .onConflictDoUpdate({
-      target: [savedJobs.userId, savedJobs.jobId],
-      set: { deletedAt: null },
-    });
+  const item = { userId, jobId: job.id };
+  await db.transaction(async (tx) => {
+    const { rowCount } = await tx
+      .insert(savedJobs)
+      .values(item)
+      .onConflictDoNothing();
+    if (rowCount) {
+      await tx.insert(activityEvents).values({ ...item, kind: "saved" });
+      return;
+    }
+    // Mengurungkan hapus bukan aktivitas baru
+    await tx
+      .update(savedJobs)
+      .set({ deletedAt: null })
+      .where(
+        and(eq(savedJobs.userId, userId), eq(savedJobs.jobId, item.jobId)),
+      );
+  });
   return true;
 }
 

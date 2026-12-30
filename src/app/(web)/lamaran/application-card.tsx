@@ -13,15 +13,17 @@ import {
   useTransition,
 } from "react";
 import { CompanyLogo } from "@/components/company-logo";
-import { MAX_NOTE_LENGTH, splitStage } from "@/lib/application-stage";
+import {
+  MAX_NOTE_LENGTH,
+  NO_NEWS_DAYS,
+  splitStage,
+} from "@/lib/application-stage";
 import { findStatusButton, StatusLabel, StatusMenu } from "./status-menu";
 import {
   type MarkedJob,
   type MoveCard,
   useChangeApplication,
 } from "./use-change-application";
-
-const NO_NEWS_DAYS = 14;
 
 export type BoardApplication = MarkedJob & {
   companyName: string;

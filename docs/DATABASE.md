@@ -88,7 +88,7 @@ Dibuat oleh Better Auth. Tambahkan `role` (`student`, `admin`) di tabel pengguna
 ## Tahap 3
 
 - **applications:** `id`, `user_id`, `job_id`, `job_snapshot` (jsonb), `status` (`applied`, `interview`, `offer`, `rejected`), `interview_step` (`online_test`, `interview_1`, `interview_2`, `interview_3`), `note`, `applied_at`, `deleted_at`. Unik per pengguna dan lowongan.
-- **activity_events:** `id`, `user_id`, `job_id`, `kind` (`saved`, `applied`, `status_changed`), `from_status`, `to_status`, `created_at`. Sumber untuk kotak aktivitas, tanggal perubahan, dan rata-rata lama dibalas.
+- **activity_events:** `id`, `user_id`, `job_id`, `kind` (`saved`, `applied`, `status_changed`), `from_status`, `to_status`, `created_at`. Sumber untuk kotak aktivitas, tanggal perubahan, dan rata-rata lama dibalas. Kegiatan melamar tidak ditulis di sini, karena tanggalnya sudah ada di `applications.applied_at`.
 
 `job_snapshot` membuat lamaran tetap bisa dibaca setelah lowongannya hilang. Satu hari di kotak aktivitas dihitung menurut WIB. Mengurungkan hapus mengembalikan catatan dan tanggalnya.
 

@@ -2,19 +2,87 @@ import { IconLayoutKanban } from "@tabler/icons-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { EmptyState } from "@/components/empty-state";
-import { listApplications } from "@/db/applications";
+import { listActivityEvents, listApplications } from "@/db/applications";
 import { stageOf } from "@/lib/application-stage";
 import { getSession } from "@/lib/auth";
 import { shortDateText } from "@/lib/job-text";
-import { dateInWib, daysBetween } from "@/lib/wib";
+import { addDays, dateInWib, daysBetween } from "@/lib/wib";
+import { ActivityGrid } from "./activity";
 import { Board } from "./board";
+import { Journey } from "./journey";
 
 export const metadata: Metadata = { title: "Lamaran saya" };
 
+async function Applications({ userId }: { userId: string }) {
+  const today = dateInWib(new Date());
+  const daysSinceMonday = (new Date(today).getUTCDay() + 6) % 7;
+  const firstDay = addDays(today, -daysSinceMonday - 52 * 7);
+  const [rows, events] = await Promise.all([
+    listApplications(userId),
+    listActivityEvents(userId, new Date(`${firstDay}T00:00:00+07:00`)),
+  ]);
+  const applications = rows.map(
+    ({
+      status,
+      interviewStep,
+      appliedAt,
+      changedAt,
+      repliedAt,
+      ...application
+    }) => {
+      const appliedOn = dateInWib(appliedAt);
+      const changedOn = dateInWib(changedAt);
+      return {
+        ...application,
+        stage: stageOf({ status, interviewStep }),
+        appliedOn,
+        changedOn: shortDateText(changedOn),
+        daysAgo: daysBetween(changedOn, today),
+        daysToReply:
+          status === "applied"
+            ? null
+            : daysBetween(appliedOn, dateInWib(repliedAt)),
+      };
+    },
+  );
+  const activities = [
+    ...applications
+      .filter(({ appliedOn }) => appliedOn >= firstDay)
+      .map(
+        ({
+          slug,
+          title,
+          companyName,
+          companyLogoPath,
+          isPublished,
+          appliedOn,
+        }) => ({
+          kind: "applied" as const,
+          date: appliedOn,
+          slug,
+          title,
+          companyName,
+          companyLogoPath,
+          isPublished,
+        }),
+      ),
+    ...events.map(({ createdAt, ...event }) => ({
+      ...event,
+      date: dateInWib(createdAt),
+    })),
+  ];
+
+  return (
+    <>
+      <Board applications={applications} />
+      <ActivityGrid firstDay={firstDay} today={today} activities={activities} />
+      <Journey applications={applications} />
+    </>
+  );
+}
+
 export default async function ApplicationsPage() {
   const login = await getSession();
-  const applications = login ? await listApplications(login.user.id) : [];
-  const today = dateInWib(new Date());
 
   return (
     <main className="flex-1 px-4 pt-6 pb-16 lg:px-10 lg:pt-10">
@@ -27,19 +95,7 @@ export default async function ApplicationsPage() {
           : "Pantau semua lamaranmu dalam satu papan."}
       </p>
       {login ? (
-        <Board
-          applications={applications.map(
-            ({ status, interviewStep, changedAt, ...application }) => {
-              const changedOn = dateInWib(changedAt);
-              return {
-                ...application,
-                stage: stageOf({ status, interviewStep }),
-                changedOn: shortDateText(changedOn),
-                daysAgo: daysBetween(changedOn, today),
-              };
-            },
-          )}
-        />
+        <Applications userId={login.user.id} />
       ) : (
         <EmptyState
           icon={<IconLayoutKanban size={30} aria-hidden />}

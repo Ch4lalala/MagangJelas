@@ -22,6 +22,10 @@ const storedData = [
     use: "Lowongan yang kamu tandai sudah dilamar beserta tanggal, status, dan catatanmu, supaya bisa kamu pantau",
   },
   {
+    name: "Aktivitas",
+    use: "Kapan kamu menyimpan lowongan dan mengubah status lamaran, untuk kotak aktivitas dan ringkasanmu",
+  },
+  {
     name: "Alert email",
     use: "Saringan yang kamu pilih, untuk mengirim lowongan baru yang cocok",
   },

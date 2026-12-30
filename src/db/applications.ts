@@ -1,4 +1,14 @@
-import { and, asc, eq, isNotNull, isNull, sql } from "drizzle-orm";
+import {
+  and,
+  asc,
+  eq,
+  gte,
+  isNotNull,
+  isNull,
+  lte,
+  or,
+  sql,
+} from "drizzle-orm";
 import { type Stage, splitStage, stageOf } from "../lib/application-stage.ts";
 import { db } from "./index.ts";
 import { getPublishedJob } from "./jobs.ts";
@@ -13,6 +23,14 @@ import {
 
 const isAppliedBy = (userId: string) =>
   and(eq(applications.userId, userId), isNull(applications.deletedAt));
+
+const boardColumns = {
+  slug: jobs.slug,
+  title: jobs.title,
+  companyName: companies.name,
+  companyLogoPath: companies.logoPath,
+  isPublished: sql<boolean>`${jobs.status} = 'published'`,
+};
 
 export async function getApplication(userId: string, jobId: number) {
   const [application] = await db
@@ -38,19 +56,26 @@ export function listApplications(userId: string) {
     )
   end`.mapWith(applications.appliedAt);
 
+  // Kembali ke Sudah melamar berarti kabar sebelumnya salah dicatat, jadi yang terakhir yang dipakai
+  const repliedAt = sql`(
+    select max(${activityEvents.createdAt}) from ${activityEvents}
+    where ${activityEvents.userId} = ${applications.userId}
+      and ${activityEvents.jobId} = ${applications.jobId}
+      and ${activityEvents.createdAt} >= ${applications.appliedAt}
+      and ${activityEvents.fromStatus} = 'applied'
+  )`.mapWith(applications.appliedAt);
+
   return (
     db
       .select({
         id: applications.id,
-        slug: jobs.slug,
-        title: jobs.title,
-        companyName: companies.name,
-        companyLogoPath: companies.logoPath,
-        isPublished: sql<boolean>`${jobs.status} = 'published'`,
+        ...boardColumns,
         status: applications.status,
         interviewStep: applications.interviewStep,
         note: applications.note,
+        appliedAt: applications.appliedAt,
         changedAt,
+        repliedAt,
       })
       .from(applications)
       .innerJoin(jobs, eq(jobs.id, applications.jobId))
@@ -60,6 +85,37 @@ export function listApplications(userId: string) {
       .orderBy(asc(changedAt), asc(applications.id))
   );
 }
+
+// Tanggal melamar ada di lamarannya sendiri, jadi tidak ikut di sini
+export const listActivityEvents = (userId: string, since: Date) =>
+  db
+    .select({
+      ...boardColumns,
+      kind: activityEvents.kind,
+      fromStatus: activityEvents.fromStatus,
+      toStatus: activityEvents.toStatus,
+      createdAt: activityEvents.createdAt,
+    })
+    .from(activityEvents)
+    .innerJoin(jobs, eq(jobs.id, activityEvents.jobId))
+    .innerJoin(companies, eq(companies.id, jobs.companyId))
+    .leftJoin(
+      applications,
+      and(
+        isAppliedBy(userId),
+        eq(applications.jobId, activityEvents.jobId),
+        lte(applications.appliedAt, activityEvents.createdAt),
+      ),
+    )
+    .where(
+      and(
+        eq(activityEvents.userId, userId),
+        gte(activityEvents.createdAt, since),
+        // Riwayat status ikut hilang bersama lamaran yang dihapus
+        or(eq(activityEvents.kind, "saved"), isNotNull(applications.id)),
+      ),
+    )
+    .orderBy(asc(activityEvents.id));
 
 export const countApplications = (userId: string) =>
   db.$count(applications, isAppliedBy(userId));
