@@ -24,7 +24,7 @@ const cv = `
   <p>S1 Informatika</p>
   <h2>Pengalaman Kerja</h2>
   <p>Frontend Intern | Jan 2026 - Jun 2026</p>
-  <p>PT Contoh, Jl. Sudirman No. 5 (0813 1111 2222)</p>
+  <p>PT Contoh, Jl. Sudirman No. 5 (0813–1111–2222)</p>
   <ul><li>Membuat halaman dengan ReactJS</li></ul>
   <p>Asisten Praktikum | Feb 2025 - Jun 2025</p>
   <p>Universitas Rekaan</p>

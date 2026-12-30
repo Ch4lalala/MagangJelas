@@ -135,6 +135,36 @@ test.each([
   }
 });
 
+test.each(
+  ["-", "‐", "‑", "‒", "–", "—", "−", "/", ".", " ", " – ", " / ", "•", ""].map(
+    (separator) => ["0896", "4444", "1212"].join(separator),
+  ),
+)("nomor HP %s tidak ikut dibaca", (phone) => {
+  const { education, experiences } = read(`
+Pendidikan
+Universitas Rekaan Telp ${phone}
+S1 Informatika >> 2021 – 2025
+Pengalaman
+Tutor Privat (${phone}) >> 01/01/2025 – 31/03/2025
+PT Rekaan, Telp. ${phone}
+Asisten Dosen >> 01/2024 – 03/2024
+HP/WA ${phone}
+Teknisi >> Jan – Mar 2023
+Taman Rekaan Indah C-4, Bekasi
+${phone}`);
+
+  expect(JSON.stringify({ education, experiences })).not.toMatch(
+    /0896|4444|1212|Taman/,
+  );
+  expect(education?.title).toMatch(/^Universitas Rekaan/);
+  expect(experiences).toMatchObject([
+    { title: "Tutor Privat", startMonth: "2025-01", endMonth: "2025-03" },
+    { title: "Asisten Dosen", startMonth: "2024-01", endMonth: "2024-03" },
+    { title: "Teknisi", startMonth: "2023-01", endMonth: "2023-03" },
+  ]);
+  expect(experiences[0].subtitle).toMatch(/^PT Rekaan/);
+});
+
 test("bulan yang tidak tertulis dibiarkan kosong", () => {
   const { education, experiences } = read(`
 P E N D I D I K A N

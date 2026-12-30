@@ -131,8 +131,9 @@ function periodIn(text: string) {
   };
 }
 
+// Nomor HP dikenali dari banyaknya angka, karena pemisahnya bisa strip panjang, garis miring, atau titik.
 // Perum Bulog dan sejenisnya nama perusahaan, bukan perumahan
-const homePattern = String.raw`\S+@\S+|\(?\+?\d[\d ().-]{7,}\d|(?<!\d)\d{5}(?!\d)|(?<!\p{L})(?:perum(?! (?:bulog|peruri|damri|perhutani|perumnas|lkbn|jasa tirta))|perumahan|komplek|kompleks|kavling|dusun|dsn|kec(?:amatan)?|kel(?:urahan)?|kab(?:upaten)?|rt|rw|kode pos)(?!\p{L}).*|(?<!\p{L})(?:alamat|address|domisili|domicile|tempat tinggal)(?: \p{L}+)?\s*[:\t].*|^[^\p{L}\d]*(?:alamat|domisili)(?!\p{L}).*`;
+const homePattern = String.raw`\S+@\S+|[(+]*\d(?:[^\p{L}\d\t]{0,4}\d){7,}\)?|(?<!\d)\d{5}(?!\d)|(?<!\p{L})(?:perum(?! (?:bulog|peruri|damri|perhutani|perumnas|lkbn|jasa tirta))|perumahan|komplek|kompleks|kavling|dusun|dsn|kec(?:amatan)?|kel(?:urahan)?|kab(?:upaten)?|rt|rw|kode pos)(?!\p{L}).*|(?<!\p{L})(?:alamat|address|domisili|domicile|tempat tinggal)(?: \p{L}+)?\s*[:\t].*|^[^\p{L}\d]*(?:alamat|domisili)(?!\p{L}).*`;
 const contactPattern = new RegExp(
   String.raw`${homePattern}|(?:https?:\/\/|www\.)\S+|(?<!\p{L})(?:jl|jln|jalan|gg|gang|no\.?\s*\d+)(?!\p{L}).*`,
   "giu",
