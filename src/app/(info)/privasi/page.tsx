@@ -14,6 +14,10 @@ const storedData = [
     use: "Untuk masuk ke akun dan mengirim tautan masuk",
   },
   {
+    name: "Profil dan isi CV",
+    use: "Posisi yang dicari, keahlian, kontak, pendidikan, dan pengalaman yang kamu isi sendiri, untuk mengurutkan lowongan serta membuat CV dan cover letter",
+  },
+  {
     name: "Lowongan tersimpan",
     use: "Supaya bisa kamu buka lagi dari perangkat mana pun",
   },
@@ -68,9 +72,9 @@ export default function PrivacyPage() {
         className={`${cardStyle} grid gap-x-10 gap-y-7 pt-7 pb-8 lg:grid-cols-2`}
       >
         <Explanation title="Siapa yang bisa melihat">
-          Pengunjung lain tidak bisa melihat akun, lowongan tersimpan, lamaran,
-          dan alertmu. Laporanmu hanya dibaca oleh kami, dan tidak mencatat
-          siapa pengirimnya. Kami tidak menjual atau membagikannya ke
+          Pengunjung lain tidak bisa melihat akun, profil, lowongan tersimpan,
+          lamaran, dan alertmu. Laporanmu hanya dibaca oleh kami, dan tidak
+          mencatat siapa pengirimnya. Kami tidak menjual atau membagikannya ke
           perusahaan.
         </Explanation>
         <Explanation title="Layanan lain yang kami pakai">

@@ -5,13 +5,15 @@ import { FieldError } from "./fields";
 export function PointsInput({
   label,
   name,
+  defaultValue = [],
   error,
 }: {
   label: string;
   name: string;
+  defaultValue?: string[];
   error?: string;
 }) {
-  const [points, setPoints] = useState([""]);
+  const [points, setPoints] = useState([...defaultValue, ""]);
   const list = useRef<HTMLUListElement>(null);
 
   const change = (next: string[], focused: number) => {
@@ -33,7 +35,11 @@ export function PointsInput({
     if (event.nativeEvent.isComposing) return;
     if (event.key === "Enter") {
       event.preventDefault();
-      if (points[index] === "") return;
+      if (points[index] === "") {
+        if (index < points.length - 1)
+          change(points.toSpliced(index, 1), index);
+        return;
+      }
       change(
         points[index + 1] === "" ? points : points.toSpliced(index + 1, 0, ""),
         index + 1,
@@ -59,7 +65,6 @@ export function PointsInput({
               name={name}
               value={point}
               rows={1}
-              maxLength={500}
               aria-label={`${label}, poin ${index + 1}`}
               aria-invalid={error ? true : undefined}
               placeholder={

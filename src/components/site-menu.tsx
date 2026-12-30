@@ -3,6 +3,7 @@ import {
   IconBriefcase,
   IconLayoutKanban,
   IconSettings,
+  IconUser,
 } from "@tabler/icons-react";
 import Link from "next/link";
 import { getUser } from "@/lib/auth";
@@ -44,6 +45,10 @@ export async function SiteMenu() {
           <p className="mt-[18px] mb-1 pl-3 text-ink-muted text-small max-lg:hidden">
             Akun
           </p>
+          <MenuLink href="/profil">
+            <IconUser size={20} aria-hidden />
+            Profil
+          </MenuLink>
           <MenuLink href="/pengaturan">
             <IconSettings size={20} aria-hidden />
             Pengaturan

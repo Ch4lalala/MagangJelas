@@ -94,9 +94,9 @@ Dibuat oleh Better Auth. Tambahkan `role` (`student`, `admin`) di tabel pengguna
 
 ## Tahap 4 dan 5
 
-- **profiles:** `user_id`, `target_roles`, `skills`, `summary`, `contact` (jsonb: nama, email, kota, nomor HP, LinkedIn, GitHub, portofolio).
-- **profile_sections:** `id`, `user_id`, `kind` (`summary`, `education`, `experience`, `project`, `organization`, `languages_skills`, `custom`), `title_id`, `title_en`, `position`, `shown_in_cv`, `deleted_at`.
-- **profile_items:** `id`, `section_id`, `title`, `organization`, `location`, `url`, `extra` (IPK, teknologi), `start_month`, `end_month`, `is_current`, `bullets`, `position`, `deleted_at`.
+- **profiles:** `user_id`, `contact` (jsonb: nama, email, kota, nomor HP, LinkedIn, GitHub, portofolio). Nama dan email yang kosong memakai data akun.
+- **profile_items:** `id`, `user_id`, `kind` (`target_role`, `skill`, `summary`, `education`, `experience`, `project`, `organization`, `language`), `title`, `subtitle` (jurusan, tempat, atau kemampuan bahasa), `location`, `url`, `gpa`, `start_month`, `end_month`, `is_current`, `bullets`, `deleted_at`. Posisi yang dicari, keahlian, dan ringkasan (di `title`) juga disimpan di sini, supaya semuanya bisa diurungkan ke tempat semula. Posisi dan keahlian yang sama hanya satu per pengguna, begitu juga ringkasan.
+- **profile_sections** (langkah 5.1): urutan bagian, tampil atau tidaknya di CV, dan bagian buatan sendiri.
 - **cover_letters:** `id`, `user_id`, `job_id`, `job_snapshot`, `language`, `recipient_name`, `opening`, `why_company`, `why_me`, `closing`, `updated_at`, `deleted_at`.
 
 CV tidak punya salinan isi. CV dibuat dari profil saat diunduh, jadi perubahan di Profil langsung ikut.

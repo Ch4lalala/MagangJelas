@@ -6,6 +6,7 @@ import { EmptyState } from "@/components/empty-state";
 import { listAlerts } from "@/db/alerts";
 import { countApplications } from "@/db/applications";
 import { listNewJobs } from "@/db/jobs";
+import { getContact, listProfileItems } from "@/db/profile";
 import { getSavedJobIds } from "@/db/saved-jobs";
 import { getSession } from "@/lib/auth";
 import { parseJobQuery } from "@/lib/job-query";
@@ -56,11 +57,14 @@ export default async function SettingsPage() {
 
 async function Settings({ userId }: { userId: string }) {
   const lastWeek = new Date(Date.now() - WEEK_MS);
-  const [alerts, savedJobIds, applicationCount] = await Promise.all([
-    listAlerts(userId),
-    getSavedJobIds(userId),
-    countApplications(userId),
-  ]);
+  const [alerts, savedJobIds, applicationCount, contact, profileItems] =
+    await Promise.all([
+      listAlerts(userId),
+      getSavedJobIds(userId),
+      countApplications(userId),
+      getContact(userId),
+      listProfileItems(userId),
+    ]);
   const rows = await Promise.all(
     alerts.map(async ({ id, name, active, filters }) => ({
       id,
@@ -86,6 +90,9 @@ async function Settings({ userId }: { userId: string }) {
         <DeleteAccount
           contents={[
             "Nama, email, dan fotomu",
+            ...(contact || profileItems.length > 0
+              ? ["Profil dan isi CV"]
+              : []),
             ...(savedJobIds.size > 0
               ? [`${savedJobIds.size} lowongan tersimpan`]
               : []),

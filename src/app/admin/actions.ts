@@ -18,7 +18,15 @@ import { applyVia, roleGroup, workMode } from "@/db/schema";
 import { auth, requireAdmin } from "@/lib/auth";
 import { convertLogo } from "@/lib/convert-logo";
 import {
-  cleanLine,
+  asFields,
+  id,
+  isTicked,
+  line,
+  paragraph,
+  points,
+  requiredLine,
+} from "@/lib/form-input";
+import {
   guessLanguage,
   isOnLinkedIn,
   jobBoardOf,
@@ -39,33 +47,6 @@ const NOT_SAVED: FormState = {
 const PROCESSED: FormState = {
   message: "Lowongan ini sudah diproses. Muat ulang halamannya.",
 };
-
-const line = (max: number) =>
-  z
-    .string()
-    .transform(cleanLine)
-    .pipe(z.string().max(max, `Paling panjang ${max} huruf.`));
-const requiredLine = (max: number, message: string) =>
-  line(max).pipe(z.string().min(1, message));
-const paragraph = (max: number) =>
-  z
-    .string()
-    .transform((text) =>
-      text.replaceAll("\0", "").replaceAll("\r\n", "\n").trim(),
-    )
-    .pipe(z.string().max(max, `Paling panjang ${max} huruf.`));
-const id = z.coerce.number().int().positive().max(2_147_483_647);
-const points = z.array(line(500)).max(50, "Paling banyak 50 poin.");
-const isTicked = z.literal("on").optional().transform(Boolean);
-
-const asFields = (error: z.ZodError): FormState => ({
-  message: "Ada isian yang perlu diperbaiki.",
-  fields: Object.fromEntries(
-    error.issues
-      .toReversed()
-      .map((issue) => [String(issue.path[0]), issue.message]),
-  ),
-});
 
 export async function signOut() {
   await requireAdmin();

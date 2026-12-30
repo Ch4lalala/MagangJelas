@@ -1,7 +1,7 @@
 "use client";
 
 import { IconX } from "@tabler/icons-react";
-import type { ReactNode } from "react";
+import type { ComponentProps, ReactNode } from "react";
 
 export function SidePanel({
   id,
@@ -9,13 +9,14 @@ export function SidePanel({
   title,
   text,
   children,
+  ...dialog
 }: {
   id: string;
   open: boolean;
   title: string;
   text: string;
   children: ReactNode;
-}) {
+} & ComponentProps<"dialog">) {
   return (
     <dialog
       id={id}
@@ -23,6 +24,7 @@ export function SidePanel({
       // Panel bisa sudah dibuka tombolnya sebelum JavaScript selesai dimuat
       suppressHydrationWarning
       closedby="any"
+      {...dialog}
       aria-labelledby={`${id}-title`}
       className="fixed inset-y-0 right-0 left-auto m-0 h-dvh max-h-none w-full max-w-[480px] flex-col gap-6 overflow-y-auto wrap-anywhere bg-panel px-5 py-7 text-ink backdrop:bg-ink/40 open:flex sm:px-8"
     >
