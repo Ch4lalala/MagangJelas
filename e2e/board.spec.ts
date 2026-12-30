@@ -53,6 +53,10 @@ async function choose(page: Page, stage: string, choice: string) {
   await page.getByRole("button", { name: choice, exact: true }).click();
 }
 
+// Sebelum JavaScript siap, pilihan status dikirim sebagai formulir biasa dan halamannya dimuat ulang
+const waitUntilReady = (page: Page) =>
+  page.locator('[id^="DndLiveRegion"]').waitFor({ state: "attached" });
+
 // Muat ulang saat perintahnya masih berjalan akan membatalkannya
 const reloadWhenSaved = async (page: Page, userId: string, status: string) => {
   await expect
@@ -128,11 +132,14 @@ test("semuanya bisa dengan keyboard, dan fokusnya ikut kartunya", async ({
   const userId = await signInWithApplication(context);
   await page.goto("/lamaran");
   const handle = page.getByRole("button", { name: `Geser ${title}` });
+  await waitUntilReady(page);
   await handle.focus();
   await page.keyboard.press("Space");
   await expect(
     page.getByText(`${title} di kolom Sudah melamar.`),
   ).toBeAttached();
+  // dnd-kit baru mendengarkan panah sesaat setelah kartunya diangkat
+  await page.waitForTimeout(100);
   await page.keyboard.press("ArrowRight");
   await expect(page.getByText(`${title} di kolom Interview.`)).toBeAttached();
   await page.keyboard.press("ArrowRight");
@@ -145,6 +152,7 @@ test("semuanya bisa dengan keyboard, dan fokusnya ikut kartunya", async ({
   await reloadWhenSaved(page, userId, "interview");
   await expect(cardIn(page, "Interview")).toBeVisible();
 
+  await waitUntilReady(page);
   await statusButton(page, "Interview").focus();
   await page.keyboard.press("Enter");
   await page.keyboard.press("Tab");
@@ -178,9 +186,7 @@ test("lima belas lamaran digulir di dalam kolomnya", async ({
   await expect(column(page, "Sudah melamar")).toContainText("15");
   const lastCard = list.getByRole("listitem").last();
   await expect(lastCard).not.toBeInViewport();
-  const pageHeight = () =>
-    page.evaluate(() => document.documentElement.scrollHeight);
-  expect(await pageHeight()).toBeLessThanOrEqual(900);
+  expect((await list.boundingBox())?.height).toBe(540);
 
   await list.hover();
   await page.mouse.wheel(0, 5000);
