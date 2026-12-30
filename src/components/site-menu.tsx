@@ -1,11 +1,12 @@
-import { IconBriefcase, IconLogout } from "@tabler/icons-react";
+import { IconBookmark, IconBriefcase, IconLogout } from "@tabler/icons-react";
 import Link from "next/link";
 import { logOut } from "@/app/masuk/actions";
 import { getUser } from "@/lib/auth";
 import { Logo } from "./logo";
+import { MenuLink } from "./menu-link";
 import { ProfilePhoto } from "./profile-photo";
 
-export async function SiteMenu({ isInJobs }: { isInJobs: boolean }) {
+export async function SiteMenu() {
   const user = await getUser();
 
   return (
@@ -17,16 +18,21 @@ export async function SiteMenu({ isInJobs }: { isInJobs: boolean }) {
         >
           <Logo />
         </Link>
-        <nav aria-label="Menu utama" className="mt-[18px] hidden lg:block">
-          <p className="mb-2 pl-3 text-ink-muted text-small">Magang</p>
-          <Link
-            href="/"
-            aria-current={isInJobs || undefined}
-            className="flex h-11 items-center gap-3 rounded-control px-3 aria-[current]:bg-cream aria-[current]:font-bold"
-          >
+        <nav
+          aria-label="Menu utama"
+          className="flex gap-1 max-lg:fixed max-lg:inset-x-0 max-lg:bottom-0 max-lg:z-10 max-lg:border-line max-lg:border-t max-lg:bg-panel max-lg:p-1 lg:mt-[18px] lg:flex-col"
+        >
+          <p className="mb-1 pl-3 text-ink-muted text-small max-lg:hidden">
+            Magang
+          </p>
+          <MenuLink href="/">
             <IconBriefcase size={20} aria-hidden />
             Lowongan
-          </Link>
+          </MenuLink>
+          <MenuLink href="/tersimpan">
+            <IconBookmark size={20} aria-hidden />
+            Tersimpan
+          </MenuLink>
         </nav>
       </div>
       {user ? (

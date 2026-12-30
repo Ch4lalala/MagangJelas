@@ -64,6 +64,13 @@
       "when": 1798596825732,
       "tag": "0008_saved_jobs",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1798610095809,
+      "tag": "0009_saved_jobs_deleted_at",
+      "breakpoints": true
     }
   ]
 }

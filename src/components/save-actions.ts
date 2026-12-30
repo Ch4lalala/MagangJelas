@@ -2,12 +2,12 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { saveJob } from "@/db/saved-jobs";
+import { deleteSavedJob, saveJob } from "@/db/saved-jobs";
 import { getSession } from "@/lib/auth";
 import { logError } from "@/lib/log-error";
 import { loginQuery, readLoginTarget } from "@/lib/login-target";
 
-export async function save(_previous: unknown, form: FormData) {
+async function change(form: FormData, isSaving: boolean) {
   const target = readLoginTarget({
     simpan: String(form.get("simpan")),
     kembali: String(form.get("kembali")),
@@ -18,14 +18,28 @@ export async function save(_previous: unknown, form: FormData) {
   try {
     const login = await getSession();
     isLoggedIn = login !== null;
-    if (login && !(await saveJob(login.user.id, target.simpan))) {
-      return "failed";
+    if (login) {
+      if (!isSaving) await deleteSavedJob(login.user.id, target.simpan);
+      else if (!(await saveJob(login.user.id, target.simpan))) return "failed";
     }
   } catch (error) {
-    logError("Lowongan gagal disimpan", error);
+    logError(`Lowongan gagal ${isSaving ? "disimpan" : "dihapus"}`, error);
     return "failed";
   }
-  if (!isLoggedIn) redirect(`/masuk/perlu-masuk-lagi${loginQuery(target)}`);
+  if (!isLoggedIn) {
+    const { kembali } = target;
+    redirect(
+      `/masuk/perlu-masuk-lagi${loginQuery(isSaving ? target : { kembali })}`,
+    );
+  }
   revalidatePath("/", "layout");
-  return "saved";
+  return "done";
+}
+
+export async function save(_previous: unknown, form: FormData) {
+  return change(form, true);
+}
+
+export async function unsave(_previous: unknown, form: FormData) {
+  return change(form, false);
 }

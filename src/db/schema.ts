@@ -276,6 +276,7 @@ export const savedJobs = pgTable(
       .notNull()
       .references(() => jobs.id),
     createdAt: timestamptz().notNull().defaultNow(),
+    deletedAt: timestamptz(),
   },
   (saved) => [primaryKey({ columns: [saved.userId, saved.jobId] })],
 );

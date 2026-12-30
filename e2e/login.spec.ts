@@ -1,7 +1,7 @@
 import { randomInt } from "node:crypto";
 import { readdir, readFile } from "node:fs/promises";
 import { expect, type Page, test } from "@playwright/test";
-import { and, eq, gte, like } from "drizzle-orm";
+import { and, eq, gte, inArray, like } from "drizzle-orm";
 import { db } from "../src/db";
 import {
   jobs,
@@ -26,7 +26,15 @@ test.beforeEach(async ({ context }) => {
 });
 
 test.afterAll(async () => {
-  await db.delete(sessions).where(gte(sessions.createdAt, startedAt));
+  const admin = db
+    .select({ id: users.id })
+    .from(users)
+    .where(eq(users.email, adminEmail));
+  await db
+    .delete(sessions)
+    .where(
+      and(gte(sessions.createdAt, startedAt), inArray(sessions.userId, admin)),
+    );
   await db.delete(verifications).where(gte(verifications.createdAt, startedAt));
   await db.delete(users).where(like(users.email, "mahasiswa.%@example.com"));
   await db.$client.end();
@@ -165,14 +173,18 @@ for (const javaScriptEnabled of [true, false]) {
     await page.getByRole("button", { name: "Mulai cari magang" }).click();
     await expect(page).toHaveURL("/?mode=wfo&urut=tutup");
     await expect(
-      page.getByRole("button", { name: `${title} tersimpan` }).first(),
+      page
+        .getByRole("button", { name: `Hapus ${title} dari Tersimpan` })
+        .first(),
     ).toBeVisible();
 
     const other = page.getByRole("button", { name: /^Simpan / }).first();
     const otherTitle = (await other.getAttribute("aria-label"))?.slice(7);
     await other.click();
     await expect(
-      page.getByRole("button", { name: `${otherTitle} tersimpan` }).first(),
+      page
+        .getByRole("button", { name: `Hapus ${otherTitle} dari Tersimpan` })
+        .first(),
     ).toBeVisible();
     const [user] = await db.select().from(users).where(eq(users.email, email));
     expect(await db.$count(savedJobs, eq(savedJobs.userId, user.id))).toBe(2);

@@ -13,6 +13,9 @@ export function getMarker(
   const today = dateInWib(now);
   if (job.closesAt) {
     const days = daysBetween(today, job.closesAt);
+    if (days < 0) {
+      return { kind: "closesOn", date: new Date(job.closesAt) } as const;
+    }
     if (days <= CLOSING_SOON_DAYS)
       return { kind: "closingSoon", days } as const;
   }

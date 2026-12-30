@@ -6,6 +6,7 @@ const now = new Date("2026-12-26T17:30:00Z");
 const hoursAgo = (hours: number) => new Date(now.getTime() - hours * 3_600_000);
 
 test.each([
+  ["2026-12-26", 0, { kind: "closesOn", date: new Date("2026-12-26") }],
   ["2026-12-27", 0, { kind: "closingSoon", days: 0 }],
   ["2027-01-03", 0, { kind: "closingSoon", days: 7 }],
   ["2027-01-04", 0, { kind: "new" }],

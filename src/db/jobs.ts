@@ -138,7 +138,7 @@ async function countOptions(query: JobQuery) {
 
 export type FilterOptions = Awaited<ReturnType<typeof countOptions>>;
 
-const cardColumns = {
+export const cardColumns = {
   id: jobs.id,
   slug: jobs.slug,
   title: jobs.title,

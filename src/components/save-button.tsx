@@ -15,22 +15,17 @@ import {
   useState,
 } from "react";
 import { LoginOptions } from "@/app/masuk/login-form";
-import { save } from "./save-actions";
+import { useSetMessage } from "./messages";
+import { save, unsave } from "./save-actions";
 
-type SaveState = Awaited<ReturnType<typeof save>> | null;
-
-// Di server aksinya dipakai langsung, supaya tombolnya jalan tanpa JavaScript
-const saveAction =
-  typeof window === "undefined"
-    ? save
-    : async (state: SaveState, form: FormData): Promise<SaveState> => {
-        try {
-          return await save(state, form);
-        } catch (error) {
-          unstable_rethrow(error);
-          return "failed";
-        }
-      };
+async function isDone(action: typeof save, form: FormData) {
+  try {
+    return (await action(null, form)) === "done";
+  } catch (error) {
+    unstable_rethrow(error);
+    return false;
+  }
+}
 
 function LoginDialog({
   ref,
@@ -94,12 +89,57 @@ export function SaveButton({
 }) {
   const pathname = usePathname();
   const searchParams = useSearchParams().toString();
-  const [state, formAction, isSaving] = useActionState(saveAction, null);
+  const setMessage = useSetMessage();
+  const saveButton = useRef<HTMLButtonElement>(null);
   const loginDialog = useRef<HTMLDialogElement>(null);
   const [isLoginAsked, setIsLoginAsked] = useState(false);
 
   const currentPath = searchParams ? `${pathname}?${searchParams}` : pathname;
   const buttonStyle = `flex cursor-pointer items-center justify-center rounded-control ${isOutlined ? "size-12 border-[1.5px] border-ink" : "-m-2.5 size-11"}`;
+
+  async function saveNow(form: FormData) {
+    setMessage(slug);
+    if (await isDone(save, form)) return;
+    setMessage(slug, {
+      kind: "failed",
+      text: "Lowongan gagal disimpan",
+      onAction: () => saveNow(form),
+    });
+  }
+
+  async function unsaveNow(form: FormData) {
+    // Kartunya hilang dari Tersimpan, jadi fokus keyboard butuh tempat baru
+    const takesFocus =
+      pathname === "/tersimpan" &&
+      saveButton.current?.matches(":focus-visible");
+    setMessage(slug);
+    const isDeleted = await isDone(unsave, form);
+    setMessage(
+      slug,
+      isDeleted
+        ? {
+            kind: "undo",
+            text: `${title} dihapus dari Tersimpan`,
+            onAction: () => saveNow(form),
+            takesFocus,
+          }
+        : {
+            kind: "failed",
+            text: "Lowongan gagal dihapus",
+            onAction: () => unsaveNow(form),
+          },
+    );
+  }
+
+  const serverAction = isSaved ? unsave : save;
+  const clientAction = isSaved ? unsaveNow : saveNow;
+  // Di server aksinya dipakai langsung, supaya tombolnya jalan tanpa JavaScript
+  const [, formAction] = useActionState<unknown, FormData>(
+    typeof window === "undefined"
+      ? serverAction
+      : (_, form) => clientAction(form),
+    null,
+  );
 
   if (!isLoggedIn) {
     const query = `?${new URLSearchParams({ simpan: slug, kembali: currentPath })}`;
@@ -135,8 +175,11 @@ export function SaveButton({
       <input type="hidden" name="simpan" value={slug} />
       <input type="hidden" name="kembali" value={currentPath} />
       <button
+        ref={saveButton}
         type="submit"
-        aria-label={isSaved ? `${title} tersimpan` : `Simpan ${title}`}
+        aria-label={
+          isSaved ? `Hapus ${title} dari Tersimpan` : `Simpan ${title}`
+        }
         className={buttonStyle}
       >
         {isSaved ? (
@@ -145,12 +188,6 @@ export function SaveButton({
           <IconBookmark size={24} aria-hidden className="text-stone-dark" />
         )}
       </button>
-      <p
-        role="alert"
-        className="fixed inset-x-0 bottom-25 z-10 mx-auto flex h-15 w-fit items-center rounded-card bg-ink px-5 font-bold text-panel empty:hidden"
-      >
-        {state === "failed" && !isSaving && "Belum tersimpan. Coba lagi."}
-      </p>
     </form>
   );
 }

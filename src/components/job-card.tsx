@@ -16,6 +16,7 @@ import {
   locationText,
   termsText,
 } from "@/lib/job-text";
+import { dateInWib } from "@/lib/wib";
 import { CompanyLogo } from "./company-logo";
 
 const SHOWN_SKILLS = 2;
@@ -23,10 +24,12 @@ const SHOWN_SKILLS = 2;
 export function JobCard({
   job,
   now,
+  isClosed,
   children,
 }: {
   job: ListedJob;
   now: Date;
+  isClosed?: boolean;
   children?: ReactNode;
 }) {
   const location = locationText(job);
@@ -35,7 +38,9 @@ export function JobCard({
   const hiddenSkills = job.skills.length - SHOWN_SKILLS;
 
   return (
-    <article className="relative flex h-full flex-col justify-between rounded-card border border-line bg-panel outline-ink outline-offset-2 has-[h2_a:focus-visible]:outline-2">
+    <article
+      className={`relative flex h-full flex-col justify-between rounded-card border border-line bg-panel outline-ink outline-offset-2 has-[h2_a:focus-visible]:outline-2 ${isClosed ? "opacity-60" : ""}`}
+    >
       <div className="flex flex-col gap-3 px-5 pt-5 pb-[18px]">
         <div className="flex gap-3.5">
           <CompanyLogo name={job.companyName} path={job.companyLogoPath} />
@@ -88,7 +93,12 @@ export function JobCard({
       </div>
       <div className="flex items-center gap-2 border-line border-t px-5 py-3 text-ink-muted text-small">
         <IconClock size={20} aria-hidden className="shrink-0 text-stone-dark" />
-        <p className="flex-1">Tayang {agoText(job.postedAt, now)}</p>
+        <p className="flex-1">
+          Tayang{" "}
+          {isClosed
+            ? dateText(dateInWib(job.postedAt))
+            : agoText(job.postedAt, now)}
+        </p>
         {marker?.kind === "closingSoon" && (
           <p className="font-bold text-danger">
             Tutup {daysLeftText(marker.days)}
