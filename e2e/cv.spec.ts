@@ -35,7 +35,7 @@ const cv = `
   <p>Ketua Divisi Web | 2024</p>
   <p>Himpunan Rekaan</p>
   <h2>Languages</h2>
-  <p>Indonesia (Bahasa ibu), Inggris (Menengah)</p>
+  <p>Indonesia (Bahasa ibu), Inggris (Menengah) | 0812-3456-7890</p>
   <h2>Certifications</h2>
   <p>Dasar Web, Kursus Rekaan, Agu 2025</p>
   <h2>Hobi</h2>

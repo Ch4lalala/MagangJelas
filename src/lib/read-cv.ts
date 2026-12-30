@@ -613,7 +613,7 @@ const languages: [string, RegExp][] = Object.entries({
   Italia: "italian?",
   Portugis: "portugis|portuguese",
   Melayu: "melayu|malay",
-  Jawa: "jawa|javanese",
+  Jawa: "jawa(?! (?:barat|timur|tengah))|javanese",
   Sunda: "sunda|sundanese",
   Bali: "bali(?:nese)?",
   Batak: "batak",
@@ -628,27 +628,71 @@ const languages: [string, RegExp][] = Object.entries({
   ),
 ]);
 
-function readLanguages(text: string) {
+const levelTerms = new Set(
+  "aktif pasif mahir menengah dasar pemula lanjut lanjutan ahli fasih lancar sangat baik cukup sedang kurang tinggi penutur asli bahasa ibu utama sehari hari harian percakapan lisan tulis tulisan menulis membaca berbicara mendengar mendengarkan tingkat skor nilai tes profesional secara dan atau active passive native bilingual mother tongue first second language speaker fluent fluency proficient proficiency professional working full limited elementary basic beginner novice upper lower pre intermediate advanced expert conversational conversation business level good very excellent fair daily spoken written oral reading writing speaking listening score test band and or in toefl ielts toeic itp ibt pbt cbt eprt duolingo jlpt hsk topik cefr delf dele goethe a1 a2 b1 b2 c1 c2 n1 n2 n3 n4 n5".split(
+    " ",
+  ),
+);
+
+// Nomor HP dan alamat bisa sebaris dengan nama bahasa, jadi hanya kata tingkat yang dikenal yang diambil
+function readLevel(text: string) {
+  const isLevel = (piece: string) =>
+    /\p{L}/u.test(piece) &&
+    piece.replace(/(?:19|20)\d{2}|\D/g, "").length < 5 &&
+    (piece.toLowerCase().match(/[\p{L}\d]+/gu) ?? []).every(
+      (word) => levelTerms.has(word) || /^\d+$/.test(word),
+    );
+  const pieces = text
+    .split(/[\t|•·,;)]|\s[-–—]\s/)
+    .flatMap((piece) => (isLevel(piece) ? piece : piece.split("(")))
+    .map((piece) =>
+      piece
+        .replace(/^[^\p{L}\d]+|[^\p{L}\d+%]+$/gu, "")
+        .replace(/(?:^|\s)(?:dan|and)$/i, "")
+        .replace(/\s+/g, " "),
+    )
+    .filter(Boolean);
+  return {
+    level: pieces
+      .filter(isLevel)
+      .map((piece) => piece.replace(/\([^)]*$/, "$&)"))
+      .join(", "),
+    rest: pieces.filter((piece) => !isLevel(piece)),
+  };
+}
+
+function readLanguages(written: string) {
+  const text = written
+    .split(/[\t|•·]/)
+    .map(withoutContact)
+    .join("\t");
   const found = languages
     .flatMap(([name, words]) => {
       const match = words.exec(text);
-      return match
+      // “Denpasar, Bali” alamat, bukan bahasa Bali
+      const before = text.slice(0, match?.index).split("\t").at(-1) ?? "";
+      return match && !cityIn(before)
         ? { name, index: match.index, end: match.index + match[0].length }
         : [];
     })
     .toSorted((one, other) => one.index - other.index);
-  return found.map(({ name, end }, order) => ({
-    ...emptyCvItem,
-    kind: "language" as const,
-    title: name,
-    subtitle: text
-      .slice(end, found[order + 1]?.index)
-      .replace(/^[^\p{L}\d]+|[^\p{L}\d]+$/gu, "")
-      .replace(/(?:^|\s)(?:dan|and)$/i, "")
-      .replace(/\([^)]*$/, "$&)")
-      .replace(/\s+/g, " ")
-      .trim(),
-  }));
+  if (found.length === 0) return { items: [], rest: [] };
+  const intro = text.slice(0, found[0].index).replace(/^\d{1,2}[.)]\s/, "");
+  const levels = found.map(({ end }, order) =>
+    readLevel(text.slice(end, found[order + 1]?.index)),
+  );
+  return {
+    items: found.map(({ name }, order) => ({
+      ...emptyCvItem,
+      kind: "language" as const,
+      title: name,
+      subtitle: levels[order].level,
+    })),
+    rest: [
+      ...(headingOf(intro.trim()) ? [] : [intro]),
+      ...levels.flatMap(({ rest }) => rest),
+    ],
+  };
 }
 
 const levelWords =
@@ -688,6 +732,7 @@ function readSkillList(text: string, listed: string[], isMixed: boolean) {
     else if (known.length > 0 && !/\p{L}/u.test(rest)) skills.push(...known);
     else if (
       !isMixed &&
+      /\p{L}/u.test(written) &&
       written.length <= 40 &&
       written.split(" ").length <= 5
     ) {
@@ -829,13 +874,20 @@ export function readCv(lines: CvLine[], listedSkills: string[]): CvResult {
         if (text === nameLine.text) continue;
         const isAfterHome =
           isHome(index) || (firstHome >= 0 && index > firstHome);
-        const isLabelled = /^(?:bahasa\s|(?:bahasa|languages?)\s*:)/i.test(
-          text,
-        );
-        const found = has("language") || isLabelled ? readLanguages(text) : [];
+        const isLabelled =
+          /(?:^|[\t|•·]\s*)(?:bahasa\s|(?:bahasa|languages?)\s*:)/i.test(text);
+        const found =
+          has("language") || isLabelled ? readLanguages(text) : null;
         const last = items.at(-1);
-        if (found.length > 0) items.push(...found);
-        else if (has("skill")) {
+        const { level, rest } = readLevel(text);
+        if (found?.items.length) {
+          items.push(...found.items);
+          left.push(
+            ...found.rest.filter(
+              (piece) => readSkills(piece, listedSkills).length === 0,
+            ),
+          );
+        } else if (has("skill")) {
           const read = readSkillList(
             text,
             listedSkills,
@@ -849,11 +901,10 @@ export function readCv(lines: CvLine[], listedSkills: string[]): CvResult {
         } else if (
           last?.kind === "language" &&
           !last.subtitle &&
-          !isAfterHome &&
-          !isLikeHome(text) &&
-          text.length <= 40
+          level &&
+          rest.length === 0
         ) {
-          last.subtitle = text;
+          last.subtitle = level;
         } else if (readSkills(text, listedSkills).length === 0) left.push(text);
       }
       leave(name, left);

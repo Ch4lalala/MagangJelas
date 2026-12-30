@@ -467,6 +467,38 @@ Pasar Minggu, Jakarta Selatan`);
   ]);
 });
 
+test.each([
+  ["Indonesia >> 0812-3456-7890", ["Indonesia", ""], []],
+  ["budi@example.com >> Inggris: Aktif", ["Inggris", "Aktif"], []],
+  ["Indonesian >> Jl. Melati No. 12, Sleman", ["Indonesia", ""], []],
+  ["Inggris (Menengah) | 0812-3456-7890", ["Inggris", "Menengah"], []],
+  ["Bahasa Inggris: Aktif (HP 0812-3456-7890)", ["Inggris", "Aktif"], []],
+  ["Bahasa: Inggris (HP 0812-3456-7890)", ["Inggris", ""], []],
+  ["English – Fluent (IELTS 7.0)", ["Inggris", "Fluent (IELTS 7.0)"], []],
+  [
+    "Indonesia (Bahasa ibu) Rekaanwangi 03/07 Tasikmalaya",
+    ["Indonesia", "Bahasa ibu"],
+    ["Rekaanwangi 03/07 Tasikmalaya"],
+  ],
+  [
+    "Inggris (Pasif) >> Denpasar, Bali",
+    ["Inggris", "Pasif"],
+    ["Denpasar", "Bali"],
+  ],
+])(
+  "kontak yang sebaris dengan bahasa tidak ikut: %s",
+  (line, language, left) => {
+    for (const heading of ["Bahasa", "Keahlian dan Bahasa"]) {
+      const { skills, items, unclear } = read(`${heading}\n${line}`);
+      expect(skills).toEqual([]);
+      expect(items.map(({ title, subtitle }) => [title, subtitle])).toEqual([
+        language,
+      ]);
+      expect(unclear.flatMap(({ lines }) => lines)).toEqual(left);
+    }
+  },
+);
+
 test("tempat kerja yang tidak tertulis tidak diambil dari pekerjaan sebelumnya", () => {
   const { items } = read(`
 Work Experience
