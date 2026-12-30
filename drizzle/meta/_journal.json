@@ -50,6 +50,13 @@
       "when": 1798588984177,
       "tag": "0006_drop_exchange_rates",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1798592599320,
+      "tag": "0007_apply_by_email",
+      "breakpoints": true
     }
   ]
 }

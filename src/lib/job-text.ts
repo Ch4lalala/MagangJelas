@@ -160,3 +160,9 @@ export function termsText(
   if (!duration) return pay ?? "Paid";
   return pay ? `${duration}, ${pay}` : `${duration} (Paid)`;
 }
+
+export const gmailLink = (address: string, subject: string) =>
+  `https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(address)}&su=${encodeURIComponent(subject)}`;
+
+export const mailtoLink = (address: string, subject: string) =>
+  `mailto:${address}?subject=${encodeURIComponent(subject)}`;

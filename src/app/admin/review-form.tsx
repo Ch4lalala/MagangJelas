@@ -7,12 +7,17 @@ import { isOnLinkedIn, jobBoardOf } from "@/lib/job-input";
 import { workModeText } from "@/lib/job-text";
 import { ActionDialog } from "./action-dialog";
 import { submitApproval, submitChoices, submitRejection } from "./actions";
+import { EmailFields } from "./email-fields";
 import { buttonStyle, Checkbox, Choices, FieldError, TextArea } from "./fields";
 import { RoleGroupPicker } from "./role-group-picker";
 import { type FormState, useAdminForm } from "./use-admin-form";
 
 const row =
   "flex flex-wrap items-center justify-between gap-x-6 gap-y-2.5 font-bold [&>:not(:first-child)]:font-normal";
+
+// Tulisan disimpan setelah selesai diketik, bukan di setiap huruf
+const isTyped = (target: EventTarget) =>
+  target instanceof HTMLInputElement && target.type === "text";
 
 export function ReviewForm({
   job,
@@ -22,7 +27,15 @@ export function ReviewForm({
 }: {
   job: Pick<
     typeof jobs.$inferSelect,
-    "id" | "workMode" | "roleGroups" | "skills" | "applyVia" | "sourceUrl"
+    | "id"
+    | "title"
+    | "workMode"
+    | "roleGroups"
+    | "skills"
+    | "applyVia"
+    | "applyEmail"
+    | "applySubject"
+    | "sourceUrl"
   >;
   needsFeeCheck: boolean;
   isNewCompany: boolean;
@@ -33,6 +46,7 @@ export function ReviewForm({
   const [asksWorkMode] = useState(job.workMode === "unknown");
   const needsPaidCheck = isOnLinkedIn(job.sourceUrl);
   const [isPaid, setIsPaid] = useState(false);
+  const [applyVia, setApplyVia] = useState<string>(job.applyVia);
   const editPage = `/admin/lowongan/${job.id}`;
 
   const save = (form: FormData) =>
@@ -51,7 +65,12 @@ export function ReviewForm({
       <form
         id="review"
         {...formProps}
-        onChange={(event) => save(new FormData(event.currentTarget))}
+        onChange={(event) => {
+          if (!isTyped(event.target)) save(new FormData(event.currentTarget));
+        }}
+        onBlur={(event) => {
+          if (isTyped(event.target)) save(new FormData(event.currentTarget));
+        }}
         className="flex flex-col gap-5"
       >
         <input type="hidden" name="id" value={job.id} />
@@ -96,12 +115,23 @@ export function ReviewForm({
             name="applyVia"
             options={
               jobBoardOf(job.sourceUrl)
-                ? { job_board: "Aplikasi loker" }
-                : { company: "Web perusahaan", job_board: "Aplikasi loker" }
+                ? { job_board: "Aplikasi loker", email: "Email" }
+                : {
+                    company: "Web perusahaan",
+                    job_board: "Aplikasi loker",
+                    email: "Email",
+                  }
             }
             defaultValue={job.applyVia}
+            onChange={(event) => setApplyVia(event.target.value)}
           />
         </div>
+        <EmailFields
+          isShown={applyVia === "email"}
+          title={job.title}
+          job={job}
+          errors={state?.fields}
+        />
         {children}
         {needsFeeCheck && (
           <Checkbox

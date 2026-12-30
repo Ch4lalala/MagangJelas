@@ -2,7 +2,7 @@ import { createHmac, randomInt, randomUUID } from "node:crypto";
 import { expect, type Page, test } from "@playwright/test";
 import { eq, inArray, like } from "drizzle-orm";
 import { db } from "../src/db";
-import { addFoundJob } from "../src/db/intake";
+import { addFoundJob, listLiveJobs } from "../src/db/intake";
 import {
   companies,
   jobs,
@@ -221,7 +221,9 @@ test("isian yang kurang atau berbahaya ditolak di server tanpa menghapus isinya"
 
   await source.fill("https://id.linkedin.com/jobs/view/1");
   await page.getByRole("button", { name: "Simpan ke Antrean" }).click();
-  await expect(page.getByText("Pilih Aplikasi loker.")).toBeVisible();
+  await expect(
+    page.getByText("Pilih Aplikasi loker atau Email."),
+  ).toBeVisible();
   await expect(page.getByText("tidak boleh disalin")).toBeVisible();
   await expect(page.getByLabel("Yang akan dikerjakan, poin 1")).toHaveValue(
     "Membuat API",
@@ -748,6 +750,161 @@ test("lowongan yang menunggu bisa diubah, dan pilihannya tersimpan sendiri", asy
     description: "Syaratnya\n- Paham Python",
     closesAt: job.closesAt,
   });
+});
+
+test("alamat email dari admin dipakai di tombol lamar, di laptop dan HP", async ({
+  page,
+  browser,
+}) => {
+  const address = "hrd+magang@awan.example";
+  const subject = "R&D #1 100% + QA? [Nama kamu]";
+  await signIn(page);
+  await fillJob(page, "Surel");
+  await page.getByText("Email", { exact: true }).click();
+  const subjectField = page.getByLabel("Subjek");
+  await expect(subjectField).toHaveValue(
+    "Lamaran Backend Intern - [Nama kamu]",
+  );
+  const save = page.getByRole("button", { name: "Simpan ke Antrean" });
+  await subjectField.fill(" ");
+  await save.click();
+  await expect(page.getByText("Isi alamat emailnya.")).toBeVisible();
+  await expect(page.getByText("Isi subjeknya.")).toBeVisible();
+  await page.getByLabel("Kepada").fill("hrd@awan");
+  await save.click();
+  await expect(page.getByText("Contohnya hrd@perusahaan.com.")).toBeVisible();
+
+  await page.getByLabel("Kepada").fill(address);
+  await subjectField.fill(subject);
+  await save.click();
+  await expect(page).toHaveURL(/\/admin\?lowongan=\d+/);
+  const id = Number(new URL(page.url()).searchParams.get("lowongan"));
+  await expect(page.getByLabel("Kepada")).toHaveValue(address);
+  await expect(page.getByText(/^Situs resmi/)).toBeVisible();
+  await approve(page);
+  await expect(page).toHaveURL("/admin");
+  const { slug } = await savedJob(id);
+
+  for (const isPhone of [false, true]) {
+    const context = await browser.newContext({
+      isMobile: isPhone,
+      hasTouch: isPhone,
+      permissions: ["clipboard-read", "clipboard-write"],
+    });
+    const visitor = await context.newPage();
+    await visitor.goto(`/lowongan/${slug}`);
+    const apply = visitor.getByRole("link", { name: "Lamar lewat email" });
+    const link = new URL((await apply.getAttribute("href")) ?? "");
+    const mailto = await visitor
+      .getByRole("link", { name: "Pakai aplikasi lain" })
+      .getAttribute("href");
+    expect(mailto).toBe(
+      `mailto:${address}?subject=${encodeURIComponent(subject)}`,
+    );
+    if (isPhone) {
+      expect(link.href).toBe(mailto);
+      await expect(apply).not.toHaveAttribute("target");
+    } else {
+      expect(link.origin + link.pathname).toBe("https://mail.google.com/mail/");
+      expect(Object.fromEntries(link.searchParams)).toEqual({
+        view: "cm",
+        fs: "1",
+        to: address,
+        su: subject,
+      });
+      expect(link.hash).toBe("");
+      await expect(apply).toHaveAttribute("target", "_blank");
+    }
+    await visitor.getByRole("button", { name: "Salin alamat" }).click();
+    await expect(visitor.getByText("Alamat tersalin")).toBeVisible();
+    expect(await visitor.evaluate(() => navigator.clipboard.readText())).toBe(
+      address,
+    );
+    await context.close();
+  }
+
+  await page.goto(
+    `/?cari=${encodeURIComponent(companyName("Surel"))}&loker=sembunyi`,
+  );
+  await expect(page.getByRole("article")).toHaveCount(1);
+
+  await page.goto(`/admin/lowongan/${id}`);
+  await expect(subjectField).toHaveValue(subject);
+  await subjectField.fill("Magang - [Nama kamu]");
+  await page.getByRole("button", { name: "Simpan perubahan" }).click();
+  await expect(page).toHaveURL(`/admin/tampil?lowongan=${id}`);
+  expect((await savedJob(id)).applySubject).toBe("Magang - [Nama kamu]");
+
+  await page.goto(`/admin/lowongan/${id}`);
+  await page.getByText("Web perusahaan", { exact: true }).click();
+  await expect(page.getByLabel("Kepada")).toBeHidden();
+  await page.getByRole("button", { name: "Simpan perubahan" }).click();
+  await expect(page).toHaveURL(`/admin/tampil?lowongan=${id}`);
+  expect(await savedJob(id)).toMatchObject({
+    applyVia: "company",
+    applyEmail: null,
+    applySubject: null,
+  });
+  await page.goto(`/lowongan/${slug}`);
+  await expect(
+    page.getByRole("link", { name: "Lamar sekarang" }),
+  ).toBeVisible();
+});
+
+test("email di antrean wajib lengkap, dan tidak ditimpa worker", async ({
+  page,
+}) => {
+  const job = await insertJob("Antre", {
+    sourceUrl: `https://id.linkedin.com/jobs/view/${randomInt(1e9)}`,
+    applyVia: "job_board",
+    workMode: "unknown",
+  });
+  await signIn(page);
+  await page.goto(`/admin?lowongan=${job.id}`);
+  await page.getByText("Email", { exact: true }).click();
+  await expect(page.getByLabel("Subjek")).toHaveValue(
+    `Lamaran ${job.title} - [Nama kamu]`,
+  );
+  await page.getByText("Hybrid", { exact: true }).click();
+  await expect
+    .poll(async () => await savedJob(job.id))
+    .toMatchObject({ workMode: "hybrid", applyVia: "job_board" });
+  await page.getByLabel("benar-benar dibayar").check();
+  await approve(page);
+  await expect(page.getByText("Isi alamat emailnya.")).toBeVisible();
+  expect((await savedJob(job.id)).status).toBe("pending");
+
+  await page.getByLabel("Kepada").fill("hrd@antre.example");
+  await page.getByLabel("Kepada").blur();
+  const chosen = {
+    applyVia: "email",
+    applyEmail: "hrd@antre.example",
+    applySubject: `Lamaran ${job.title} - [Nama kamu]`,
+  };
+  await expect
+    .poll(async () => await savedJob(job.id))
+    .toMatchObject({ ...chosen, sourceName: "LinkedIn" });
+
+  const sourceUrl = `https://antre.example/${randomUUID()}`;
+  await addFoundJob(
+    {
+      title: "Web Intern",
+      company: {
+        name: companyName("Antre"),
+        websiteUrl: "https://antre.example/",
+        careersUrl: null,
+      },
+      publishedOn: null,
+      sourceUrl,
+      sourceJobId: sourceUrl,
+      sourceLanguage: "id",
+      replaces: job.id,
+    },
+    [],
+  );
+  const saved = await savedJob(job.id);
+  expect(saved).toMatchObject({ ...chosen, sourceUrl });
+  expect(await listLiveJobs(saved.companyId)).toMatchObject([{ id: job.id }]);
 });
 
 test("WFH Indonesia dan WFH global bisa dipilih di antrean", async ({

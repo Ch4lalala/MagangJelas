@@ -64,7 +64,7 @@ Lowongan tampil hanya kalau memenuhi semua aturan ini, dari sumber mana pun asal
 | M1 | Daftar lowongan | 1 | Lowongan tampil sebagai kartu, 12 per halaman dengan nomor halaman, dan bisa dibaca tanpa login |
 | M2 | Cari dan saring | 1 | Bisa disaring menurut posisi, mode kerja, kota, waktu tayang (24 jam, 7 hari, atau 30 hari terakhir), lama magang (sampai 3 bulan, 4–6 bulan, atau lebih dari 6 bulan), dan sakelar “Tanpa aplikasi loker”, lalu diurutkan menurut terbaru atau tanggal tutup. Setiap saringan bisa direset sendiri atau sekaligus |
 | M3 | Halaman detail | 1 | Setiap lowongan punya alamat sendiri yang bisa dibagikan, lengkap dengan syarat, keahlian, penjelasan singkat perusahaan, sumber, dan kapan terakhir dicek. Lowongan yang hanya ada di LinkedIn menampilkan datanya dan tautan untuk membaca penjelasan lengkapnya |
-| M4 | Melamar | 1 | Tombolnya membuka halaman apply perusahaan, atau sumber aslinya kalau perusahaan tidak punya halaman sendiri. Mulai tahap 3, tombol ini butuh akun |
+| M4 | Melamar | 1 | Tombolnya membuka halaman apply perusahaan, atau sumber aslinya kalau perusahaan tidak punya halaman sendiri. Kalau lamarannya lewat email, tombolnya menjadi “Lamar lewat email” dan membuka email baru yang sudah berisi alamat dan subjek: Gmail di laptop, aplikasi email di HP. Di bawahnya ada “Salin alamat” dan “Pakai aplikasi lain”. Mulai tahap 3, tombol ini butuh akun |
 | M5 | Login dan simpan | 2 | Mahasiswa masuk atau daftar di halaman yang sama dengan akun Google atau email. Lewat email, tautan masuk dikirim dan berlaku 15 menit, tanpa kata sandi. Akun dibuat otomatis saat pertama kali masuk, dan lowongan yang disimpan muncul di halaman Tersimpan dari perangkat mana pun |
 | M6 | Lapor lowongan | 1 | Siapa pun bisa melaporkan lowongan yang bermasalah, dengan alasan: meminta uang, mencurigakan atau penipuan, infonya salah atau tidak sesuai, sudah tutup, atau alasan lain |
 | M7 | Alert email | 2 | Pengguna menerima email saat ada lowongan baru yang sesuai saringannya |
@@ -99,7 +99,7 @@ Daftarnya hanya berisi kota yang sedang punya lowongan, diurutkan dari yang terb
 
 ### Sakelar “Tanpa aplikasi loker”
 
-Kalau dinyalakan, hanya lowongan yang dilamar lewat web perusahaan yang tampil. Aplikasi loker berarti pelamar diarahkan ke situs seperti LinkedIn, Glints, atau JobStreet. Papan Greenhouse, Lever, dan Ashby dihitung sebagai web perusahaan.
+Kalau dinyalakan, hanya lowongan yang dilamar lewat web perusahaan atau email yang tampil. Aplikasi loker berarti pelamar diarahkan ke situs seperti LinkedIn, Glints, atau JobStreet. Papan Greenhouse, Lever, dan Ashby dihitung sebagai web perusahaan.
 
 ### Alert email
 
@@ -159,7 +159,7 @@ Semua fitur admin masuk tahap 1. Karena login mahasiswa baru ada di tahap 2, tah
 | --- | --- | --- |
 | D1 | Antrean pemeriksaan | Semua lowongan baru masuk ke sini sebelum tampil |
 | D2 | Setujui, ubah, tolak | Penolakan selalu punya alasan |
-| D3 | Tambah manual | Admin bisa memasukkan lowongan dari halaman karier resmi atau aplikasi loker, beserta tempat melamarnya. Lowongan yang ditambah manual juga masuk antrean dulu |
+| D3 | Tambah manual | Admin bisa memasukkan lowongan dari halaman karier resmi atau aplikasi loker, beserta tempat melamarnya: web perusahaan, aplikasi loker, atau email. Alamat dan subjek email selalu diisi admin, tidak dicari worker atau AI. Lowongan yang ditambah manual juga masuk antrean dulu |
 | D4 | Laporan masuk | Laporan punya halaman sendiri dan dikumpulkan per lowongan. Lowongannya tetap tampil sampai admin memilih menyembunyikan, menghapus, atau mengabaikan laporannya |
 | D5 | Daftar perusahaan pantauan | Perusahaan masuk otomatis setelah lowongan pertamanya disetujui, atau ditambahkan admin. Yang tersimpan nama, halaman karier, cara pengambilan, dan kapan terakhir dicek |
 | D6 | Posisi dan keahlian lowongan | Setiap lowongan punya kelompok posisi (kalau ada yang cocok) dan daftar keahlian sebelum disetujui, karena dipakai di filter, kartu, dan pencocokan profil. Keduanya diisi AI dari isi lowongan aslinya, termasuk dari LinkedIn. Admin boleh mengubahnya, tetapi tidak wajib mengisi |
@@ -343,7 +343,7 @@ File CV yang di-scan dihapus setelah dibaca, dan nomor HP serta alamat di dalamn
 
 | Data | Isi |
 | --- | --- |
-| Lowongan | Nama posisi, kelompok posisi, perusahaan, kota, mode kerja, lama magang, bayaran minimal dan maksimal, mata uang, periode bayaran, label bayaran, syarat, keahlian, tanggal tayang, tanggal tutup, sumber, tempat melamar, tautan asli, status tampil, terakhir dicek, bahasa asli, penjelasan dalam bahasa Indonesia, teks asli kalau diterjemahkan |
+| Lowongan | Nama posisi, kelompok posisi, perusahaan, kota, mode kerja, lama magang, bayaran minimal dan maksimal, mata uang, periode bayaran, label bayaran, syarat, keahlian, tanggal tayang, tanggal tutup, sumber, tempat melamar, alamat dan subjek email lamaran, tautan asli, status tampil, terakhir dicek, bahasa asli, penjelasan dalam bahasa Indonesia, teks asli kalau diterjemahkan |
 | Perusahaan | Nama, logo, penjelasan singkat, situs web, halaman karier, cara pengambilan, terakhir dicek |
 | Akun | Nama, email, foto dari Google (kalau ada), peran (mahasiswa atau admin) |
 | Tersimpan | Akun, lowongan, tanggal disimpan |

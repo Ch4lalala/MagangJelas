@@ -4,7 +4,7 @@ import { Description } from "@/components/description";
 import { EmptyState } from "@/components/empty-state";
 import { listMissingJobs, listPendingJobs } from "@/db/admin";
 import { requireAdmin } from "@/lib/auth";
-import { isOnLinkedIn } from "@/lib/job-input";
+import { isOnCompanySite, isOnLinkedIn } from "@/lib/job-input";
 import { checkRules, mentionsFee, type Rule } from "@/lib/job-rules";
 import { fullSiteOf } from "@/lib/site-of";
 import { AdminHeader } from "./admin-header";
@@ -37,7 +37,7 @@ function sourceText({ job }: QueueItem) {
   if (job.foundVia === "linkedin")
     return "LinkedIn, dibaca dari situs resminya";
   if (job.foundVia === "web_search") return "Pencarian web";
-  const source = job.applyVia === "company" ? "Halaman karier" : job.sourceName;
+  const source = isOnCompanySite(job) ? "Halaman karier" : job.sourceName;
   return `${source}, ${job.foundVia ? "otomatis" : "manual"}`;
 }
 

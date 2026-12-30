@@ -1,3 +1,5 @@
+import type { jobs } from "@/db/schema";
+
 export const cleanLine = (text: string) =>
   text.replaceAll("\0", "").replace(/\s+/g, " ").trim();
 
@@ -134,12 +136,20 @@ export function jobBoardOf(url: string) {
 
 export const isOnLinkedIn = (url: string) => jobBoardOf(url) === "LinkedIn";
 
+type ApplyVia = (typeof jobs.$inferSelect)["applyVia"];
+
+// Lamaran lewat email bisa berasal dari situs perusahaan atau aplikasi loker
+export const isOnCompanySite = (job: {
+  applyVia: ApplyVia;
+  sourceUrl: string;
+}) => job.applyVia !== "job_board" && !jobBoardOf(job.sourceUrl);
+
 export function sourceNameOf(
   url: string,
-  applyVia: "company" | "job_board",
+  applyVia: ApplyVia,
   companyName: string,
 ) {
-  if (applyVia === "company") return companyName;
+  if (isOnCompanySite({ applyVia, sourceUrl: url })) return companyName;
   return jobBoardOf(url) ?? new URL(url).hostname.replace(/^www\./, "");
 }
 

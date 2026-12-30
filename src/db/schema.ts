@@ -54,7 +54,7 @@ export const workMode = pgEnum("work_mode", [
 ]);
 export const payPeriod = pgEnum("pay_period", ["hour", "month", "total"]);
 export const language = pgEnum("language", ["id", "en"]);
-export const applyVia = pgEnum("apply_via", ["company", "job_board"]);
+export const applyVia = pgEnum("apply_via", ["company", "job_board", "email"]);
 export const jobStatus = pgEnum("job_status", [
   "pending",
   "published",
@@ -132,6 +132,8 @@ export const jobs = pgTable(
     sourceJobId: text().notNull(),
     applyUrl: text().notNull(),
     applyVia: applyVia().notNull(),
+    applyEmail: text(),
+    applySubject: text(),
     status: jobStatus().notNull().default("pending"),
     rejectReason: text(),
     // Tanggal tayang di sumber aslinya. Kosong kalau tidak diketahui
@@ -161,6 +163,11 @@ export const jobs = pgTable(
     check(
       "jobs_published_has_date",
       sql`${job.status} <> 'published' or ${job.publishedAt} is not null`,
+    ),
+    check(
+      "jobs_email_has_destination",
+      // Nilai enum baru belum boleh dipakai di transaksi yang menambahkannya
+      sql`${job.applyVia}::text <> 'email' or (${job.applyEmail} is not null and ${job.applySubject} is not null)`,
     ),
     check(
       "jobs_pay_has_unit",

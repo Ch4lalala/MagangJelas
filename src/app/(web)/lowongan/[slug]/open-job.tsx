@@ -5,6 +5,7 @@ import {
   IconCash,
   IconClock,
   IconExternalLink,
+  IconMail,
   IconMapPin,
 } from "@tabler/icons-react";
 import Link from "next/link";
@@ -17,12 +18,58 @@ import {
   daysLeftText,
   durationText,
   getMarker,
+  gmailLink,
   locationText,
+  mailtoLink,
   payText,
 } from "@/lib/job-text";
 import { MAX_NOTE_LENGTH } from "@/lib/report-limit";
 import { dateInWib, daysBetween } from "@/lib/wib";
+import { CopyAddress } from "./copy-address";
 import { Report } from "./report";
+
+const applyButton =
+  "mt-5 h-12 items-center gap-2.5 rounded-control bg-ink pr-[22px] pl-5 font-bold text-panel";
+
+function EmailApply({
+  address,
+  subject,
+}: {
+  address: string;
+  subject: string;
+}) {
+  const mailto = mailtoLink(address, subject);
+  return (
+    <>
+      <a
+        href={gmailLink(address, subject)}
+        target="_blank"
+        rel="noopener"
+        className={`${applyButton} inline-flex pointer-coarse:hidden`}
+      >
+        <IconMail size={20} aria-hidden />
+        Lamar lewat email
+        <span className="sr-only">(Gmail terbuka di tab baru)</span>
+      </a>
+      {/* Di browser HP, tautan Gmail tidak membuka halaman tulis */}
+      <a
+        href={mailto}
+        className={`${applyButton} hidden pointer-coarse:inline-flex`}
+      >
+        <IconMail size={20} aria-hidden />
+        Lamar lewat email
+      </a>
+      <div className="mt-5 flex flex-wrap gap-x-4 gap-y-1">
+        <p className="min-w-0">{address}</p>
+        <CopyAddress address={address} />
+        <a href={mailto} className="-my-3 py-3 font-bold underline">
+          Pakai aplikasi lain
+        </a>
+      </div>
+      <p className="mt-1 text-ink-muted">Lampirkan CV-mu sebelum mengirim.</p>
+    </>
+  );
+}
 
 export function OpenJob({
   job,
@@ -64,7 +111,7 @@ export function OpenJob({
     },
     {
       Icon: IconApps,
-      text: `Lamar lewat ${job.applyVia === "company" ? "web perusahaan" : job.sourceName}`,
+      text: `Lamar lewat ${{ company: "web perusahaan", job_board: job.sourceName, email: "email" }[job.applyVia]}`,
     },
   ];
 
@@ -92,16 +139,20 @@ export function OpenJob({
                 </span>
               )}
             </p>
-            <a
-              href={job.applyUrl}
-              target="_blank"
-              rel="noopener"
-              className="mt-5 inline-flex h-12 items-center gap-2.5 rounded-control bg-ink pr-[22px] pl-5 font-bold text-panel"
-            >
-              <IconExternalLink size={20} aria-hidden />
-              Lamar sekarang
-              <span className="sr-only">(terbuka di tab baru)</span>
-            </a>
+            {job.applyEmail && job.applySubject ? (
+              <EmailApply address={job.applyEmail} subject={job.applySubject} />
+            ) : (
+              <a
+                href={job.applyUrl}
+                target="_blank"
+                rel="noopener"
+                className={`${applyButton} inline-flex`}
+              >
+                <IconExternalLink size={20} aria-hidden />
+                Lamar sekarang
+                <span className="sr-only">(terbuka di tab baru)</span>
+              </a>
+            )}
           </div>
         </div>
 

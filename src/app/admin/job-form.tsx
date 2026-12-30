@@ -11,6 +11,7 @@ import { durationText, workModeText } from "@/lib/job-text";
 import { dateInWib } from "@/lib/wib";
 import { submitJob } from "./actions";
 import { currencyText } from "./currencies";
+import { EmailFields } from "./email-fields";
 import {
   buttonStyle,
   Checkbox,
@@ -97,6 +98,7 @@ export function JobForm({
   const [hasNoClosingDate, setHasNoClosingDate] = useState(
     job !== undefined && job.closesAt === null,
   );
+  const [applyVia, setApplyVia] = useState<string>(job?.applyVia ?? "company");
   const [shown, setShown] = useState(() =>
     readCard(new FormData(), suggestions, payPeriod, now),
   );
@@ -154,11 +156,19 @@ export function JobForm({
               options={{
                 company: "Web perusahaan",
                 job_board: "Aplikasi loker",
+                email: "Email",
               }}
               defaultValue={job?.applyVia ?? "company"}
               error={errors.applyVia}
+              onChange={(event) => setApplyVia(event.target.value)}
             />
           </div>
+          <EmailFields
+            isShown={applyVia === "email"}
+            title={shown.title}
+            job={job}
+            errors={errors}
+          />
         </section>
 
         <section className={card}>

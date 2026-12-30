@@ -1,5 +1,5 @@
 import type { jobs } from "@/db/schema";
-import { isOnLinkedIn } from "./job-input.ts";
+import { isOnCompanySite, isOnLinkedIn } from "./job-input.ts";
 import { dateText, payText, roleGroupText, workModeText } from "./job-text.ts";
 import { dateInWib, daysBetween } from "./wib.ts";
 
@@ -303,7 +303,7 @@ export function checkRules(job: Job, now: Date): Rule[] {
       name: "Sumber tercatat",
       text: isOnLinkedIn(job.sourceUrl)
         ? linkedInSourceText(job)
-        : job.applyVia === "company"
+        : isOnCompanySite(job)
           ? `Situs resmi ${job.sourceName}.`
           : `${job.sourceName}.`,
       status: isOnLinkedIn(job.sourceUrl) ? "check" : "passed",

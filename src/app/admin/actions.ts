@@ -77,6 +77,31 @@ const reportTo =
   (context: z.RefinementCtx) => (path: string, message: string) =>
     context.addIssue({ code: "custom", path: [path], message });
 
+const applyFields = {
+  applyVia: z.enum(applyVia.enumValues, "Pilih tempat melamarnya."),
+  applyEmail: line(254).default(""),
+  applySubject: line(300).default(""),
+};
+type ApplyInput = z.infer<z.ZodObject<typeof applyFields>>;
+
+function checkEmail(job: ApplyInput, report: ReturnType<typeof reportTo>) {
+  if (job.applyVia !== "email") return;
+  if (!job.applyEmail) {
+    report("applyEmail", "Isi alamat emailnya.");
+  } else if (!z.email().safeParse(job.applyEmail).success) {
+    report(
+      "applyEmail",
+      "Alamatnya belum benar. Contohnya hrd@perusahaan.com.",
+    );
+  }
+  if (!job.applySubject) report("applySubject", "Isi subjeknya.");
+}
+
+const applyValues = ({ applyVia, applyEmail, applySubject }: ApplyInput) =>
+  applyVia === "email"
+    ? { applyVia, applyEmail, applySubject }
+    : { applyVia, applyEmail: null, applySubject: null };
+
 const jobForm = z
   .object({
     id: id.optional(),
@@ -90,7 +115,7 @@ const jobForm = z
         return z.NEVER;
       },
     ),
-    applyVia: z.enum(applyVia.enumValues, "Pilih tempat melamarnya."),
+    ...applyFields,
     companyName: requiredLine(100, "Isi nama perusahaannya."),
     title: requiredLine(200, "Isi nama posisinya."),
     roleGroups: z.array(z.enum(roleGroup.enumValues)),
@@ -118,6 +143,7 @@ const jobForm = z
     (job, context) => {
       const today = dateInWib(new Date());
       const report = reportTo(context);
+      checkEmail(job, report);
       const amountHint = "Tulis angkanya saja, misalnya 2.500.000.";
       if (!job.isPayUnstated) {
         if (job.payMin === undefined) report("payMin", amountHint);
@@ -155,7 +181,7 @@ const jobForm = z
     if (jobBoardOf(job.sourceUrl) && job.applyVia === "company") {
       report(
         "applyVia",
-        "Tautannya dari aplikasi loker. Pilih Aplikasi loker.",
+        "Tautannya dari aplikasi loker. Pilih Aplikasi loker atau Email.",
       );
     }
     const hasText =
@@ -223,7 +249,7 @@ export async function submitJob(
   try {
     saved = await saveJob(job.id ?? null, {
       sourceUrl: job.sourceUrl,
-      applyVia: job.applyVia,
+      ...applyValues(job),
       companyName: job.companyName,
       title: job.title,
       roleGroups: job.roleGroups,
@@ -282,25 +308,34 @@ const ruleText = ({ code, name, text }: Rule) => `${code}, ${name}. ${text}`;
 const choicesForm = z.object({
   id,
   roleGroups: z.array(z.enum(roleGroup.enumValues)),
-  applyVia: z.enum(applyVia.enumValues),
+  ...applyFields,
   workMode: z.enum(workMode.enumValues).optional(),
   isFree: isTicked,
   isPaid: isTicked,
 });
+const approvalForm = choicesForm.superRefine((job, context) =>
+  checkEmail(job, reportTo(context)),
+);
 
-const readChoices = (form: FormData) =>
-  choicesForm.safeParse({
-    ...Object.fromEntries(form),
-    roleGroups: form.getAll("roleGroups"),
-  });
+const readChoices = (form: FormData) => ({
+  ...Object.fromEntries(form),
+  roleGroups: form.getAll("roleGroups"),
+});
 
 export async function submitChoices(form: FormData): Promise<FormState> {
   await requireAdmin();
-  const parsed = readChoices(form);
+  const parsed = choicesForm.safeParse(readChoices(form));
   if (!parsed.success) return NOT_SAVED;
-  const { id, isFree: _, isPaid: __, ...choices } = parsed.data;
+  const { id, roleGroups, workMode } = parsed.data;
+  // Alamat yang belum selesai diketik tidak menghalangi pilihan lain tersimpan
+  const isComplete = approvalForm.safeParse(readChoices(form)).success;
   try {
-    if (!(await saveJobChoices(id, choices))) return PROCESSED;
+    const isSaved = await saveJobChoices(id, {
+      roleGroups,
+      workMode,
+      ...(isComplete && applyValues(parsed.data)),
+    });
+    if (!isSaved) return PROCESSED;
   } catch (error) {
     logError("Pilihan lowongan gagal disimpan", error);
     return NOT_SAVED;
@@ -314,9 +349,10 @@ export async function submitApproval(
   form: FormData,
 ): Promise<FormState> {
   await requireAdmin();
-  const parsed = readChoices(form);
-  if (!parsed.success) return NOT_SAVED;
-  const { id, isFree, isPaid, ...choices } = parsed.data;
+  const parsed = approvalForm.safeParse(readChoices(form));
+  if (!parsed.success) return asFields(parsed.error);
+  const { id, isFree, isPaid, roleGroups, workMode } = parsed.data;
+  const choices = { roleGroups, workMode, ...applyValues(parsed.data) };
 
   let refused: Awaited<ReturnType<typeof approveJob>>;
   try {

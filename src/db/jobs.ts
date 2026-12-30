@@ -8,6 +8,7 @@ import {
   eq,
   ilike,
   inArray,
+  ne,
   or,
   type SQL,
   sql,
@@ -55,7 +56,7 @@ const filters: Record<
       "4-6": sql`${shortest} <= 6 and ${longest} >= 4`,
       "lebih-6": sql`${longest} > 6`,
     })[value],
-  loker: () => eq(jobs.applyVia, "company"),
+  loker: () => ne(jobs.applyVia, "job_board"),
 };
 
 const search = (text: string) =>
@@ -202,6 +203,8 @@ export async function getPublishedJob(slug: string) {
       sourceUrl: jobs.sourceUrl,
       applyUrl: jobs.applyUrl,
       applyVia: jobs.applyVia,
+      applyEmail: jobs.applyEmail,
+      applySubject: jobs.applySubject,
       lastCheckedAt: jobs.lastCheckedAt,
       isOpen: sql<boolean>`${isOpen}`,
       companyDescription: companies.description,

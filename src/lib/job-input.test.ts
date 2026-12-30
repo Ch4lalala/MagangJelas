@@ -35,6 +35,8 @@ test("nama sumber mengikuti tempat melamarnya", () => {
   expect(sourceNameOf("https://awan.example/1", "company", "Awan")).toBe(
     "Awan",
   );
+  expect(sourceNameOf("https://awan.example/1", "email", "Awan")).toBe("Awan");
+  expect(sourceNameOf(board, "email", "Awan")).toBe("LinkedIn");
 });
 
 test.each([

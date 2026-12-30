@@ -1,6 +1,10 @@
 import { createHash } from "node:crypto";
 import { and, eq, exists, inArray, isNull, ne, or, sql } from "drizzle-orm";
-import { isOnLinkedIn, sourceNameOf } from "../lib/job-input.ts";
+import {
+  isOnCompanySite,
+  isOnLinkedIn,
+  sourceNameOf,
+} from "../lib/job-input.ts";
 import { fullSiteOf, hasSameOwner } from "../lib/site-of.ts";
 import { dateInWib } from "../lib/wib.ts";
 import { cityIn, figuresOnly, payIn } from "../worker/read-text.ts";
@@ -159,18 +163,19 @@ export const listTitles = () =>
 
 const live = or(eq(jobs.status, "pending"), isOpen);
 
-export const listLiveJobs = (companyId: number) =>
-  db
-    .select({
-      id: jobs.id,
-      title: jobs.title,
-      sourceUrl: jobs.sourceUrl,
-      sourceJobId: jobs.sourceJobId,
-    })
-    .from(jobs)
-    .where(
-      and(eq(jobs.companyId, companyId), eq(jobs.applyVia, "company"), live),
-    );
+export const listLiveJobs = async (companyId: number) =>
+  (
+    await db
+      .select({
+        id: jobs.id,
+        title: jobs.title,
+        sourceUrl: jobs.sourceUrl,
+        sourceJobId: jobs.sourceJobId,
+        applyVia: jobs.applyVia,
+      })
+      .from(jobs)
+      .where(and(eq(jobs.companyId, companyId), live))
+  ).filter(isOnCompanySite);
 
 export async function jobsSeen(ids: number[]) {
   if (ids.length === 0) return;
@@ -445,7 +450,8 @@ export const addFoundJob = (
       companyId: company.id,
       sourceName: sourceNameOf(found.sourceUrl, applyVia, company.name),
       applyUrl: found.sourceUrl,
-      applyVia,
+      // Alamat email diisi admin sendiri, jadi tidak ditimpa
+      applyVia: waitingTwin?.applyVia === "email" ? "email" : applyVia,
       postedAt:
         publishedOn && publishedOn <= dateInWib(now)
           ? new Date(`${publishedOn}T00:00:00+07:00`)

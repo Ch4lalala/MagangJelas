@@ -13,7 +13,12 @@ import {
   type SQL,
   sql,
 } from "drizzle-orm";
-import { isOnLinkedIn, jobBoardOf, sourceNameOf } from "@/lib/job-input";
+import {
+  isOnCompanySite,
+  isOnLinkedIn,
+  jobBoardOf,
+  sourceNameOf,
+} from "@/lib/job-input";
 import { checkRules, mentionsFee } from "@/lib/job-rules";
 import { dateInWib } from "@/lib/wib";
 import { freeSlug, isUsedByOther, type Transaction } from "./free-slug.ts";
@@ -117,9 +122,11 @@ export type JobInput = Pick<
   | "sourceLanguage"
   | "skills"
   | "closesAt"
+  | "applyVia"
+  | "applyEmail"
+  | "applySubject"
 > & {
   sourceUrl: string;
-  applyVia: "company" | "job_board";
   companyName: string;
   publishedOn: string;
   isFree: boolean;
@@ -173,7 +180,7 @@ export const saveJob = (
     const company = await findOrAddCompany(tx, companyName);
     if (wasApproved) {
       await watchCompany(tx, company.id);
-    } else if (input.applyVia === "company") {
+    } else if (isOnCompanySite(input)) {
       await tx
         .update(companies)
         .set({ lastCheckedAt: now })
@@ -238,18 +245,15 @@ export async function setJobShown(id: number, isShown: boolean) {
   return changed.length > 0;
 }
 
-export type JobChoices = Pick<NewJob, "roleGroups" | "workMode"> & {
-  applyVia: "company" | "job_board";
-};
+export type JobChoices = Pick<NewJob, "roleGroups" | "workMode"> &
+  Partial<Pick<NewJob, "applyVia" | "applyEmail" | "applySubject">>;
 
-async function saveChoices(
-  tx: Transaction,
-  id: number,
-  { applyVia: chosen, ...choices }: JobChoices,
-) {
+async function saveChoices(tx: Transaction, id: number, choices: JobChoices) {
   const saved = await lockJob(tx, id, eq(jobs.status, "pending"));
   if (!saved) return undefined;
-  const applyVia = jobBoardOf(saved.sourceUrl) ? "job_board" : chosen;
+  const chosen = choices.applyVia ?? saved.applyVia;
+  const applyVia =
+    chosen === "company" && jobBoardOf(saved.sourceUrl) ? "job_board" : chosen;
   const [company] = await tx
     .select()
     .from(companies)
@@ -298,7 +302,7 @@ export const approveJob = (
         ...(isOnLinkedIn(job.sourceUrl) && { verifiedByAdminAt: now }),
       })
       .where(eq(jobs.id, id));
-    if (job.applyVia === "company") await removeLinkedInTwins(tx, job);
+    if (job.applyVia !== "job_board") await removeLinkedInTwins(tx, job);
     await watchCompany(tx, job.companyId);
     return null;
   });
@@ -513,7 +517,7 @@ export const saveCompany = (
       await tx
         .update(jobs)
         .set({ sourceName: input.name })
-        .where(and(eq(jobs.companyId, id), eq(jobs.applyVia, "company")));
+        .where(and(eq(jobs.companyId, id), eq(jobs.sourceName, saved.name)));
     }
     if (values.logoPath && saved.logoPath !== values.logoPath) {
       await tx

@@ -98,6 +98,7 @@ Letak: `/lowongan/[slug]`
 | 1.4 | [detail](https://www.figma.com/design/JaJdVP2POYghJX4Z9OGVMG?node-id=16-552) |  |
 | 1.4 | [detail-diterjemahkan](https://www.figma.com/design/JaJdVP2POYghJX4Z9OGVMG?node-id=158-14814) | Lowongan yang aslinya berbahasa Inggris |
 | 1.4 | [detail-hanya-di-linkedin](https://www.figma.com/design/JaJdVP2POYghJX4Z9OGVMG?node-id=163-11188) | Data, keahlian, dan tautan |
+| 1.4 | [detail-lamar-lewat-email](https://www.figma.com/design/JaJdVP2POYghJX4Z9OGVMG?node-id=166-11006) | Gmail di laptop, aplikasi email di HP |
 | 1.5 | [detail-laporkan](https://www.figma.com/design/JaJdVP2POYghJX4Z9OGVMG?node-id=27-1600) | Panel kanan |
 | 3.1 | [masuk-kotak-lamar](https://www.figma.com/design/JaJdVP2POYghJX4Z9OGVMG?node-id=102-7576) | Menekan Lamar tanpa akun |
 | 3.1 | [detail-sepulang-melamar](https://www.figma.com/design/JaJdVP2POYghJX4Z9OGVMG?node-id=22-1280) | Pertanyaan Sudah melamar? |
@@ -121,9 +122,11 @@ Letak: `/admin`, `/admin/laporan`, `/admin/perusahaan`, `/admin/tambah`
 | --- | --- | --- |
 | 1.7, 1.8 | [admin-antrean](https://www.figma.com/design/JaJdVP2POYghJX4Z9OGVMG?node-id=5-236) |  |
 | 1.8 | [admin-antrean-linkedin](https://www.figma.com/design/JaJdVP2POYghJX4Z9OGVMG?node-id=143-11405) | Tidak ada di situs resmi |
+| 1.7 | [admin-antrean-lamar-lewat-email](https://www.figma.com/design/JaJdVP2POYghJX4Z9OGVMG?node-id=168-10847) | Kolom Kepada dan Subjek |
 | 1.7 | [admin-laporan](https://www.figma.com/design/JaJdVP2POYghJX4Z9OGVMG?node-id=128-10961) |  |
 | 1.7, 1.8 | [admin-perusahaan](https://www.figma.com/design/JaJdVP2POYghJX4Z9OGVMG?node-id=5-328) |  |
 | 1.7 | [admin-tambah-lowongan](https://www.figma.com/design/JaJdVP2POYghJX4Z9OGVMG?node-id=129-10993) |  |
+| 1.7 | [admin-tambah-lowongan-lamar-lewat-email](https://www.figma.com/design/JaJdVP2POYghJX4Z9OGVMG?node-id=168-10993) | Kolomnya sama di Ubah isi |
 
 ### Masuk
 
