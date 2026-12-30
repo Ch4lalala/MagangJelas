@@ -37,7 +37,6 @@ test.afterAll(async () => {
     );
   await db.delete(verifications).where(gte(verifications.createdAt, startedAt));
   await db.delete(users).where(like(users.email, "mahasiswa.%@example.com"));
-  await db.$client.end();
 });
 
 const emailFiles = async () =>

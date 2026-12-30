@@ -18,7 +18,6 @@ test.skip(!secret, "BETTER_AUTH_SECRET belum diisi di .env");
 
 test.afterAll(async () => {
   await db.delete(users).where(like(users.email, `${mark}.%`));
-  await db.$client.end();
 });
 
 // Login lewat email sudah diuji di login.spec.ts, jadi di sini sesinya dibuat langsung

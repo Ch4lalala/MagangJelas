@@ -15,7 +15,6 @@ test.use({ extraHTTPHeaders: newNetwork() });
 
 test.afterAll(async () => {
   await db.delete(reports).where(eq(reports.note, note));
-  await db.$client.end();
 });
 
 const savedReports = () =>
