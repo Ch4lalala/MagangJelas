@@ -1,7 +1,7 @@
 "use client";
 
 import { IconPlus, IconTrash } from "@tabler/icons-react";
-import { useRef, useState } from "react";
+import { type ComponentProps, useRef, useState } from "react";
 import { Checkbox, TextArea, TextField } from "@/app/admin/fields";
 import { PointsInput } from "@/app/admin/points-input";
 import type { ProfileItem } from "@/db/profile";
@@ -100,16 +100,24 @@ export function ContactForm({ contact }: { contact: Contact }) {
   );
 }
 
-export function SummaryForm({ summary }: { summary?: string }) {
+type Action = ComponentProps<typeof EditForm>["action"];
+
+export function SummaryForm({
+  summary,
+  action = saveSummary,
+}: {
+  summary?: string;
+  action?: Action;
+}) {
   return (
-    <EditForm action={saveSummary} canCancel>
+    <EditForm action={action} canCancel>
       {(errors) => (
         <TextArea
           label="Tentang kamu dan magang yang dicari"
-          name="summary"
+          name="title"
           maxLength={1000}
           defaultValue={summary}
-          error={errors.summary}
+          error={errors.title}
           style={{ minHeight: 200 }}
         />
       )}
@@ -119,12 +127,19 @@ export function SummaryForm({ summary }: { summary?: string }) {
 
 export function DatedForm({
   kind,
+  section: sectionName,
   item,
   thisMonth,
+  cvAction,
 }: {
   kind: DatedKind;
-  item?: ProfileItem;
+  section?: string;
+  item?: Omit<ProfileItem, "id" | "userId" | "deletedAt" | "kind"> & {
+    id?: number;
+  };
   thisMonth: string;
+  // Untuk isi dari CV yang belum disimpan
+  cvAction?: Action;
 }) {
   const section = datedSections[kind];
   const [startMonth, setStartMonth] = useState(
@@ -134,11 +149,14 @@ export function DatedForm({
   const [isCurrent, setIsCurrent] = useState(item?.isCurrent ?? false);
 
   return (
-    <EditForm action={saveDatedItem.bind(null, kind)} canCancel={!item}>
+    <EditForm
+      action={cvAction ?? saveDatedItem.bind(null, kind)}
+      canCancel={!item?.id}
+    >
       {(errors) => {
         const location = section.hasLocation && (
           <TextField
-            label="Kota"
+            label={cvAction ? "Kota (boleh kosong)" : "Kota"}
             name="location"
             maxLength={60}
             defaultValue={item?.location ?? ""}
@@ -156,7 +174,10 @@ export function DatedForm({
         );
         return (
           <>
-            {item && <input type="hidden" name="id" value={item.id} />}
+            {item?.id && <input type="hidden" name="id" value={item.id} />}
+            {sectionName && (
+              <input type="hidden" name="section" value={sectionName} />
+            )}
             <TextField
               label={section.title.label}
               name="title"
@@ -209,7 +230,11 @@ export function DatedForm({
                   error={errors.startMonth}
                 />
                 <MonthField
-                  label="Selesai"
+                  label={
+                    section.isPeriodOptional
+                      ? "Selesai (boleh kosong)"
+                      : "Selesai"
+                  }
                   name="endMonth"
                   value={endMonth}
                   onChange={setEndMonth}

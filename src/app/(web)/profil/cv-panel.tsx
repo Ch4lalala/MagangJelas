@@ -2,21 +2,29 @@
 
 import { IconPlus, IconTrash, IconUpload, IconX } from "@tabler/icons-react";
 import { useEffect, useRef, useState } from "react";
-import { buttonStyle, Checkbox, TextField } from "@/app/admin/fields";
+import { buttonStyle, TextField } from "@/app/admin/fields";
+import type { FormState } from "@/app/admin/use-admin-form";
+import { datedSections, emptyCvItem, itemText, joinNames } from "@/lib/profile";
+import type { cvItemErrors } from "@/lib/profile-form";
 import type { CvItem, CvResult } from "@/lib/read-cv";
 import { saveCv } from "./actions";
 import { addButtonStyle, SkillForm } from "./choices";
 import { EditForm, EditPanel } from "./edit-panel";
-import { MonthField } from "./month-field";
+import { DatedForm, SummaryForm } from "./forms";
 import { Pill, pillButtonStyle } from "./pill";
+import { editStyle, Row, trashStyle } from "./row";
+
+type Check = typeof cvItemErrors;
+type ReadCv = { result: CvResult; check: Check };
 
 const MAX_BYTES = 5 * 1024 * 1024;
+const DRAFT_TEXT = "Baru tersimpan setelah kamu menekan Simpan profil.";
 
 // Dibaca di browser, jadi filenya tidak pernah sampai ke server
 async function readFile(
   file: File,
   listedSkills: string[],
-): Promise<CvResult | string> {
+): Promise<ReadCv | string> {
   if (file.size > MAX_BYTES) {
     return "Filenya lebih dari 5 MB. Kecilkan dulu, lalu coba lagi.";
   }
@@ -24,20 +32,19 @@ async function readFile(
     if (!(await file.slice(0, 1024).text()).includes("%PDF-")) {
       return "File ini bukan PDF. Simpan CV-mu sebagai PDF, lalu coba lagi.";
     }
-    const [{ readPdfLines }, { readCv }] = await Promise.all([
+    const [{ readPdfLines }, { readCv }, { cvItemErrors }] = await Promise.all([
       import("@/lib/read-pdf"),
       import("@/lib/read-cv"),
+      import("@/lib/profile-form"),
     ]);
     const lines = await readPdfLines(file);
     if (lines.length === 0) {
       return "CV ini berupa gambar, jadi tulisannya tidak bisa dibaca. Coba CV lain, atau isi sendiri.";
     }
     const result = readCv(lines, listedSkills);
-    return result.skills.length > 0 ||
-      result.education ||
-      result.experiences.length > 0
-      ? result
-      : "Keahlian, pendidikan, dan pengalamanmu tidak ditemukan di file ini. Coba CV lain, atau isi sendiri.";
+    return result.skills.length > 0 || result.items.length > 0
+      ? { result, check: cvItemErrors }
+      : "Tidak ada isi profil yang ditemukan di file ini. Coba CV lain, atau isi sendiri.";
   } catch (error) {
     const name = error instanceof Error ? error.name : "";
     if (name === "PasswordException") {
@@ -54,7 +61,7 @@ function UploadForm({
   onRead,
 }: {
   listedSkills: string[];
-  onRead: (result: CvResult) => void;
+  onRead: (read: ReadCv) => void;
 }) {
   const [isReading, setIsReading] = useState(false);
   const [isOver, setIsOver] = useState(false);
@@ -133,71 +140,151 @@ function UploadForm({
   );
 }
 
-function Period({
-  item,
-  name,
-  thisMonth,
-  errors,
-}: {
-  item?: CvItem;
-  name: string;
-  thisMonth: string;
-  errors: Record<string, string>;
-}) {
-  const [startMonth, setStartMonth] = useState(item?.startMonth ?? "");
-  const [endMonth, setEndMonth] = useState(item?.endMonth ?? "");
-  const [isCurrent, setIsCurrent] = useState(item?.isCurrent ?? false);
+type Draft = CvItem & { key: number };
 
+function DraftForm({
+  item,
+  check,
+  thisMonth,
+  onSave,
+}: {
+  item: CvItem;
+  check: Check;
+  thisMonth: string;
+  onSave: (item: CvItem) => void;
+}) {
+  const { kind } = item;
+
+  async function save(_previous: FormState, form: FormData) {
+    const startMonth = String(form.get("startMonth") ?? "");
+    const changed = {
+      ...item,
+      ...Object.fromEntries(form),
+      startMonth,
+      endMonth: String(form.get("endMonth") ?? ""),
+      isCurrent: form.has("isCurrent"),
+      bullets: form.getAll("bullets").map(String).filter(Boolean),
+      writtenPeriod: startMonth ? "" : item.writtenPeriod,
+    };
+    const errors = check(changed);
+    if (!errors) onSave(changed);
+    return errors ?? {};
+  }
+
+  if (kind === "summary") {
+    return <SummaryForm summary={item.title} action={save} />;
+  }
+  if (kind === "language") {
+    return (
+      <EditForm action={save} canCancel>
+        {(errors) => (
+          <div className="flex items-start gap-3">
+            <TextField
+              label="Bahasa"
+              name="title"
+              maxLength={60}
+              defaultValue={item.title}
+              error={errors.title}
+            />
+            <TextField
+              label="Kemampuan"
+              name="subtitle"
+              maxLength={60}
+              placeholder="Contoh: Menengah"
+              defaultValue={item.subtitle}
+              error={errors.subtitle}
+            />
+          </div>
+        )}
+      </EditForm>
+    );
+  }
   return (
-    <div className="flex flex-col gap-1">
-      <div className="flex items-start gap-3">
-        <MonthField
-          label="Mulai"
-          name={`startMonth-${name}`}
-          value={startMonth}
-          onChange={setStartMonth}
-          thisMonth={thisMonth}
-          error={errors[`startMonth-${name}`]}
-        />
-        <MonthField
-          label="Selesai"
-          name={`endMonth-${name}`}
-          value={endMonth}
-          onChange={setEndMonth}
-          min={startMonth}
-          thisMonth={thisMonth}
-          isCurrent={isCurrent}
-          error={errors[`endMonth-${name}`]}
-        />
-      </div>
-      <Checkbox
-        label="Saya masih di sini"
-        name={`isCurrent-${name}`}
-        checked={isCurrent}
-        onChange={(event) => setIsCurrent(event.target.checked)}
-      />
-    </div>
+    <DatedForm
+      kind={kind}
+      section={item.section}
+      item={item}
+      thisMonth={thisMonth}
+      cvAction={save}
+    />
   );
 }
 
+const headings = {
+  summary: "Ringkasan",
+  education: datedSections.education.heading,
+  experience: datedSections.experience.heading,
+  project: datedSections.project.heading,
+  organization: datedSections.organization.heading,
+  language: "Bahasa",
+};
+const kinds = [...Object.keys(headings), "custom"];
+const headingOf = ({ kind, section }: CvItem) =>
+  kind === "custom" ? section : headings[kind];
+
 function ReviewForm({
   result,
+  check,
   suggestions,
   thisMonth,
+  hasSummary,
 }: {
   result: CvResult;
+  check: Check;
   suggestions: string[];
   thisMonth: string;
+  hasSummary: boolean;
 }) {
   const [skills, setSkills] = useState(result.skills);
-  const [rows, setRows] = useState<{ key: number; item?: CvItem }[]>(
-    result.experiences.map((item, key) => ({ key, item })),
+  // Ringkasan yang sudah ada di profil tidak ditimpa
+  const [items, setItems] = useState<Draft[]>(() =>
+    result.items
+      .map((item, key) => ({ ...item, key }))
+      .filter(({ kind }) => kind !== "summary" || !hasSummary),
   );
-  const nextKey = useRef(rows.length);
+  const nextKey = useRef(result.items.length);
   const heading = useRef<HTMLHeadingElement>(null);
-  const addExperience = useRef<HTMLButtonElement>(null);
+  const list = useRef<HTMLDivElement>(null);
 
   useEffect(() => heading.current?.focus(), []);
+
+  // Bagian yang ditemukan tetap tampil, walaupun semua isinya lalu dihapus
+  const sections = result.items
+    .filter(
+      (item, index, all) =>
+        all.findIndex((other) => headingOf(other) === headingOf(item)) ===
+          index && !(item.kind === "summary" && hasSummary),
+    )
+    .toSorted(
+      (one, other) => kinds.indexOf(one.kind) - kinds.indexOf(other.kind),
+    )
+    .map((first) => ({ name: headingOf(first), first }));
+  const missing = [
+    ...(result.skills.length === 0 ? ["Keahlian"] : []),
+    ...Object.values(headings).filter(
+      (name) => !result.items.some((item) => headingOf(item) === name),
+    ),
+  ].map((name, index) => (index === 0 ? name : name.toLowerCase()));
+
+  const note = [
+    missing.length > 0 &&
+      `${joinNames(missing)} tidak ditemukan. Kamu bisa mengisinya nanti di Profil.`,
+    hasSummary &&
+      result.items.some(({ kind }) => kind === "summary") &&
+      "Ringkasan di CV tidak dipakai, karena di profilmu sudah ada.",
+  ]
+    .filter(Boolean)
+    .join(" ");
+
+  async function save() {
+    if (items.some(check)) {
+      list.current
+        ?.querySelector<HTMLElement>("[data-invalid] button")
+        ?.focus();
+      return { message: "Ada isian yang perlu diperbaiki." };
+    }
+    return saveCv({ skills, items });
+  }
 
   return (
     <>
@@ -237,100 +324,130 @@ function ReviewForm({
           />
         </div>
       </section>
-      <EditForm
-        action={saveCv}
-        saveText="Simpan profil"
-        cancelText="Buang hasil ini"
-      >
-        {(errors) => (
-          <>
-            {skills.map((skill) => (
-              <input key={skill} type="hidden" name="skill" value={skill} />
-            ))}
-            <fieldset className="flex flex-col gap-3">
-              <legend className="sr-only">Pendidikan</legend>
-              <div className="flex items-start gap-3">
-                <TextField
-                  label="Kampus"
-                  name="title-education"
-                  maxLength={150}
-                  defaultValue={result.education?.title}
-                  error={errors["title-education"]}
-                />
-                <TextField
-                  label="Jurusan"
-                  name="subtitle-education"
-                  maxLength={150}
-                  defaultValue={result.education?.subtitle}
-                  error={errors["subtitle-education"]}
-                />
-              </div>
-              <Period
-                item={result.education}
-                name="education"
-                thisMonth={thisMonth}
-                errors={errors}
-              />
-            </fieldset>
-            <section className="flex flex-col gap-3">
-              <div className="flex items-center gap-3">
-                <h3 className="flex-1 text-subtitle">Pengalaman</h3>
-                <button
-                  ref={addExperience}
-                  type="button"
-                  aria-label="Tambah pengalaman"
-                  onClick={() => setRows([...rows, { key: nextKey.current++ }])}
-                  className={addButtonStyle}
+      <div ref={list} className="contents">
+        {sections.map(({ name, first }, order) => (
+          <section key={name}>
+            <div className="flex items-center gap-3">
+              <h3 tabIndex={-1} className="flex-1 text-subtitle outline-none">
+                {name}
+              </h3>
+              {first.kind !== "summary" && (
+                <EditPanel
+                  id={`cv-new-${order}`}
+                  title={`Tambah ${name.toLowerCase()}`}
+                  text={DRAFT_TEXT}
+                  button={{
+                    "aria-label": `Tambah ${name.toLowerCase()}`,
+                    className: addButtonStyle,
+                    children: <IconPlus size={18} aria-hidden />,
+                  }}
                 >
-                  <IconPlus size={18} aria-hidden />
-                </button>
-              </div>
-              {rows.map(({ key, item }, index) => (
-                <fieldset
-                  key={key}
-                  className="flex flex-col gap-3 not-first-of-type:border-line not-first-of-type:border-t not-first-of-type:pt-4"
-                >
-                  <legend className="sr-only">Pengalaman {index + 1}</legend>
-                  <input type="hidden" name="key" value={key} />
-                  <div className="flex items-start gap-3">
-                    <TextField
-                      label="Posisi"
-                      name={`title-${key}`}
-                      maxLength={150}
-                      defaultValue={item?.title}
-                      autoFocus={!item}
-                      error={errors[`title-${key}`]}
-                    />
+                  <DraftForm
+                    item={{
+                      ...emptyCvItem,
+                      kind: first.kind,
+                      section: first.section,
+                    }}
+                    check={check}
+                    thisMonth={thisMonth}
+                    onSave={(item) =>
+                      setItems([...items, { ...item, key: nextKey.current++ }])
+                    }
+                  />
+                </EditPanel>
+              )}
+            </div>
+            {items
+              .filter((item) => headingOf(item) === name)
+              .map((item) => {
+                const { key, kind, title, writtenPeriod } = item;
+                const isSummary = kind === "summary";
+                return (
+                  <Row
+                    key={key}
+                    name={isSummary ? undefined : title}
+                    text={
+                      isSummary
+                        ? title
+                        : [
+                            itemText(item),
+                            writtenPeriod && `di CV tertulis ${writtenPeriod}`,
+                          ]
+                            .filter(Boolean)
+                            .join(", ")
+                    }
+                    error={Object.values(check(item)?.fields ?? {}).at(-1)}
+                  >
+                    <EditPanel
+                      id={`cv-item-${key}`}
+                      title={`Ubah ${name.toLowerCase()}`}
+                      text={DRAFT_TEXT}
+                      button={{
+                        "aria-label": `Ubah ${isSummary ? "ringkasan" : title}`,
+                        className: editStyle,
+                        children: "Ubah",
+                      }}
+                    >
+                      <DraftForm
+                        item={item}
+                        check={check}
+                        thisMonth={thisMonth}
+                        onSave={(changed) =>
+                          setItems(
+                            items.map((other) =>
+                              other.key === key ? { ...changed, key } : other,
+                            ),
+                          )
+                        }
+                      />
+                    </EditPanel>
                     <button
                       type="button"
-                      aria-label={`Hapus ${item?.title || `pengalaman ${index + 1}`}`}
-                      onClick={() => {
-                        setRows(rows.filter((other) => other.key !== key));
-                        addExperience.current?.focus();
+                      aria-label={`Hapus ${isSummary ? "ringkasan" : title}`}
+                      onClick={(event) => {
+                        event.currentTarget
+                          .closest("section")
+                          ?.querySelector("h3")
+                          ?.focus();
+                        setItems(items.filter((other) => other.key !== key));
                       }}
-                      className="-mx-1.5 mt-[29px] flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-control text-danger"
+                      className={trashStyle}
                     >
                       <IconTrash size={20} aria-hidden />
                     </button>
-                  </div>
-                  <TextField
-                    label="Tempat"
-                    name={`subtitle-${key}`}
-                    maxLength={150}
-                    defaultValue={item?.subtitle}
-                    error={errors[`subtitle-${key}`]}
-                  />
-                  <Period
-                    item={item}
-                    name={String(key)}
-                    thisMonth={thisMonth}
-                    errors={errors}
-                  />
-                </fieldset>
-              ))}
-            </section>
-          </>
-        )}
+                  </Row>
+                );
+              })}
+          </section>
+        ))}
+      </div>
+      {result.unclear.length > 0 && (
+        <section>
+          <h3 className="text-subtitle">Belum jelas masuk bagian mana</h3>
+          <p className="mt-0.5 text-ink-muted text-small">
+            Teks ini tidak ikut disimpan. Kalau penting, tambahkan ke bagian
+            yang cocok.
+          </p>
+          {result.unclear.map(({ heading, lines }, index) => (
+            <div
+              // biome-ignore lint/suspicious/noArrayIndexKey: urutannya tidak pernah berubah
+              key={index}
+              className="border-line border-b py-3 wrap-anywhere"
+            >
+              <p className="text-ink-muted text-small">
+                {heading ? `Di bagian ${heading}` : "Tanpa judul bagian"}
+              </p>
+              <p className="whitespace-pre-line">{lines.join("\n")}</p>
+            </div>
+          ))}
+        </section>
+      )}
+      <EditForm
+        action={save}
+        saveText="Simpan profil"
+        cancelText="Buang hasil ini"
+      >
+        {() => note && <p className="text-ink-muted">{note}</p>}
       </EditForm>
     </>
   );
@@ -339,35 +456,38 @@ function ReviewForm({
 export function CvPanel({
   listedSkills,
   thisMonth,
+  hasSummary,
 }: {
   listedSkills: string[];
   thisMonth: string;
+  hasSummary: boolean;
 }) {
-  const [result, setResult] = useState<CvResult | null>(null);
+  const [read, setRead] = useState<ReadCv | null>(null);
 
   return (
     <EditPanel
       id="cv"
-      title={result ? "Periksa dulu, sudah benar?" : "Isi profil dari CV"}
+      title={read ? "Periksa dulu, sudah benar?" : "Isi profil dari CV"}
       text={
-        result
-          ? "Ini yang terbaca dari CV-mu. Ubah yang keliru, lalu simpan."
+        read
+          ? "Ini yang terbaca dari CV-mu. Ubah atau hapus yang keliru, lalu simpan."
           : "Keahlian, pendidikan, dan pengalamanmu dibaca dari CV, lalu kamu periksa dulu."
       }
       button={{
         className: `${buttonStyle.outline} shrink-0`,
-        onClick: () => setResult(null),
+        onClick: () => setRead(null),
         children: "Isi dari CV",
       }}
     >
-      {result ? (
+      {read ? (
         <ReviewForm
-          result={result}
+          {...read}
           suggestions={listedSkills}
           thisMonth={thisMonth}
+          hasSummary={hasSummary}
         />
       ) : (
-        <UploadForm listedSkills={listedSkills} onRead={setResult} />
+        <UploadForm listedSkills={listedSkills} onRead={setRead} />
       )}
     </EditPanel>
   );

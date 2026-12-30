@@ -95,7 +95,9 @@ export function EditForm({
 
   return (
     <form ref={form} {...formProps} noValidate className="flex flex-col gap-6">
-      <div className="flex flex-col gap-4">{children(state?.fields ?? {})}</div>
+      <div className="flex flex-col gap-4 empty:hidden">
+        {children(state?.fields ?? {})}
+      </div>
       <p role="status" className="font-bold text-danger empty:hidden">
         {!isPending && state?.message}
       </p>

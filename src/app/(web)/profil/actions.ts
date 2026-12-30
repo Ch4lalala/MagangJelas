@@ -14,19 +14,17 @@ import {
 } from "@/db/profile";
 import { roleGroup } from "@/db/schema";
 import { getSession } from "@/lib/auth";
-import {
-  asFields,
-  id,
-  isTicked,
-  line,
-  paragraph,
-  points,
-  requiredLine,
-} from "@/lib/form-input";
-import { parseWebAddress } from "@/lib/job-input";
+import { asFields, id, line } from "@/lib/form-input";
 import { logError } from "@/lib/log-error";
 import { type DatedKind, datedSections } from "@/lib/profile";
-import { skillName } from "@/worker/read-text";
+import {
+  cvForm,
+  datedForm,
+  newSkill,
+  summary,
+  webAddress,
+} from "@/lib/profile-form";
+import type { CvItem } from "@/lib/read-cv";
 
 async function change(save: (userId: string) => Promise<boolean>) {
   let isLoggedIn: boolean;
@@ -56,14 +54,6 @@ async function saveForm<Values>(
   return isSaved ? {} : notSaved;
 }
 
-const webAddress = (example: string) =>
-  line(300).transform((text, context) => {
-    const url = text && parseWebAddress(text);
-    if (url !== null) return url;
-    context.addIssue(`Alamatnya belum benar. Contohnya ${example}.`);
-    return z.NEVER;
-  });
-
 const contactForm = z.object({
   name: line(100),
   email: line(254).pipe(
@@ -92,80 +82,30 @@ export async function saveContact(_previous: FormState, form: FormData) {
   );
 }
 
-const summaryForm = z.object({
-  summary: paragraph(1000).pipe(z.string().min(1, "Isi ringkasannya.")),
-});
+const summaryForm = z.object({ title: summary });
 
 export async function saveSummary(_previous: FormState, form: FormData) {
   return saveForm(
     summaryForm.safeParse(Object.fromEntries(form)),
-    (userId, { summary }) => saveUniqueItem(userId, "summary", summary),
+    (userId, { title }) => saveUniqueItem(userId, "summary", title),
   );
 }
 
-const month = (message: string) =>
-  z.string(message).regex(/^(19|20)\d\d-(0[1-9]|1[0-2])$/, message);
+const asDate = (month: string) => (month ? `${month}-01` : null);
 
-const notAsked = z.undefined().optional();
-
-const period = {
-  startMonth: month("Isi bulan mulai."),
-  endMonth: month("Isi bulan selesai.").or(z.literal("")).default(""),
-  isCurrent: isTicked,
-};
-
-function checkPeriod(
-  { startMonth, endMonth, isCurrent }: z.output<z.ZodObject<typeof period>>,
-  context: z.RefinementCtx,
-) {
-  const report = (message: string) =>
-    context.addIssue({ code: "custom", path: ["endMonth"], message });
-  if (isCurrent) return;
-  if (!endMonth) {
-    report("Isi bulan selesai, atau centang kalau masih berjalan.");
-  } else if (endMonth < startMonth) {
-    report("Bulan selesai tidak bisa lebih awal dari bulan mulai.");
-  }
-}
-
-const asDates = ({
+const asSaved = <Values extends z.output<ReturnType<typeof datedForm>>>({
   startMonth,
   endMonth,
   isCurrent,
-}: z.output<z.ZodObject<typeof period>>) => ({
-  startMonth: `${startMonth}-01`,
-  endMonth: isCurrent ? null : `${endMonth}-01`,
+  bullets,
+  ...values
+}: Values) => ({
+  ...values,
+  startMonth: asDate(startMonth),
+  endMonth: isCurrent ? null : asDate(endMonth),
   isCurrent,
+  bullets: bullets.filter(Boolean),
 });
-
-// Dijalankan juga saat isian lain salah, supaya semua kekurangan tampil sekaligus
-const always = { when: () => true };
-
-function datedForm(kind: DatedKind) {
-  const { title, subtitle, hasLocation, hasGpa, hasUrl } = datedSections[kind];
-  return z
-    .object({
-      id: id.optional(),
-      title: requiredLine(150, title.missing),
-      subtitle: subtitle ? requiredLine(150, subtitle.missing) : notAsked,
-      location: hasLocation ? requiredLine(60, "Isi kotanya.") : notAsked,
-      gpa: hasGpa
-        ? line(4).pipe(
-            z
-              .string()
-              .regex(
-                /^([0-3]([.,]\d{1,2})?|4([.,]00?)?)?$/,
-                "IPK dari 0 sampai 4. Contohnya 3,60.",
-              )
-              .transform((gpa) => gpa.replace(".", ",")),
-          )
-        : notAsked,
-      url: hasUrl ? webAddress("github.com/namamu/proyekmu") : notAsked,
-      ...period,
-      bullets: points,
-    })
-    .superRefine(checkPeriod, always);
-}
 
 export async function saveDatedItem(
   kind: DatedKind,
@@ -176,15 +116,10 @@ export async function saveDatedItem(
   return saveForm(
     datedForm(kind).safeParse({
       ...Object.fromEntries(form),
+      kind,
       bullets: form.getAll("bullets"),
     }),
-    (userId, { id, bullets, ...values }) =>
-      saveItem(userId, id, {
-        ...values,
-        ...asDates(values),
-        kind,
-        bullets: bullets.filter(Boolean),
-      }),
+    (userId, { id, ...values }) => saveItem(userId, id, asSaved(values)),
   );
 }
 
@@ -240,8 +175,6 @@ export async function saveLanguageList(_previous: FormState, form: FormData) {
   );
 }
 
-const newSkill = line(40).pipe(z.string().min(1)).transform(skillName);
-
 const choiceForm = z.discriminatedUnion("kind", [
   z.object({
     kind: z.literal("target_role"),
@@ -261,67 +194,23 @@ export async function addChoice(_previous: unknown, form: FormData) {
   return isSaved ? "done" : "failed";
 }
 
-const cvItem = (kind: "education" | "experience") => {
-  const { title, subtitle } = datedSections[kind];
-  return z
-    .object({
-      title: requiredLine(150, title.missing),
-      subtitle: requiredLine(150, subtitle?.missing ?? ""),
-      ...period,
-    })
-    .superRefine(checkPeriod, always)
-    .transform((values) => ({ ...values, ...asDates(values), kind }));
-};
-
-const cvSkills = z.array(newSkill).max(100);
-const cvKeys = z.array(line(9)).max(20);
-
-export async function saveCv(
-  _previous: FormState,
-  form: FormData,
-): Promise<FormState> {
-  const skills = cvSkills.safeParse(form.getAll("skill"));
-  const keys = cvKeys.safeParse(form.getAll("key"));
-  if (!skills.success || !keys.success) {
+export async function saveCv(cv: {
+  skills: string[];
+  items: CvItem[];
+}): Promise<FormState> {
+  const form = cvForm.safeParse(cv);
+  if (!form.success) {
     return {
       message: "Isinya terlalu banyak. Kurangi dulu, lalu simpan lagi.",
     };
   }
-  const valuesOf = (key: string) =>
-    Object.fromEntries(
-      ["title", "subtitle", "startMonth", "endMonth", "isCurrent"].flatMap(
-        (field) => {
-          const value = form.get(`${field}-${key}`);
-          return value === null ? [] : [[field, value]];
-        },
-      ),
-    );
-  const hasEducation = ["title", "subtitle"].some((field) =>
-    String(form.get(`${field}-education`) ?? "").trim(),
-  );
-  const parsed = [
-    ...(hasEducation ? [["education", "education"] as const] : []),
-    ...keys.data.map((key) => ["experience", key] as const),
-  ].map(([kind, key]) => ({
-    key,
-    result: cvItem(kind).safeParse(valuesOf(key)),
-  }));
-  const wrong = parsed.flatMap(({ key, result }) =>
-    result.success
-      ? []
-      : Object.entries(asFields(result.error)?.fields ?? {}).map(
-          ([field, message]) => [`${field}-${key}`, message],
-        ),
-  );
-  if (wrong.length > 0) {
-    return {
-      message: "Ada isian yang perlu diperbaiki.",
-      fields: Object.fromEntries(wrong),
-    };
-  }
-  const items = parsed.flatMap(({ result }) => result.data ?? []);
+  const { skills, items } = form.data;
   const isSaved = await change((userId) =>
-    addFromCv(userId, skills.data, items),
+    addFromCv(
+      userId,
+      skills,
+      items.map((item) => ("bullets" in item ? asSaved(item) : item)),
+    ),
   );
   return isSaved ? {} : notSaved;
 }

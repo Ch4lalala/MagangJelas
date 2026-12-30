@@ -285,7 +285,7 @@ Mulai langkah ini, "Lamar sekarang" butuh akun.
 - Layar: [profil-unggah-cv](https://www.figma.com/design/JaJdVP2POYghJX4Z9OGVMG?node-id=27-1787), [profil-periksa-hasil-cv](https://www.figma.com/design/JaJdVP2POYghJX4Z9OGVMG?node-id=27-1885)
 - Bagian: [Panel samping](https://www.figma.com/design/JaJdVP2POYghJX4Z9OGVMG?node-id=27-1573), [Pil bisa dihapus](https://www.figma.com/design/JaJdVP2POYghJX4Z9OGVMG?node-id=115-10876)
 
-**Buktikan:** unggah CV berisi teks, CV berupa gambar, PDF rusak, dan file yang bukan PDF. Tidak ada yang tersimpan sebelum disetujui. Nomor HP dan alamat tidak ada di hasil, log, maupun database.
+**Buktikan:** unggah CV berisi teks, CV berupa gambar, PDF rusak, dan file yang bukan PDF. Tidak ada yang tersimpan sebelum disetujui. Nomor HP dan alamat tidak ada di hasil, log, maupun database. Uji dengan paling sedikit 6 CV rekaan: bahasa Indonesia dan Inggris, satu dan dua kolom, dari Word, Canva, dan LaTeX.
 
 ### 4.3 Paling cocok
 

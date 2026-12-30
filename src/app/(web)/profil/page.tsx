@@ -1,7 +1,6 @@
 import { IconPlus, IconTrash, IconUser, IconX } from "@tabler/icons-react";
 import type { Metadata } from "next";
 import Link from "next/link";
-import type { ReactNode } from "react";
 import { EmptyState } from "@/components/empty-state";
 import {
   getContact,
@@ -15,8 +14,9 @@ import {
   contactText,
   type DatedKind,
   datedSections,
+  itemText,
   joinNames,
-  periodText,
+  mainKinds,
 } from "@/lib/profile";
 import { dateInWib } from "@/lib/wib";
 import { AddRole, AddSkill, addButtonStyle } from "./choices";
@@ -25,6 +25,7 @@ import { DeleteButton } from "./delete-button";
 import { EditPanel } from "./edit-panel";
 import { ContactForm, DatedForm, LanguageForm, SummaryForm } from "./forms";
 import { Pill, pillButtonStyle } from "./pill";
+import { editStyle, Row, trashStyle } from "./row";
 
 export const metadata: Metadata = { title: "Profil" };
 
@@ -39,32 +40,9 @@ const noContact = {
 };
 const cardStyle =
   "flex flex-col gap-6 rounded-card border border-line bg-panel px-5 pt-7 pb-8 lg:px-8";
-const editStyle =
-  "relative shrink-0 cursor-pointer font-bold text-small underline after:absolute after:-inset-x-1 after:-inset-y-3";
 const dangerStyle =
   "flex h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-control font-bold text-danger";
 const EDIT_TEXT = "Perubahannya ikut muncul di CV.";
-
-function Row({
-  name,
-  text,
-  children,
-}: {
-  name?: string;
-  text?: string;
-  children?: ReactNode;
-}) {
-  return (
-    <div className="flex items-center gap-3 border-line border-b py-3">
-      <div className="min-w-0 flex-1 wrap-anywhere">
-        {name && <p className="font-bold">{name}</p>}
-        {text && <p className="text-ink-muted text-small">{text}</p>}
-        {!name && !text && <p className="text-ink-muted">Belum diisi</p>}
-      </div>
-      {children}
-    </div>
-  );
-}
 
 function DeleteIcon({ ids, name }: { ids: number[]; name: string }) {
   return (
@@ -72,7 +50,7 @@ function DeleteIcon({ ids, name }: { ids: number[]; name: string }) {
       ids={ids}
       name={name}
       aria-label={`Hapus ${name}`}
-      className="-mx-1.5 -my-2.5 flex size-11 cursor-pointer items-center justify-center rounded-control text-ink-muted"
+      className={trashStyle}
     >
       <IconTrash size={20} aria-hidden />
     </DeleteButton>
@@ -101,22 +79,28 @@ function ItemPill({
 }
 
 function DatedSection({
+  id,
   kind,
+  section,
   items,
   thisMonth,
 }: {
+  id: string;
   kind: DatedKind;
+  section?: string;
   items: ProfileItem[];
   thisMonth: string;
 }) {
-  const { heading, name, deleteText } = datedSections[kind];
+  const { deleteText } = datedSections[kind];
+  const heading = section ?? datedSections[kind].heading;
+  const name = heading.toLowerCase();
 
   return (
     <section>
       <div className="flex items-center gap-3">
         <h3 className="flex-1 text-subtitle">{heading}</h3>
         <EditPanel
-          id={`${kind}-new`}
+          id={`${id}-new`}
           title={`Tambah ${name}`}
           text="Isinya ikut muncul di CV."
           button={{
@@ -125,22 +109,12 @@ function DatedSection({
             children: <IconPlus size={18} aria-hidden />,
           }}
         >
-          <DatedForm kind={kind} thisMonth={thisMonth} />
+          <DatedForm kind={kind} section={section} thisMonth={thisMonth} />
         </EditPanel>
       </div>
       {items.length === 0 && <Row />}
       {items.map((item) => (
-        <Row
-          key={item.id}
-          name={item.title}
-          text={[
-            item.subtitle,
-            item.gpa && `IPK ${item.gpa}`,
-            item.startMonth && periodText(item.startMonth, item.endMonth),
-          ]
-            .filter(Boolean)
-            .join(", ")}
-        >
+        <Row key={item.id} name={item.title} text={itemText(item)}>
           <EditPanel
             id={`item-${item.id}`}
             title={`Ubah ${name}`}
@@ -152,7 +126,12 @@ function DatedSection({
             }}
           >
             <div className="flex flex-col gap-2">
-              <DatedForm kind={kind} item={item} thisMonth={thisMonth} />
+              <DatedForm
+                kind={kind}
+                section={section}
+                item={item}
+                thisMonth={thisMonth}
+              />
               <DeleteButton
                 ids={[item.id]}
                 name={item.title}
@@ -241,6 +220,10 @@ async function Profile({ user }: { user: User }) {
   const roles = itemsOf("target_role");
   const skills = itemsOf("skill");
   const [summary] = itemsOf("summary");
+  const customSections = Map.groupBy(
+    itemsOf("custom").toSorted((one, other) => one.id - other.id),
+    ({ section }) => section ?? "",
+  );
   const suggested = suggestions.filter(
     (skill) => !skills.some(({ title }) => title === skill),
   );
@@ -300,7 +283,11 @@ async function Profile({ user }: { user: User }) {
               Bagian dan urutannya sama dengan halaman CV.
             </p>
           </div>
-          <CvPanel listedSkills={suggestions} thisMonth={thisMonth} />
+          <CvPanel
+            listedSkills={suggestions}
+            thisMonth={thisMonth}
+            hasSummary={summary !== undefined}
+          />
         </div>
         <section>
           <h3 className="text-subtitle">Kontak</h3>
@@ -343,15 +330,26 @@ async function Profile({ user }: { user: User }) {
             {summary && <DeleteIcon ids={[summary.id]} name="Ringkasan" />}
           </div>
         </section>
-        {(Object.keys(datedSections) as DatedKind[]).map((kind) => (
+        {mainKinds.map((kind) => (
           <DatedSection
             key={kind}
+            id={kind}
             kind={kind}
             items={itemsOf(kind)}
             thisMonth={thisMonth}
           />
         ))}
         <Languages items={itemsOf("language")} />
+        {[...customSections].map(([section, sectionItems]) => (
+          <DatedSection
+            key={section}
+            id={`custom-${sectionItems[0].id}`}
+            kind="custom"
+            section={section}
+            items={sectionItems}
+            thisMonth={thisMonth}
+          />
+        ))}
       </section>
     </div>
   );

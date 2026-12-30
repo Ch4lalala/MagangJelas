@@ -7,11 +7,11 @@ export type Contact = Record<
   string
 >;
 
-type Field = { label: string; missing: string };
+// Tanpa `missing`, isiannya boleh kosong
+type Field = { label: string; missing?: string };
 
 type DatedSection = {
   heading: string;
-  name: string;
   deleteText: string;
   title: Field;
   subtitle?: Field;
@@ -19,18 +19,18 @@ type DatedSection = {
   hasGpa?: boolean;
   hasUrl?: boolean;
   hasPoints?: boolean;
+  isPeriodOptional?: boolean;
   current: string;
 };
 
 export type DatedKind = Extract<
   ProfileKind,
-  "education" | "experience" | "project" | "organization"
+  "education" | "experience" | "project" | "organization" | "custom"
 >;
 
 export const datedSections: Record<DatedKind, DatedSection> = {
   education: {
     heading: "Pendidikan",
-    name: "pendidikan",
     deleteText: "Hapus pendidikan ini",
     title: { label: "Kampus", missing: "Isi nama kampusnya." },
     subtitle: { label: "Jurusan", missing: "Isi jurusannya." },
@@ -40,7 +40,6 @@ export const datedSections: Record<DatedKind, DatedSection> = {
   },
   experience: {
     heading: "Pengalaman kerja",
-    name: "pengalaman kerja",
     deleteText: "Hapus pengalaman ini",
     title: { label: "Posisi", missing: "Isi posisinya." },
     subtitle: { label: "Tempat", missing: "Isi tempatnya." },
@@ -50,7 +49,6 @@ export const datedSections: Record<DatedKind, DatedSection> = {
   },
   project: {
     heading: "Proyek",
-    name: "proyek",
     deleteText: "Hapus proyek ini",
     title: { label: "Nama proyek", missing: "Isi nama proyeknya." },
     hasUrl: true,
@@ -59,7 +57,6 @@ export const datedSections: Record<DatedKind, DatedSection> = {
   },
   organization: {
     heading: "Organisasi",
-    name: "organisasi",
     deleteText: "Hapus organisasi ini",
     title: { label: "Posisi", missing: "Isi posisinya." },
     subtitle: { label: "Organisasi", missing: "Isi nama organisasinya." },
@@ -67,6 +64,37 @@ export const datedSections: Record<DatedKind, DatedSection> = {
     hasPoints: true,
     current: "Saya masih aktif di sini",
   },
+  // Nama bagiannya ikut isinya
+  custom: {
+    heading: "",
+    deleteText: "Hapus isi ini",
+    title: { label: "Judul", missing: "Isi judulnya." },
+    subtitle: { label: "Penyelenggara" },
+    hasPoints: true,
+    isPeriodOptional: true,
+    current: "Masih berlangsung",
+  },
+};
+
+export const mainKinds = [
+  "education",
+  "experience",
+  "project",
+  "organization",
+] as const;
+
+export const emptyCvItem = {
+  section: "",
+  title: "",
+  subtitle: "",
+  location: "",
+  url: "",
+  gpa: "",
+  startMonth: "",
+  endMonth: "",
+  isCurrent: false,
+  bullets: [] as string[],
+  writtenPeriod: "",
 };
 
 export const joinNames = (names: string[]) =>
@@ -86,6 +114,28 @@ export function periodText(start: string, end: string | null) {
   const isSameYear = start.slice(0, 4) === end.slice(0, 4);
   return `${monthText(start, isSameYear ? undefined : "numeric")} sampai ${endText}`;
 }
+
+export const itemText = ({
+  subtitle,
+  gpa,
+  startMonth,
+  endMonth,
+  isCurrent,
+}: {
+  subtitle: string | null;
+  gpa: string | null;
+  startMonth: string | null;
+  endMonth: string | null;
+  isCurrent: boolean;
+}) =>
+  [
+    subtitle,
+    gpa && `IPK ${gpa}`,
+    startMonth &&
+      periodText(startMonth, isCurrent ? null : endMonth || startMonth),
+  ]
+    .filter(Boolean)
+    .join(", ");
 
 export function contactText(contact: Contact) {
   const parts = [

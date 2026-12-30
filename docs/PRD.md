@@ -124,7 +124,9 @@ Di bawah papan ada aktivitas harian selama setahun terakhir, satu kotak per hari
 ### Profil dan kecocokan
 
 - Lowongan yang kurang cocok tetap terlihat, hanya urutannya di bawah.
-- Scan CV membaca teks PDF dan mencocokkannya dengan daftar keahlian, tanpa AI. CV berbentuk gambar mungkin tidak terbaca, jadi isi manual selalu tersedia. Hasil scan ditambahkan ke profil tanpa menimpa isi yang sudah ada, dan yang sama tidak ditambahkan dua kali (usulan).
+- Scan CV membaca teks PDF tanpa AI, dari judul bagiannya dalam bahasa Indonesia atau Inggris dan dari letak tulisannya, satu atau dua kolom. Yang diambil sama dengan isi profil: keahlian, ringkasan, pendidikan, pengalaman kerja, proyek, organisasi, dan bahasa, termasuk poin penjelasannya. Sertifikat, prestasi, pelatihan, relawan, dan publikasi masuk ke bagian buatan sendiri. CV berbentuk gambar tidak terbaca, jadi isi manual selalu tersedia.
+- Hasil scan ditampilkan dulu, satu baris per isi, dengan “Ubah” dan ikon hapus. Bagian yang tidak ditemukan disebutkan. Teks yang tidak jelas masuk bagian mana tidak ditebak: teksnya ditampilkan di “Belum jelas masuk bagian mana” dan tidak ikut disimpan. Bulan yang tidak tertulis harus diisi pengguna, dan kota boleh kosong.
+- Hasil scan ditambahkan ke profil tanpa menimpa isi yang sudah ada, dan yang sama tidak ditambahkan dua kali. Kalau ringkasan sudah diisi, ringkasan dari CV tidak dipakai. Nomor HP, email, dan alamat di CV tidak ikut disimpan.
 
 ### Dokumen
 

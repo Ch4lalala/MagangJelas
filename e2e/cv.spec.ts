@@ -21,13 +21,24 @@ const cv = `
   <p>Jl. Melati No. 12, Kebon Jeruk 11530 | 0812-3456-7890 | budi@example.com</p>
   <h2>Pendidikan</h2>
   <p>Universitas Rekaan | Sep 2023 - Sekarang</p>
-  <p>S1 Informatika</p>
   <h2>Pengalaman Kerja</h2>
   <p>Frontend Intern | Jan 2026 - Jun 2026</p>
   <p>PT Contoh, Jl. Sudirman No. 5 (0813–1111–2222)</p>
   <ul><li>Membuat halaman dengan ReactJS</li></ul>
   <p>Asisten Praktikum | Feb 2025 - Jun 2025</p>
   <p>Universitas Rekaan</p>
+  <h2>Projects</h2>
+  <p>Aplikasi Kasir | Mar 2025 - Mei 2025</p>
+  <ul><li>Mencatat penjualan</li></ul>
+  <h2>Leadership</h2>
+  <p>Ketua Divisi Web | 2024</p>
+  <p>Himpunan Rekaan</p>
+  <h2>Languages</h2>
+  <p>Indonesia (Bahasa ibu), Inggris (Menengah)</p>
+  <h2>Certifications</h2>
+  <p>Dasar Web, Kursus Rekaan, Agu 2025</p>
+  <h2>Hobi</h2>
+  <p>Bersepeda, hubungi 0812-3456-7890</p>
   <h2>Data Pribadi</h2>
   <p>Tempat, Tanggal Lahir: Bogor, 12 Mei 2003</p>
   <p>Perum Griya Asri Blok C2, Cibinong</p>
@@ -49,9 +60,13 @@ const itemsOf = (userId: string) =>
     .where(and(eq(profileItems.userId, userId), isNull(profileItems.deletedAt)))
     .orderBy(asc(profileItems.id));
 
-const panel = (page: Page) => page.getByRole("dialog").first();
+const panel = (page: Page) => page.locator("#cv");
+const inner = (page: Page) => panel(page).locator("dialog[open]");
 const press = (page: Page, name: string) =>
-  panel(page).getByRole("button", { name, exact: true }).click();
+  panel(page)
+    .getByRole("button", { name, exact: true })
+    .and(panel(page).locator(":not(dialog dialog *)"))
+    .click();
 const openPanel = (page: Page) =>
   page.getByRole("button", { name: "Isi dari CV" }).click();
 const upload = (page: Page, file: Awaited<ReturnType<typeof pdfOf>>) =>
@@ -75,12 +90,16 @@ test("CV dibaca, diperiksa, baru disimpan tanpa nomor HP dan alamat", async ({
   await openPanel(page);
   await upload(page, file);
   await expect(panel(page).getByText("4 keahlian ditemukan")).toBeVisible();
-  await expect(panel(page).getByLabel("Kampus")).toHaveValue(
-    "Universitas Rekaan",
-  );
-  await expect(panel(page).getByLabel("Tempat").first()).toHaveValue(
-    "PT Contoh",
-  );
+  for (const text of [
+    "sejak Sep 2023",
+    "PT Contoh, Jan sampai Jun 2026",
+    "Himpunan Rekaan, di CV tertulis 2024",
+    "Kursus Rekaan, Agu 2025",
+    "Bersepeda, hubungi",
+    "Ringkasan tidak ditemukan. Kamu bisa mengisinya nanti di Profil.",
+  ]) {
+    await expect(panel(page).getByText(text, { exact: true })).toBeVisible();
+  }
   await press(page, "Buang hasil ini");
   await expect(panel(page)).toBeHidden();
   expect(sent).toEqual([]);
@@ -97,13 +116,44 @@ test("CV dibaca, diperiksa, baru disimpan tanpa nomor HP dan alamat", async ({
   ).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(panel(page)).toBeVisible();
-  await panel(page).getByLabel("Jurusan").fill("");
+  await press(page, "Hapus Asisten Praktikum");
   await press(page, "Simpan profil");
-  await expect(panel(page).getByLabel("Jurusan")).toHaveAccessibleDescription(
+  await expect(panel(page).getByRole("status").last()).toHaveText(
+    "Ada isian yang perlu diperbaiki.",
+  );
+  await expect(
+    panel(page).getByRole("button", { name: "Ubah Universitas Rekaan" }),
+  ).toBeFocused();
+  await page.keyboard.press("Enter");
+  await inner(page).getByRole("button", { name: "Simpan" }).click();
+  await expect(inner(page).getByLabel("Jurusan")).toHaveAccessibleDescription(
     "Isi jurusannya.",
   );
+  await inner(page).getByLabel("Jurusan").fill("S1 Teknik Informatika");
+  await inner(page).getByRole("button", { name: "Simpan" }).click();
+  await expect(inner(page)).toBeHidden();
+  await press(page, "Ubah Ketua Divisi Web");
+  for (const label of ["Mulai", "Selesai"]) {
+    await inner(page).getByRole("button", { name: label }).click();
+    const picker = inner(page).getByRole("dialog", { name: label });
+    while (!(await picker.getByText("2024", { exact: true }).isVisible())) {
+      await picker.getByRole("button", { name: "Tahun sebelumnya" }).click();
+    }
+    await picker
+      .getByRole("button", { name: label === "Mulai" ? "Jan" : "Des" })
+      .click();
+  }
+  await inner(page).getByRole("button", { name: "Simpan" }).click();
+  await expect(
+    panel(page).getByText("Himpunan Rekaan, Jan sampai Des 2024"),
+  ).toBeVisible();
+  await press(page, "Tambah bahasa");
+  await inner(page).getByLabel("Bahasa").fill("Jepang");
+  await inner(page).getByLabel("Kemampuan").fill("Dasar");
+  await inner(page).getByRole("button", { name: "Simpan" }).click();
+  await expect(panel(page).getByText("Jepang")).toBeVisible();
+  expect(sent).toEqual([]);
   expect(await itemsOf(userId)).toHaveLength(1);
-  await panel(page).getByLabel("Jurusan").fill("S1 Teknik Informatika");
   await press(page, "Simpan profil");
   await expect(panel(page)).toBeHidden();
 
@@ -111,19 +161,42 @@ test("CV dibaca, diperiksa, baru disimpan tanpa nomor HP dan alamat", async ({
   for (const text of [
     "S1 Teknik Informatika, sejak Sep 2023",
     "PT Contoh, Jan sampai Jun 2026",
-    "Universitas Rekaan, Feb sampai Jun 2025",
+    "Himpunan Rekaan, Jan sampai Des 2024",
+    "Indonesia, Inggris, dan Jepang",
+    "Kursus Rekaan, Agu 2025",
   ]) {
     await expect(page.getByText(text, { exact: true })).toBeVisible();
   }
   const items = await itemsOf(userId);
   expect(
     items.filter(({ kind }) => kind === "skill").map(({ title }) => title),
-  ).toEqual(["figma", "React", "Tailwind CSS", "Next.js"]);
+  ).toEqual(["figma", "Tailwind CSS", "React", "Next.js"]);
+  expect(items.filter(({ kind }) => kind !== "skill")).toMatchObject([
+    { kind: "education", title: "Universitas Rekaan" },
+    { kind: "experience", bullets: ["Membuat halaman dengan ReactJS"] },
+    { kind: "project", bullets: ["Mencatat penjualan"] },
+    { kind: "organization", title: "Ketua Divisi Web" },
+    { kind: "language", title: "Indonesia", subtitle: "Bahasa ibu" },
+    { kind: "language", title: "Inggris", subtitle: "Menengah" },
+    {
+      kind: "custom",
+      section: "Sertifikat",
+      title: "Dasar Web",
+      startMonth: "2025-08-01",
+      endMonth: null,
+    },
+    { kind: "language", title: "Jepang" },
+  ]);
 
   await openPanel(page);
   await upload(page, file);
   await press(page, "Hapus Git");
-  await panel(page).getByLabel("Jurusan").fill("s1 teknik informatika");
+  await press(page, "Hapus Asisten Praktikum");
+  await press(page, "Hapus Ketua Divisi Web");
+  await press(page, "Ubah Universitas Rekaan");
+  await inner(page).getByLabel("Jurusan").fill("s1 teknik informatika");
+  await inner(page).getByRole("button", { name: "Simpan" }).click();
+  await expect(inner(page)).toBeHidden();
   await press(page, "Simpan profil");
   await expect(panel(page)).toBeHidden();
   expect(await itemsOf(userId)).toEqual(items);
@@ -137,9 +210,94 @@ test("CV dibaca, diperiksa, baru disimpan tanpa nomor HP dan alamat", async ({
     "11530",
     "2003",
     "Griya",
+    "Bersepeda",
   ]) {
     expect(everything).not.toContain(secret);
   }
+});
+
+test("ringkasan yang sudah ada tidak ditimpa", async ({ page, context }) => {
+  const file = await pdfOf(
+    page,
+    "<h2>Summary</h2><p>Ringkasan dari CV.</p><h2>Skills</h2><p>Git</p>",
+  );
+  const userId = await signIn(context);
+  const [saved] = await db
+    .insert(profileItems)
+    .values({ userId, kind: "summary", title: "Ringkasan buatanku." })
+    .returning();
+  await page.goto("/profil", { waitUntil: "networkidle" });
+
+  await openPanel(page);
+  await upload(page, file);
+  await expect(
+    panel(page).getByText(/Ringkasan di CV tidak dipakai/),
+  ).toBeVisible();
+  await press(page, "Simpan profil");
+  await expect(panel(page)).toBeHidden();
+  expect(await itemsOf(userId)).toMatchObject([saved, { title: "Git" }]);
+
+  await db
+    .update(profileItems)
+    .set({ deletedAt: new Date() })
+    .where(eq(profileItems.id, saved.id));
+  await page.reload({ waitUntil: "networkidle" });
+  await openPanel(page);
+  await upload(page, file);
+  await press(page, "Simpan profil");
+  await expect(panel(page)).toBeHidden();
+  expect(await itemsOf(userId)).toMatchObject([
+    { title: "Ringkasan dari CV." },
+    { title: "Git" },
+  ]);
+});
+
+test("bagian buatan sendiri bisa ditambah, diubah, dan dihapus di Profil", async ({
+  page,
+  context,
+}) => {
+  const userId = await signIn(context);
+  await db.insert(profileItems).values({
+    userId,
+    kind: "custom",
+    section: "Prestasi",
+    title: "Juara 2 Lomba Rekaan",
+  });
+  await page.goto("/profil", { waitUntil: "networkidle" });
+  const form = page.locator("dialog[open]");
+
+  await page.getByRole("button", { name: "Tambah prestasi" }).click();
+  await form.getByRole("button", { name: "Simpan" }).click();
+  await expect(form.getByLabel("Judul")).toHaveAccessibleDescription(
+    "Isi judulnya.",
+  );
+  await form.getByLabel("Judul").fill("Finalis Lomba Contoh");
+  await form.getByLabel("Masih berlangsung").check();
+  await form.getByRole("button", { name: "Simpan" }).click();
+  await expect(form.getByText("Isi bulan mulai.")).toBeVisible();
+  await form.getByLabel("Masih berlangsung").uncheck();
+  await form.getByRole("button", { name: "Simpan" }).click();
+  await expect(form).toBeHidden();
+
+  await page.getByRole("button", { name: "Ubah Juara 2 Lomba Rekaan" }).click();
+  await form.getByLabel("Penyelenggara").fill("Festival Rekaan");
+  await form.getByRole("button", { name: "Simpan" }).click();
+  await expect(form).toBeHidden();
+  await page
+    .getByRole("button", { name: "Hapus Finalis Lomba Contoh" })
+    .click();
+  await expect(page.getByText("Finalis Lomba Contoh dihapus")).toBeVisible();
+
+  await page.reload();
+  await expect(page.getByText("Festival Rekaan")).toBeVisible();
+  expect(await itemsOf(userId)).toMatchObject([
+    {
+      section: "Prestasi",
+      title: "Juara 2 Lomba Rekaan",
+      subtitle: "Festival Rekaan",
+      startMonth: null,
+    },
+  ]);
 });
 
 test("file yang tidak bisa dibaca dijelaskan, lalu file lain bisa dicoba", async ({

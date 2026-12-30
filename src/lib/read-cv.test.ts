@@ -13,11 +13,27 @@ const read = (text: string, listed: string[] = []) =>
     listed,
   );
 
-test("membaca CV bahasa Indonesia, tanpa nomor HP dan alamat", () => {
+const item = {
+  section: "",
+  subtitle: "",
+  location: "",
+  url: "",
+  gpa: "",
+  startMonth: "",
+  endMonth: "",
+  isCurrent: false,
+  bullets: [],
+  writtenPeriod: "",
+};
+
+test("membaca semua bagian CV bahasa Indonesia, tanpa nomor HP dan alamat", () => {
   const result = read(
     `
 Budi Rekaan
 Jl. Melati No. 12, Jakarta Barat 11530 | 0812-3456-7890 | budi@example.com
+Calon Frontend Developer
+RINGKASAN
+Mahasiswa yang senang membuat web.
 PENDIDIKAN
 Universitas Rekaan >> Sep 2023 – Sekarang
 S1 Informatika, IPK 3,60/4,00
@@ -26,13 +42,25 @@ Frontend Developer Intern >> Jan – Jun 2026
 PT Contoh, Jl. Sudirman No. 5, Jakarta 10220 (0812 1111 2222, hr@contoh.id)
 • Membuat halaman dengan ReactJS dan
    TypeScript sejak Jan 2026
+• Melapor ke hr@contoh.id
 Asisten Lab 2 >> 1 Februari 2025 s/d 30 Juni 2025
 Universitas Rekaan, Jakarta
+PROYEK
+Aplikasi Kasir >> Mar 2025 – Mei 2025
+github.com/contoh/kasir
+• Mencatat 1.200.000 transaksi
 PENGALAMAN ORGANISASI
 Ketua Divisi Web >> Jan 2024 – Des 2024
 Himpunan Mahasiswa
+• Memimpin 8 orang
+BAHASA
+Indonesia (Bahasa ibu), Inggris - Menengah
+SERTIFIKAT
+Dasar Pemrograman Web, Kursus Rekaan >> Agu 2025
 KEAHLIAN
-Tailwind, RESTful API, Riset Pengguna`,
+Tailwind, RESTful API, Riset Pengguna
+HOBI
+Bersepeda`,
     ["Riset Pengguna", "Jaringan"],
   );
 
@@ -44,38 +72,89 @@ Tailwind, RESTful API, Riset Pengguna`,
       "REST API",
       "Riset Pengguna",
     ]),
-    education: {
-      title: "Universitas Rekaan",
-      subtitle: "S1 Informatika",
-      startMonth: "2023-09",
-      endMonth: "",
-      isCurrent: true,
-    },
-    experiences: [
+    items: [
       {
+        ...item,
+        kind: "summary",
+        title: "Mahasiswa yang senang membuat web.",
+      },
+      {
+        ...item,
+        kind: "education",
+        title: "Universitas Rekaan",
+        subtitle: "S1 Informatika",
+        gpa: "3,60",
+        startMonth: "2023-09",
+        isCurrent: true,
+      },
+      {
+        ...item,
+        kind: "experience",
         title: "Frontend Developer Intern",
         subtitle: "PT Contoh",
         startMonth: "2026-01",
         endMonth: "2026-06",
-        isCurrent: false,
+        bullets: [
+          "Membuat halaman dengan ReactJS dan TypeScript sejak Jan 2026",
+          "Melapor ke",
+        ],
       },
       {
+        ...item,
+        kind: "experience",
         title: "Asisten Lab 2",
         subtitle: "Universitas Rekaan",
+        location: "Jakarta",
         startMonth: "2025-02",
         endMonth: "2025-06",
-        isCurrent: false,
+      },
+      {
+        ...item,
+        kind: "project",
+        title: "Aplikasi Kasir",
+        url: "github.com/contoh/kasir",
+        startMonth: "2025-03",
+        endMonth: "2025-05",
+        bullets: ["Mencatat 1.200.000 transaksi"],
+      },
+      {
+        ...item,
+        kind: "organization",
+        title: "Ketua Divisi Web",
+        subtitle: "Himpunan Mahasiswa",
+        startMonth: "2024-01",
+        endMonth: "2024-12",
+        bullets: ["Memimpin 8 orang"],
+      },
+      {
+        ...item,
+        kind: "language",
+        title: "Indonesia",
+        subtitle: "Bahasa ibu",
+      },
+      { ...item, kind: "language", title: "Inggris", subtitle: "Menengah" },
+      {
+        ...item,
+        kind: "custom",
+        section: "Sertifikat",
+        title: "Dasar Pemrograman Web",
+        subtitle: "Kursus Rekaan",
+        startMonth: "2025-08",
       },
     ],
+    unclear: [
+      { heading: "", lines: ["Calon Frontend Developer"] },
+      { heading: "Hobi", lines: ["Bersepeda"] },
+    ],
   });
-  expect(result.skills).toHaveLength(5);
 });
 
 test("membaca CV bahasa Inggris yang menulis tempatnya dulu", () => {
-  const { education, experiences } = read(`
+  const { items, unclear } = read(`
 Education
 Institut Teknologi Rekaan >> Bandung, Indonesia
 Bachelor of Computer Science; GPA: 3.75/4.00 >> Aug 2022 - May 2026
+• Coursework: Algorithms
 SMA Negeri 1 >> 2019 - 2022
 Work Experience
 PT Contoh Tbk >> Bandung, Indonesia
@@ -83,28 +162,90 @@ Data Analyst Intern >> 06/2025 - Present
 • Built dashboards
 Bank Rekaan >> Remote
 Machine Learning Intern >> Sept. 2024 - Dec '24
-• Trained models`);
+• Trained models
+Leadership
+Secretary >> Jan 2024 - Dec 2024
+Student Union
+Languages
+Indonesian: Native
+English (Fluent)
+Certifications
+• Cloud Basics, Example Academy, Mar 2025
+• Web Design
+Volunteer Experience
+Reading Tutor >> Aug 2023
+Rekaan Library
+• Taught 20 children`);
 
-  expect(education).toMatchObject({
-    title: "Institut Teknologi Rekaan",
-    subtitle: "Bachelor of Computer Science",
-    startMonth: "2022-08",
-    endMonth: "2026-05",
-  });
-  expect(experiences).toEqual([
+  expect(items).toEqual([
     {
-      title: "Data Analyst Intern",
-      subtitle: "PT Contoh Tbk",
-      startMonth: "2025-06",
-      endMonth: "",
-      isCurrent: true,
+      ...item,
+      kind: "education",
+      title: "Institut Teknologi Rekaan",
+      subtitle: "Bachelor of Computer Science",
+      location: "Bandung",
+      gpa: "3,75",
+      startMonth: "2022-08",
+      endMonth: "2026-05",
     },
     {
+      ...item,
+      kind: "education",
+      title: "SMA Negeri 1",
+      writtenPeriod: "2019 - 2022",
+    },
+    {
+      ...item,
+      kind: "experience",
+      title: "Data Analyst Intern",
+      subtitle: "PT Contoh Tbk",
+      location: "Bandung",
+      startMonth: "2025-06",
+      isCurrent: true,
+      bullets: ["Built dashboards"],
+    },
+    {
+      ...item,
+      kind: "experience",
       title: "Machine Learning Intern",
       subtitle: "Bank Rekaan",
       startMonth: "2024-09",
       endMonth: "2024-12",
-      isCurrent: false,
+      bullets: ["Trained models"],
+    },
+    {
+      ...item,
+      kind: "organization",
+      title: "Secretary",
+      subtitle: "Student Union",
+      startMonth: "2024-01",
+      endMonth: "2024-12",
+    },
+    { ...item, kind: "language", title: "Indonesia", subtitle: "Native" },
+    { ...item, kind: "language", title: "Inggris", subtitle: "Fluent" },
+    {
+      ...item,
+      kind: "custom",
+      section: "Sertifikat",
+      title: "Cloud Basics",
+      subtitle: "Example Academy",
+      startMonth: "2025-03",
+    },
+    { ...item, kind: "custom", section: "Sertifikat", title: "Web Design" },
+    {
+      ...item,
+      kind: "custom",
+      section: "Relawan",
+      title: "Reading Tutor",
+      subtitle: "Rekaan Library",
+      startMonth: "2023-08",
+      bullets: ["Taught 20 children"],
+    },
+  ]);
+  expect(unclear).toEqual([
+    {
+      heading: "Education, Institut Teknologi Rekaan",
+      lines: ["Coursework: Algorithms"],
     },
   ]);
 });
@@ -117,21 +258,24 @@ test.each([
   "Personal Details\nDate of Birth: 12 May 2003\nAddress: Griya Permata Blok D-12, Sleman",
   "Tempat, Tanggal Lahir: Bogor, 12-05-2003\nKarang Tengah 4, Wonosari",
   "Bogor, 12 Mei 2003\nKarang Tengah 4, Wonosari",
-])("data pribadi setelah pengalaman tidak ikut dibaca: %s", (personal) => {
+])("data pribadi setelah pengalaman tidak ikut diisi: %s", (personal) => {
   for (const job of [
     "IT Support Magang, Dinas Rekaan Kota, 01/01/2025 - 31/03/2025",
     "IT Support Magang >> Jan - Mar 2025\nDinas Rekaan Kota",
     "Dinas Rekaan Kota\nIT Support Magang >> Jan - Mar 2025",
   ]) {
-    expect(read(`Pengalaman\n${job}\n${personal}`).experiences).toEqual([
+    const { items, unclear } = read(`Pengalaman\n${job}\n${personal}`);
+    expect(items).toEqual([
       {
+        ...item,
+        kind: "experience",
         title: "IT Support Magang",
         subtitle: "Dinas Rekaan Kota",
         startMonth: "2025-01",
         endMonth: "2025-03",
-        isCurrent: false,
       },
     ]);
+    expect(JSON.stringify(unclear)).not.toContain("4444");
   }
 });
 
@@ -140,66 +284,124 @@ test.each(
     (separator) => ["0896", "4444", "1212"].join(separator),
   ),
 )("nomor HP %s tidak ikut dibaca", (phone) => {
-  const { education, experiences } = read(`
+  const result = read(`
 Pendidikan
 Universitas Rekaan Telp ${phone}
 S1 Informatika >> 2021 – 2025
 Pengalaman
 Tutor Privat (${phone}) >> 01/01/2025 – 31/03/2025
 PT Rekaan, Telp. ${phone}
+• Mengajar 12 siswa, hubungi ${phone}
 Asisten Dosen >> 01/2024 – 03/2024
 HP/WA ${phone}
 Teknisi >> Jan – Mar 2023
 Taman Rekaan Indah C-4, Bekasi
-${phone}`);
+${phone}
+Sertifikat
+• Kursus Web, ${phone}
+Hobi
+Bersepeda ${phone}`);
 
-  expect(JSON.stringify({ education, experiences })).not.toMatch(
-    /0896|4444|1212|Taman/,
-  );
-  expect(education?.title).toMatch(/^Universitas Rekaan/);
-  expect(experiences).toMatchObject([
-    { title: "Tutor Privat", startMonth: "2025-01", endMonth: "2025-03" },
+  expect(JSON.stringify(result)).not.toMatch(/0896|4444|1212/);
+  expect(JSON.stringify(result.items)).not.toContain("Taman");
+  expect(result.items).toMatchObject([
+    { title: "Universitas Rekaan" },
+    {
+      title: "Tutor Privat",
+      subtitle: "PT Rekaan",
+      startMonth: "2025-01",
+      endMonth: "2025-03",
+    },
     { title: "Asisten Dosen", startMonth: "2024-01", endMonth: "2024-03" },
     { title: "Teknisi", startMonth: "2023-01", endMonth: "2023-03" },
+    { title: "Kursus Web" },
   ]);
-  expect(experiences[0].subtitle).toMatch(/^PT Rekaan/);
+  expect(result.items[1].bullets[0]).toMatch(/^Mengajar 12 siswa/);
 });
 
-test("bulan yang tidak tertulis dibiarkan kosong", () => {
-  const { education, experiences } = read(`
+test("bulan yang tidak tertulis dibiarkan kosong, tahunnya disebutkan", () => {
+  const { items } = read(`
 P E N D I D I K A N
 S1 Sistem Informasi, Universitas Contoh (2022 - 2026)
 P E N G A L A M A N
 QA Intern | PT Uji Rekaan | 2025`);
 
-  expect(education).toEqual({
-    title: "Universitas Contoh",
-    subtitle: "S1 Sistem Informasi",
-    startMonth: "",
-    endMonth: "",
-    isCurrent: false,
-  });
-  expect(experiences).toEqual([
+  expect(items).toEqual([
     {
+      ...item,
+      kind: "education",
+      title: "Universitas Contoh",
+      subtitle: "S1 Sistem Informasi",
+      writtenPeriod: "2022 - 2026",
+    },
+    {
+      ...item,
+      kind: "experience",
       title: "QA Intern",
       subtitle: "PT Uji Rekaan",
-      startMonth: "",
-      endMonth: "",
-      isCurrent: false,
+      writtenPeriod: "2025",
     },
   ]);
 });
 
-test("kata biasa tidak dianggap keahlian", () => {
-  expect(read("I excel. Let it go, express your node of unity.")).toEqual({
+test("kota yang tidak dikenal dan tanda hubung yang hilang tidak mengacaukan pengalaman", () => {
+  expect(
+    read(`
+Campus Involvement
+Himpunan Rekaan >> Seoul, Korea
+Web Developer >> Sep. 2023 Mar. 2024
+• Membuat situs`).items,
+  ).toEqual([
+    {
+      ...item,
+      kind: "organization",
+      title: "Web Developer",
+      subtitle: "Himpunan Rekaan",
+      startMonth: "2023-09",
+      endMonth: "2024-03",
+      bullets: ["Seoul, Korea", "Membuat situs"],
+    },
+  ]);
+});
+
+test("isi setelah data pribadi di tengah pengalaman tetap ditampilkan", () => {
+  const { unclear } = read(`
+Pengalaman
+Tutor >> Jan 2025 - Mar 2025
+PT Rekaan
+D A T A P R I B A D I
+Karang Tengah 4, Wonosari
+Teknisi >> Jan 2024 - Mar 2024`);
+
+  expect(unclear).toEqual([
+    { heading: "", lines: ["Teknisi Jan 2024 - Mar 2024"] },
+  ]);
+});
+
+test("ringkasan kedua ditampilkan sebagai teks yang tidak jelas", () => {
+  const { items, unclear } = read(`
+Profile
+Mahasiswa tingkat akhir.
+Objective
+Mencari magang web.`);
+
+  expect(items.map(({ title }) => title)).toEqual(["Mahasiswa tingkat akhir."]);
+  expect(unclear).toEqual([
+    { heading: "Objective", lines: ["Mencari magang web."] },
+  ]);
+});
+
+test("kata biasa tidak dianggap keahlian, dan teksnya tidak hilang", () => {
+  const text = "I excel. Let it go, express your node of unity.";
+  expect(read(`Budi\n${text}`)).toEqual({
     skills: [],
-    education: undefined,
-    experiences: [],
+    items: [],
+    unclear: [{ heading: "", lines: [text] }],
   });
-  expect(read("Golang, Excel, C++, Node").skills).toEqual([
+  expect(read("Skills\nGolang, Excel, C++, Node").skills).toEqual([
     "Go",
-    "C++",
     "Excel",
+    "C++",
     "Node.js",
   ]);
 });

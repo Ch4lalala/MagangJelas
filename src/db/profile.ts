@@ -147,24 +147,25 @@ export async function saveLanguages(
   return true;
 }
 
-type CvItem = {
-  kind: ProfileKind;
-  title: string;
-  subtitle: string | null;
-  startMonth: string | null;
-};
+type CvItem = Pick<ItemValues, "kind" | "title"> &
+  Partial<Pick<ItemValues, "section" | "subtitle" | "startMonth">>;
 
-// Asisten di tempat yang sama pada semester lain tetap pengalaman yang berbeda
-const isSameItem = (one: CvItem, other: CvItem) =>
-  one.kind === other.kind &&
-  one.title.toLowerCase() === other.title.toLowerCase() &&
-  one.subtitle?.toLowerCase() === other.subtitle?.toLowerCase() &&
-  (one.kind === "education" || one.startMonth === other.startMonth);
+// Asisten di tempat yang sama pada semester lain tetap pengalaman yang berbeda.
+// Bahasa yang sama tidak ditulis dua kali, walaupun kemampuannya berbeda
+const cvKey = ({ kind, section, title, subtitle, startMonth }: CvItem) =>
+  JSON.stringify([
+    kind,
+    title.toLowerCase(),
+    ...(kind === "language"
+      ? []
+      : [section?.toLowerCase() ?? "", subtitle?.toLowerCase() ?? ""]),
+    kind === "education" ? "" : (startMonth ?? ""),
+  ]);
 
 export async function addFromCv(
   userId: string,
   skills: string[],
-  items: (CvItem & { endMonth: string | null; isCurrent: boolean })[],
+  items: (ItemValues & CvItem)[],
 ) {
   return db.transaction(async (tx) => {
     // Dua kiriman bersamaan bergantian, supaya yang sama tidak ditambahkan dua kali
@@ -174,33 +175,30 @@ export async function addFromCv(
       .where(eq(users.id, userId))
       .for("update");
     const saved = await tx.select().from(profileItems).where(isShownTo(userId));
-    const savedOf = (kind: ProfileKind) =>
-      saved.filter((item) => item.kind === kind);
-    const savedSkills = new Set(
-      savedOf("skill").map(({ title }) => title.toLowerCase()),
-    );
-    const newSkills = skills.filter(
-      (skill) => !savedSkills.has(skill.toLowerCase()),
-    );
-    const newItems = items.filter(
-      (item, index) =>
-        ![...saved, ...items.slice(0, index)].some((other) =>
-          isSameItem(item, other),
-        ),
-    );
-    if (
-      savedOf("skill").length + newSkills.length > MAX_ITEMS ||
-      savedOf("experience").length + newItems.length > MAX_ITEMS
-    ) {
+    const savedKeys = new Set(saved.map(cvKey));
+    const isNew = (item: CvItem) => {
+      // Ringkasan hanya satu, dan yang sudah ada tidak ditimpa
+      const key = item.kind === "summary" ? "summary" : cvKey(item);
+      if (savedKeys.has(key)) return false;
+      savedKeys.add(key);
+      return true;
+    };
+    if (saved.some(({ kind }) => kind === "summary")) savedKeys.add("summary");
+    const added = [
+      ...skills.map((title) => ({ kind: "skill" as const, title })),
+      ...items,
+    ].filter(isNew);
+
+    const counts = Map.groupBy([...saved, ...added], ({ kind }) => kind);
+    if ([...counts.values()].some(({ length }) => length > MAX_ITEMS)) {
       return false;
     }
-    for (const skill of newSkills) {
-      await writeUniqueItem(tx, userId, "skill", skill);
-    }
-    if (newItems.length > 0) {
-      await tx
-        .insert(profileItems)
-        .values(newItems.map((item) => ({ ...item, userId })));
+    for (const item of added) {
+      if (item.kind === "skill" || item.kind === "summary") {
+        await writeUniqueItem(tx, userId, item.kind, item.title);
+      } else {
+        await tx.insert(profileItems).values({ ...item, userId });
+      }
     }
     return true;
   });

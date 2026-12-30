@@ -1,5 +1,6 @@
 import {
   cities,
+  cityIn,
   compact,
   monthName,
   months,
@@ -8,83 +9,51 @@ import {
   skillWord,
   skillWords,
 } from "../worker/read-text.ts";
+import { type Heading, headingOf, isPersonal } from "./cv-headings.ts";
+import { type DatedKind, emptyCvItem } from "./profile.ts";
 
-// Bagian yang terpisah jarak lebar di satu baris dipisah dengan tab
-export type CvLine = { text: string; x: number };
+export type CvLine = {
+  // Bagian yang terpisah jarak lebar di satu baris dipisah dengan tab
+  text: string;
+  x: number;
+  endX?: number;
+  size?: number;
+  // Huruf dan ukurannya, untuk mengenali judul
+  style?: string;
+  isNewColumn?: boolean;
+};
 
 export type CvItem = {
+  kind: DatedKind | "summary" | "language" | "custom";
+  section: string;
   title: string;
   subtitle: string;
+  location: string;
+  url: string;
+  gpa: string;
   startMonth: string;
   endMonth: string;
   isCurrent: boolean;
+  bullets: string[];
+  // Waktu yang tertulis di CV, kalau bulannya tidak ada
+  writtenPeriod: string;
 };
 
 export type CvResult = {
   skills: string[];
-  education?: CvItem;
-  experiences: CvItem[];
+  items: CvItem[];
+  // Teks yang tidak jelas masuk bagian mana. Hanya ditampilkan, tidak pernah disimpan
+  unclear: { heading: string; lines: string[] }[];
 };
 
-const headings: [string, RegExp][] = [
-  ["education", /^(pendidikan|educations?|educational|academic|akademik)$/],
-  [
-    "organization",
-    /^(organisasi|organi[sz]ations?|organi[sz]ational|kepanitiaan|volunteers?|volunteering|relawan|leadership|kepemimpinan)$/,
-  ],
-  ["project", /^(proyek|projects?|portofolio|portfolio)$/],
-  [
-    "experience",
-    /^(pengalaman|experiences?|employment|pekerjaan|magang|internships?|career|karier|karir)$/,
-  ],
-  [
-    "other",
-    /^(keahlian|skills?|kemampuan|keterampilan|kompetensi|competenc(y|ies)|sertifika(t|si)|certificat(es?|ions?)|pelatihan|trainings?|bahasa|languages?|prestasi|achievements?|awards?|honors?|penghargaan|ringkasan|summary|profile?|tentang|about|objective|kontak|contacts?|hobi|minat|interests?|hobbies|referensi|references?|publikasi|publications?|kursus|courses?|coursework|lisensi|licenses?|tools|technologies|teknologi|seminar|activities|kegiatan|aktivitas)$/,
-  ],
-];
-const headingFillers =
-  /^(riwayat|latar|belakang|kerja|profesional|professional|work|working|history|background|relevant|relevan|and|dan|atau|or|teknis|technical|soft|hard|core|key|utama|saya|me|diri|singkat|formal|non|lain|lainnya|additional|other|tambahan|my|personal|pribadi|selected|related)$/;
-
-// Data pribadi bisa muncul tanpa judul, jadi barisnya sendiri juga menutup bagian sebelumnya
-const personalPatterns = [
-  /^[^\p{L}\d]*(?:(?:data|informasi|info|identitas|detail)\s*(?:pribadi|diri|personal)|personal\s*(?:data|details?|info(?:rmation)?|particulars)|biodata)\s*(?:[:\t]|$)/iu,
-  /^[^\p{L}\d]*(?:nama(?: lengkap)?|(?:full )?name|ttl|jenis kelamin|gender|sex|agama|religion|kewarganegaraan|nationality|status (?:pernikahan|perkawinan)|marital status|usia|umur|age|nik)\s*[:\t]/iu,
-  /(?<!\p{L})(?:(?:tempat|tanggal|tgl\.?)\s*lahir|lahir\s*(?:di|pada|tanggal|:)|(?:date|place) of birth|birth\s*(?:date|place)|d\.?o\.?b|born (?:in|on))(?!\p{L})/iu,
-];
-
-function headingOf(line: string) {
-  // Ada template yang merenggangkan hurufnya: “P E N D I D I K A N”
-  const text = /^\p{L}( +\p{L})+$/u.test(line) ? line.replace(/ /g, "") : line;
-  if (personalPatterns.some((pattern) => pattern.test(text))) return "other";
-  const words = text
-    .toLowerCase()
-    .split(/[^\p{L}]+/u)
-    .filter(Boolean);
-  if (words.length > 6 || /\d/.test(text)) return null;
-  const kinds = words.map(
-    (word) =>
-      headings.find(([, pattern]) => pattern.test(word))?.[0] ??
-      (headingFillers.test(word) ? "" : null),
-  );
-  if (kinds.includes(null)) return null;
-  // “Pengalaman Organisasi” berisi organisasi, bukan pekerjaan
-  return headings.find(([kind]) => kinds.includes(kind))?.[0] ?? null;
-}
-
-function sectionOf(lines: CvLine[], wanted: string) {
-  let current: string | null = null;
-  return lines.filter(({ text }) => {
-    const heading = headingOf(text);
-    if (heading) current = heading;
-    return !heading && current === wanted;
-  });
-}
+export const bullet = /^(?:[•●▪■□◦‣∙·*➢➤►▶✓✔○❖♦◆\uf000-\uf0ff]|[-–—o]\s)/u;
 
 const monthPattern = `(?:\\d{1,2} )?${monthName}\\.?,?\\s*(?:((?:19|20)\\d{2})|['’](\\d{2}))?|(?:\\d{1,2}[/.])?(0?[1-9]|1[0-2])\\s?[/.]\\s?((?:19|20)\\d{2})|((?:19|20)\\d{2})`;
 const nowPattern =
   "sekarang|saat ini|kini|present|now|current(?:ly)?|today|ongoing";
+// Tanda hubung dari sebagian LaTeX hilang saat dibaca: “Sep 2023 Mar 2024”
 const datePattern = new RegExp(
-  `(?<![\\p{L}\\d])\\(?(?:${monthPattern})(?:\\s*(?:-|–|—|−|~|s\\.?\\/?d\\.?|sampai|hingga|to|until)\\s*(?:(${nowPattern})|${monthPattern}))?\\)?(?![\\p{L}\\d])`,
+  `(?<![\\p{L}\\d])\\(?(?:${monthPattern})(?:(?:\\s*(?:-|–|—|−|~|s\\.?\\/?d\\.?|sampai|hingga|to|until)\\s*|\\s+(?=present|sekarang|${monthName.replace("(", "(?:")}))(?:(${nowPattern})|${monthPattern}))?\\)?(?![\\p{L}\\d])`,
   "iu",
 );
 
@@ -109,7 +78,7 @@ function readMonth(parts: (string | undefined)[], otherYear?: string) {
   };
 }
 
-function periodIn(text: string) {
+function periodIn(text: string, isAnyDate = false) {
   const match = datePattern.exec(text);
   if (!match) return null;
   const [written, ...parts] = match;
@@ -119,21 +88,29 @@ function periodIn(text: string) {
   const start = readMonth(parts.slice(0, 6), end.year);
   if (!start.year) return null;
   // Satu tanggal lengkap adalah tanggal lahir atau tanggal surat, bukan masa kerja
-  if (!now && !end.year && exactDatePattern.test(text)) return null;
+  if (!isAnyDate && !now && !end.year && exactDatePattern.test(text)) {
+    return null;
+  }
   const write = ({ month, year }: typeof start) =>
     month && year ? `${year}-${String(month).padStart(2, "0")}` : "";
   const startMonth = write(start);
+  const endMonth = now ? "" : end.year ? write(end) : startMonth;
   return {
     rest: text.replace(written, "\t"),
-    startMonth,
-    endMonth: now ? "" : end.year ? write(end) : startMonth,
-    isCurrent: Boolean(now),
+    dates: {
+      startMonth,
+      endMonth,
+      isCurrent: Boolean(now),
+      writtenPeriod:
+        startMonth && (endMonth || now) ? "" : written.replace(/[()]/g, ""),
+    },
   };
 }
 
 // Nomor HP dikenali dari banyaknya angka, karena pemisahnya bisa strip panjang, garis miring, atau titik.
 // Perum Bulog dan sejenisnya nama perusahaan, bukan perumahan
-const homePattern = String.raw`\S+@\S+|[(+]*\d(?:[^\p{L}\d\t]{0,4}\d){7,}\)?|(?<!\d)\d{5}(?!\d)|(?<!\p{L})(?:perum(?! (?:bulog|peruri|damri|perhutani|perumnas|lkbn|jasa tirta))|perumahan|komplek|kompleks|kavling|dusun|dsn|kec(?:amatan)?|kel(?:urahan)?|kab(?:upaten)?|rt|rw|kode pos)(?!\p{L}).*|(?<!\p{L})(?:alamat|address|domisili|domicile|tempat tinggal)(?: \p{L}+)?\s*[:\t].*|^[^\p{L}\d]*(?:alamat|domisili)(?!\p{L}).*`;
+const phonePattern = String.raw`(?:(?<!\p{L})(?:telp|telepon|tel|phone|mobile|hp|wa|whatsapp)[\s.:/]*)*([(+]*\d(?:[^\p{L}\d\t]{0,4}\d){7,}\)?)`;
+const homePattern = String.raw`\S+@\S+|${phonePattern}|(?<!\d)\d{5}(?!\d)|(?<!\p{L})(?:perum(?! (?:bulog|peruri|damri|perhutani|perumnas|lkbn|jasa tirta))|perumahan|komplek|kompleks|kavling|dusun|dsn|kec(?:amatan)?|kel(?:urahan)?|kab(?:upaten)?|rt|rw|kode pos)(?!\p{L}).*|(?<!\p{L})(?:alamat|address|domisili|domicile|tempat tinggal)(?: \p{L}+)?\s*[:\t].*|^[^\p{L}\d]*(?:alamat|domisili)(?!\p{L}).*`;
 const contactPattern = new RegExp(
   String.raw`${homePattern}|(?:https?:\/\/|www\.)\S+|(?<!\p{L})(?:jl|jln|jalan|gg|gang|no\.?\s*\d+)(?!\p{L}).*`,
   "giu",
@@ -167,6 +144,93 @@ const roleOfWork =
 const isWork = (text: string) =>
   placeOfWork.test(text) || roleOfWork.test(text);
 
+// Angka panjang yang bukan nomor HP: “1.200.000 baris” atau “01/01/2025”
+const plainNumber =
+  /^(?:\d{1,3}(?:[.,]\d{3})+|\d{1,2}([/.-])\d{1,2}\1\d{4}|\d{4}-\d{2}-\d{2}|(?:19|20)\d{2})$/;
+const streetPattern =
+  /(?<!\p{L})(?:[Jj](?:l|ln|L|LN)(?:\.|\s)|(?:Jalan|JALAN|Gang|GANG|Gg\.)\s+\p{Lu}|(?:RT|RW|Rt|Rw)[\s.]*\d|[Pp]erum(?:ahan)?\s+\p{Lu}|[Kk]ompleks?\s+\p{Lu}|(?:[Aa]lamat|[Aa]ddress|[Dd]omisili|[Kk]ode [Pp]os)\s*:).*/u;
+
+// Untuk kalimat, yang dibuang hanya kontak dan alamatnya
+const withoutContact = (text: string) =>
+  text
+    .replace(/\S+@\S+/g, "")
+    .replace(new RegExp(phonePattern, "giu"), (written, digits: string) =>
+      digits
+        .split(/\s+(?:[-–—]\s+)?|[–—]/)
+        .every((part) => plainNumber.test(part))
+        ? written
+        : "",
+    )
+    .replace(streetPattern, "")
+    .replace(/\s+/g, " ")
+    .replace(/^[\s|,;:–—-]+|[\s|,;:–—(-]+$/g, "")
+    .trim();
+
+type Section = {
+  heading: Heading | null;
+  lines: CvLine[];
+  // Tepi kanan kolomnya
+  right: number;
+};
+
+type Row = {
+  text: string;
+  x: number;
+  style: string;
+  isBullet: boolean;
+  isLong: boolean;
+};
+
+const LONG_TEXT = 110;
+
+// Kalimat yang terpotong di tepi kanan disambung lagi
+function joinWrapped({ lines, right }: Section): Row[] {
+  const rows: Row[] = [];
+  let bulletX = Number.POSITIVE_INFINITY;
+  let last: CvLine | undefined;
+  for (const line of lines) {
+    const { text, x, endX = 0, style = "" } = line;
+    const row = rows.at(-1);
+    const isBullet = bullet.test(text);
+    const isFull =
+      last?.endX &&
+      last.style === line.style &&
+      !last.text.includes("\t") &&
+      !periodIn(last.text) &&
+      !periodIn(text) &&
+      !/^[^:]{2,30}:/.test(text) &&
+      Math.abs(x - (row?.isBullet ? x : last.x)) < 3 &&
+      last.endX + (text.split(" ")[0].length + 1) * ((endX - x) / text.length) >
+        right;
+    // Sambungan poin menjorok lebih dalam daripada tanda poinnya
+    if (row && !isBullet && (x > bulletX + 1 || isFull)) {
+      row.text = /\p{Ll}-$/u.test(row.text)
+        ? row.text.slice(0, -1) + text
+        : `${row.text} ${text}`;
+      row.isLong = true;
+    } else {
+      bulletX = isBullet ? x : Number.POSITIVE_INFINITY;
+      rows.push({
+        text: isBullet ? text.replace(bullet, "").trim() : text,
+        x,
+        style,
+        isBullet,
+        isLong: text.length > LONG_TEXT,
+      });
+    }
+    last = line;
+  }
+  return rows.filter(({ text }) => text);
+}
+
+const cityOf = (text: string) =>
+  text
+    .split(/\t|[|•·()–—]|\s-\s|,/)
+    .flatMap((piece) => (isPlace(piece) ? (cityIn(piece) ?? []) : []))[0] ?? "";
+
+const urlPattern =
+  /(?:https?:\/\/|www\.|(?:github|gitlab|behance|figma)\.\w+\/)[^\s|,()]+/i;
+
 function partsOf(text: string, isNearHome = hasHome(text)) {
   const pieces = text
     .replace(contactPattern, "\t")
@@ -189,111 +253,371 @@ const campusWords =
   /(?<!\p{L})(universit(?:as|y)|univ|institut[e]?|politeknik|polytechnic|sekolah tinggi|college|akademi|academy|stmik|stikom|stie|stt|binus|itb|its|ugm|ui|ipb|undip|telkom university)(?!\p{L})/iu;
 const majorWords =
   /(?<!\p{L})(s-?1|s-?2|d-?3|d-?4|sarjana|diploma|bachelor|undergraduate|b\.?sc|s\.?kom|jurusan|prodi|program studi|major|teknik|teknologi|technology|engineering|informati(?:ka|cs)|sistem informasi|information systems?|ilmu|science|komputer|computer|statistik\w*|matematika|desain|design|manajemen|management)(?!\p{L})/iu;
+const schoolWords =
+  /(?<!\p{L})(sm[akp]n?|man|high school|vocational|sekolah menengah|madrasah)(?!\p{L})/iu;
 const gradePattern =
-  /(?<!\p{L})(?:ipk|gpa|cgpa)(?!\p{L})[^\d\t]*[\d.,]+(?:\s*(?:\/|dari|of|out of)\s*[\d.,]+)?/giu;
+  /(?<!\p{L})(?:ipk|gpa|cgpa)(?!\p{L})[^\d\t]*([\d.,]*\d)(?:\s*(?:\/|dari|of|out of)\s*[\d.,]*\d)?/iu;
+const organizationWords =
+  /(?<!\p{L})(himpunan|organisasi|organi[sz]ation|bem|dpm|ukm|unit kegiatan|ikatan|persatuan|senat|osis|kepanitiaan|panitia|committee|association|society|club|klub|komunitas|community|student (?:union|council|board|executive))(?!\p{L})/iu;
 
-function readEducation(lines: CvLine[]): CvItem | undefined {
-  const index = lines.findIndex(
-    ({ text }) => campusWords.test(text) && !bullet.test(text),
+// Tempat tinggal sering ditulis tanpa kata “alamat”, tetapi bersebelahan dengan nomor HP atau tanggal lahir
+const isHomeRow = ({ text, isBullet }: Row) =>
+  !isBullet &&
+  (hasHome(periodIn(text)?.rest ?? text) ||
+    (exactDatePattern.test(text) && !periodIn(text)));
+
+function isNearHome(rows: Row[], index: number) {
+  const row = rows[index];
+  if (row.isBullet) return false;
+  if (isHomeRow(row)) return true;
+  if (index > 0 && isHomeRow(rows[index - 1])) {
+    // Yang menjorok di bawahnya adalah penjelasan, bukan lanjutan alamat
+    return row.x <= rows[index - 1].x + 8;
+  }
+  const after = rows.slice(index + 1).findIndex(({ isBullet }) => isBullet);
+  return (
+    index > 0 &&
+    rows
+      .slice(index + 1, after < 0 ? undefined : index + 1 + after)
+      .slice(0, 2)
+      .some(isHomeRow)
   );
-  if (index < 0) return undefined;
-  const next = lines.findIndex(
-    ({ text }, other) =>
-      other > index &&
-      /(?<!\p{L})(sm[ak]n?|man|high school|vocational)(?!\p{L})/iu.test(text),
-  );
-  const nearby = [
-    lines[index],
-    ...lines.slice(index + 1, Math.min(index + 4, next < 0 ? Infinity : next)),
-    ...lines.slice(Math.max(0, index - 2), index).toReversed(),
-  ].map(({ text }) => text.replace(gradePattern, "\t"));
-  const period = nearby.map(periodIn).find((found) => found !== null);
-  const parts = nearby.flatMap((text) => {
-    const found = partsOf(periodIn(text)?.rest ?? text, false);
-    // “S1 Informatika, Universitas Rekaan” ditulis di satu bagian
-    return found.flatMap((part) =>
-      campusWords.test(part) && majorWords.test(part.replace(campusWords, ""))
-        ? part.split(/,\s*/)
-        : part,
+}
+
+// Baris pertama tiap isi dikenali dari hurufnya yang berbeda, atau dari letak tanggalnya
+function startsOf(rows: Row[], isDated: (row: Row) => boolean) {
+  const [first] = rows;
+  const indexes = (isStart: (row: Row, index: number) => boolean) =>
+    rows.flatMap((row, index) => (isStart(row, index) ? index : []));
+  const isBody = (row?: Row) => !row || row.isBullet || row.isLong;
+  if (first.isBullet) {
+    return indexes(({ isBullet, x }) => isBullet && x <= first.x + 2);
+  }
+  const lengths = new Map<string, number>();
+  for (const { style, text } of rows) {
+    lengths.set(style, (lengths.get(style) ?? 0) + text.length);
+  }
+  const [bodyStyle] = [...lengths].toSorted((a, b) => b[1] - a[1])[0];
+  const dated = indexes((row) => !isBody(row) && isDated(row));
+
+  if (first.style !== bodyStyle) {
+    const starts = indexes(
+      (row, index) =>
+        !isBody(row) &&
+        row.style === first.style &&
+        (isBody(rows[index - 1]) ||
+          rows[index - 1].style !== first.style ||
+          (isDated(rows[index - 1]) && isDated(row))),
     );
+    // Dua posisi di tempat yang sama: tempatnya ditulis sekali, tanggalnya dua kali
+    const extra = dated.filter((index) => {
+      const start = starts.findLast((other) => other <= index) ?? 0;
+      const between = rows.slice(start, index);
+      return between.some(isDated) && between.some(isBody);
+    });
+    return [...new Set([...starts, ...extra])].toSorted((a, b) => a - b);
+  }
+  if (dated.length > 0) {
+    // Ada CV yang menulis tanggalnya di baris pertama, ada yang di baris kedua atau ketiga
+    const above = Math.min(dated[0], 2);
+    const starts = dated.map((index, order) => {
+      const from = Math.max(
+        index - above,
+        order > 0 ? dated[order - 1] + 1 : 0,
+      );
+      const body = rows.slice(from, index).findLastIndex(isBody);
+      return from + body + 1;
+    });
+    return [0, ...starts.slice(1)];
+  }
+  if (rows.some(isBody)) {
+    return indexes((row, index) => !isBody(row) && isBody(rows[index - 1]));
+  }
+  return rows.map((_, index) => index);
+}
+
+type Parsed = { item: CvItem; rest: string[] };
+
+function readEntry(
+  rows: Row[],
+  kind: Exclude<DatedKind, "education"> | "custom",
+): Parsed {
+  const needed = kind === "project" ? 1 : 2;
+  const isAnyDate = kind === "custom";
+  const names: string[] = [];
+  const own: string[] = [];
+  // Yang bersebelahan dengan nomor HP bisa jadi alamat, jadi tidak ikut diisi
+  const rest: string[] = [];
+  let period: ReturnType<typeof periodIn> = null;
+  let location = "";
+  let url = "";
+  let index = 0;
+  // Di tabel, tanggalnya di kolom kiri dan isinya di kolom kanan
+  const isDateFirst = /^\s*\t/.test(periodIn(rows[0].text)?.rest ?? "");
+  for (; index < rows.length; index++) {
+    const row = rows[index];
+    const isNear = isNearHome(rows, index);
+    const found = periodIn(row.text, isAnyDate);
+    if (index > 0) {
+      const isPending = rows
+        .slice(index)
+        .some(
+          ({ text, isBullet, isLong }) =>
+            !isBullet && !isLong && periodIn(text, isAnyDate),
+        );
+      const isComplete = names.length >= needed && (period || !isPending);
+      const isSentence =
+        /[.;]$/.test(row.text) ||
+        row.text.replace(contactPattern, "").length > 70;
+      if (row.isBullet || row.isLong || (period && found)) break;
+      // “Software Engineer - Backend” sudah dua nama, tetapi tempatnya baru ada di baris berikutnya
+      const isMissingPlace =
+        kind === "experience" &&
+        placeOfWork.test(row.text) &&
+        !names.some((name) => placeOfWork.test(name));
+      if (
+        isComplete &&
+        !isMissingPlace &&
+        !isPlace(row.text.replace(urlPattern, ""))
+      ) {
+        break;
+      }
+      if (period && (isSentence || (!isDateFirst && row.x > rows[0].x + 8))) {
+        break;
+      }
+    }
+    url ||= urlPattern.exec(row.text)?.[0] ?? "";
+    const text = (found?.rest ?? row.text).replace(urlPattern, "\t");
+    if (!isNear) location ||= cityOf(text);
+    const parts = partsOf(text, isNear);
+    names.push(...parts);
+    if (isNear && parts.length === 0) rest.push(text);
+    if (found) own.push(...parts);
+    period ??= found;
+  }
+
+  const bullets = rows.slice(index).flatMap((row, order) => {
+    const isLeak = !row.isBullet && isNearHome(rows, index + order);
+    const text = withoutContact(row.text);
+    if (!isLeak || (isWork(text) && !isHomeRow(row))) return text || [];
+    rest.push(text);
+    return [];
   });
+  const item = { ...emptyCvItem, kind, location, ...period?.dates };
+  if (names.length === 1 && kind !== "project") {
+    // “IT Support, Dinas Contoh” ditulis di satu bagian
+    const [role, ...place] = names[0].split(/,\s*/);
+    const isSplit =
+      kind === "custom"
+        ? place.length === 1
+        : roleOfWork.test(role) && placeOfWork.test(place.join());
+    if (isSplit) names.splice(0, 1, role, place.join(", "));
+  }
+  if (kind === "custom" && names.length === 0) return { item, rest };
+  if (kind === "project" || kind === "custom") {
+    const [title = "", ...others] = names;
+    const subtitle = kind === "custom" ? (others.shift() ?? "") : "";
+    // Penyelenggara dan bulan selesai boleh kosong, jadi satu tanggal cukup di bulan mulai
+    const endMonth =
+      kind === "custom" && item.endMonth === item.startMonth
+        ? ""
+        : item.endMonth;
+    return {
+      item: {
+        ...item,
+        title,
+        subtitle,
+        endMonth,
+        location: "",
+        url: kind === "project" ? url : "",
+        bullets: [
+          ...(others.length > 0 ? [others.join(", ")] : []),
+          ...bullets,
+        ],
+      },
+      rest,
+    };
+  }
+
+  const [first = "", ...others] = names;
+  // “Software Engineer - Backend” bukan nama tempat
+  const place = others.find((name) => placeOfWork.test(name)) ?? others[0];
+  // Kota yang tidak ada di daftar bukan nama posisi
+  const second =
+    ([first, place].some((name = "") => roleOfWork.test(name))
+      ? place
+      : (others.find((name) => roleOfWork.test(name)) ?? place)) ?? "";
+  const isSwapped =
+    (placeOfWork.test(first) && !placeOfWork.test(second) && second !== "") ||
+    (!roleOfWork.test(first) && roleOfWork.test(second));
+  const extra = others.filter((name) => name !== second);
   return {
-    title: parts.find((part) => campusWords.test(part)) ?? "",
-    subtitle:
-      parts
-        .find((part) => majorWords.test(part) && !campusWords.test(part))
-        ?.replace(/^(jurusan|prodi|program studi|major)\s*:?\s*/i, "") ?? "",
-    startMonth: period?.startMonth ?? "",
-    endMonth: period?.endMonth ?? "",
-    isCurrent: period?.isCurrent ?? false,
+    item: {
+      ...item,
+      title: isSwapped ? second : first,
+      subtitle: isSwapped ? first : second,
+      bullets: [...(extra.length > 0 ? [extra.join(", ")] : []), ...bullets],
+    },
+    rest,
   };
 }
 
-const bullet = /^(?:[•●▪■◦‣∙·*➢✓○]|[-–o]\s)/u;
+function groupsOf(rows: Row[], starts: number[]) {
+  return starts.map((start, order) => rows.slice(start, starts[order + 1]));
+}
 
-function readExperiences(lines: CvLine[]): CvItem[] {
-  let bulletX = Number.POSITIVE_INFINITY;
-  const rows = lines.map(({ text, x }) => {
-    const isBullet = bullet.test(text);
-    if (isBullet) bulletX = x;
-    const period = periodIn(text);
-    const isBody =
-      isBullet ||
-      // Sambungan poin menjorok lebih dalam daripada tanda poinnya
-      x > bulletX + 1 ||
-      text.length > 110 ||
-      (!period && exactDatePattern.test(text));
-    return { text, isBody, period: isBody ? null : period };
-  });
-  const starts = rows.flatMap(({ period }, index) => (period ? index : []));
-  // Ada CV yang menulis tanggalnya di baris pertama, ada yang di baris kedua atau ketiga
-  const above = Math.min(starts[0] ?? 0, 2);
-
-  return starts.flatMap((index, order) => {
-    const { period } = rows[index];
-    if (!period) return [];
-    const { rest, ...dates } = period;
-    const headerFrom = above > 0 ? index - above : index + 1;
-    const headerTo =
-      above > 0
-        ? index
-        : Math.min(index + 3, starts[order + 1] ?? Number.POSITIVE_INFINITY);
-    const nearby = rows.slice(Math.max(0, headerFrom), headerTo);
-    const end = nearby.findIndex(({ isBody }) => isBody);
-    const header =
-      above > 0
-        ? nearby.slice(nearby.findLastIndex(({ isBody }) => isBody) + 1)
-        : nearby.slice(0, end < 0 ? undefined : end);
-    const own = partsOf(rest).flatMap((part) => {
-      // “IT Support, Dinas Contoh” ditulis di satu bagian
-      const [role, ...place] = part.split(/,\s*/);
-      return roleOfWork.test(role) && placeOfWork.test(place.join())
-        ? [role, place.join(", ")]
-        : part;
-    });
-    const after = rows
-      .slice(index + 1, starts[order + 1])
-      .slice(0, 4)
-      .find(({ text, isBody }) => isBody || hasHome(text));
-    const isNearHome = above === 0 && after?.isBody === false;
-    const near = header.flatMap(({ text }) =>
-      partsOf(text, isNearHome || hasHome(text)),
+function readEducation(rows: Row[]): Parsed[] {
+  const isSchool = ({ text, isBullet, isLong }: Row) =>
+    !isBullet && !isLong && (campusWords.test(text) || schoolWords.test(text));
+  const schools = rows.flatMap((row, index) => (isSchool(row) ? index : []));
+  if (schools.length === 0) return [];
+  const above = Math.min(schools[0], 2);
+  const starts = [
+    0,
+    ...schools
+      .slice(1)
+      .map((index, order) => Math.max(index - above, schools[order] + 1)),
+  ];
+  return groupsOf(rows, starts).map((group) => {
+    const isHeader = (row: Row, index: number) =>
+      !row.isBullet && !row.isLong && index <= above + 4;
+    const header = group.filter(isHeader);
+    const body = group.filter((row, index) => !isHeader(row, index));
+    const gpa = group
+      .map(({ text }) => gradePattern.exec(text)?.[1] ?? "")
+      .find((found) => /^[0-4]([.,]\d{1,2})?$/.test(found));
+    const texts = header.map(({ text }) => text.replace(gradePattern, "\t"));
+    const period = texts.map((text) => periodIn(text)).find(Boolean);
+    const parts = texts.flatMap((text) =>
+      partsOf(periodIn(text)?.rest ?? text, false).flatMap((part) =>
+        // “S1 Informatika, Universitas Rekaan” ditulis di satu bagian
+        campusWords.test(part) && majorWords.test(part.replace(campusWords, ""))
+          ? part.split(/,\s*/)
+          : part,
+      ),
     );
-    const names = above > 0 ? [...near, ...own] : [...own, ...near];
-    const [first, ...others] = names;
-    if (!first) return [];
-    // “Software Engineer - Backend” bukan nama tempat
-    const second =
-      others.find((name) => placeOfWork.test(name)) ?? others[0] ?? "";
-    const isSwapped =
-      (placeOfWork.test(first) && !placeOfWork.test(second)) ||
-      (!roleOfWork.test(first) && roleOfWork.test(second));
+    const title =
+      parts.find((part) => campusWords.test(part)) ??
+      parts.find((part) => schoolWords.test(part)) ??
+      "";
+    const others = parts.filter((part) => part !== title);
+    const subtitle =
+      others.find((part) => majorWords.test(part)) ??
+      others.find((part) => part.length <= 60) ??
+      "";
     return {
-      title: isSwapped ? second : first,
-      subtitle: isSwapped ? first : second,
-      ...dates,
+      item: {
+        ...emptyCvItem,
+        kind: "education",
+        title,
+        subtitle: subtitle.replace(
+          /^(jurusan|prodi|program studi|major)\s*:?\s*/i,
+          "",
+        ),
+        location: texts.map(cityOf).find(Boolean) ?? "",
+        gpa: gpa?.replace(".", ",") ?? "",
+        ...period?.dates,
+      },
+      // Pendidikan di profil tidak punya kolom penjelasan
+      rest: [
+        ...others.filter((part) => part !== subtitle),
+        ...body.map(({ text }) => text.replace(gradePattern, "")),
+      ],
     };
   });
+}
+
+const languages: [string, RegExp][] = Object.entries({
+  Indonesia: "indonesian?",
+  Inggris: "inggris|english",
+  Jepang: "jepang|japanese",
+  Mandarin: "mandarin|chinese|tionghoa",
+  Korea: "korean?",
+  Arab: "arab(?:ic)?",
+  Jerman: "jerman|german",
+  Prancis: "p(?:e)?rancis|french",
+  Spanyol: "spanyol|spanish",
+  Belanda: "belanda|dutch",
+  Rusia: "rusia|russian",
+  Italia: "italian?",
+  Portugis: "portugis|portuguese",
+  Melayu: "melayu|malay",
+  Jawa: "jawa|javanese",
+  Sunda: "sunda|sundanese",
+  Bali: "bali(?:nese)?",
+  Batak: "batak",
+  Minang: "minang(?:kabau)?",
+  Madura: "madura",
+  Bugis: "bugis",
+}).map(([name, words]) => [
+  name,
+  new RegExp(
+    `(?<!\\p{L})(?:bahasa\\s+)?(?:${words})(?!\\p{L})(?:\\s+language)?`,
+    "iu",
+  ),
+]);
+
+function readLanguages(text: string) {
+  const found = languages
+    .flatMap(([name, words]) => {
+      const match = words.exec(text);
+      return match
+        ? { name, index: match.index, end: match.index + match[0].length }
+        : [];
+    })
+    .toSorted((one, other) => one.index - other.index);
+  return found.map(({ name, end }, order) => ({
+    ...emptyCvItem,
+    kind: "language" as const,
+    title: name,
+    subtitle: text
+      .slice(end, found[order + 1]?.index)
+      .replace(/^[^\p{L}\d]+|[^\p{L}\d]+$/gu, "")
+      .replace(/(?:^|\s)(?:dan|and)$/i, "")
+      .replace(/\s+/g, " ")
+      .trim(),
+  }));
+}
+
+const levelWords =
+  /(?<!\p{L})(?:mahir|menengah|dasar|pemula|lanjutan|ahli|fasih|beginner|basic|intermediate|advanced|expert|proficient|fluent|familiar|\d{1,3}\s?%)(?!\p{L})/giu;
+
+// Yang ditulis di bagian Keahlian tetap keahlian, walaupun tidak ada di daftar
+function readSkillList(text: string, listed: string[], isMixed: boolean) {
+  const skills: string[] = [];
+  const unclear: string[] = [];
+  const list = text.replace(/^[^:,;]{2,40}:\s*/, "");
+  const pieces = list
+    .split(/[,;•·|\t](?![^()]*\))/)
+    .flatMap((piece) =>
+      /^\s*C\/C\+\+/.test(piece) ? piece.split("/") : piece,
+    );
+  for (const piece of pieces) {
+    const written = withoutContact(
+      piece
+        .replace(levelWords, " ")
+        .replace(/\(\s*\)/g, "")
+        .replace(/[\s:–—-]+$/, ""),
+    ).replace(/^(?:dan|and|&)\s+|\.$/gi, "");
+    if (!written) continue;
+    const known = readSkills(written, listed);
+    const rest = known
+      .reduce((left, skill) => left.replace(skillWord(skill), " "), written)
+      .replace(/(?<!\p{L})(?:dan|and|js|css)(?!\p{L})/giu, "");
+    if (skillNames.has(compact(written))) skills.push(skillName(written));
+    else if (known.length > 0 && !/\p{L}/u.test(rest)) skills.push(...known);
+    else if (
+      !isMixed &&
+      written.length <= 40 &&
+      written.split(" ").length <= 5
+    ) {
+      skills.push(written);
+    } else {
+      skills.push(...known);
+      unclear.push(written);
+    }
+  }
+  return { skills, unclear };
 }
 
 // “go”, “excel”, dan “express” juga kata biasa kalau hurufnya kecil
@@ -321,10 +645,198 @@ function readSkills(text: string, listed: string[]) {
   ];
 }
 
+// Judul bagian punya huruf dan ukuran yang sama. Dari situ “Leadership” di daftar keahlian
+// bisa dibedakan dari judul, dan judul yang tidak ada di daftar tetap dikenali sebagai judul
+function sectionsOf(lines: CvLine[]): Section[] {
+  const isHeading = (line: CvLine) =>
+    !bullet.test(line.text) && headingOf(line.text) !== null;
+  const counts = new Map<string | undefined, number>();
+  for (const { style } of lines.filter(isHeading)) {
+    counts.set(style, (counts.get(style) ?? 0) + 1);
+  }
+  const [style, count] = [...counts].toSorted((a, b) => b[1] - a[1])[0] ?? [
+    undefined,
+    0,
+  ];
+  const isAlwaysHeading =
+    count >= 3 &&
+    count / lines.filter((line) => line.style === style).length >= 0.5;
+
+  const sections: Section[] = [];
+  let right = 0;
+  const open = (heading: Heading | null, own: CvLine[] = []) =>
+    sections.push({ heading, lines: own, right });
+
+  for (const [index, line] of lines.entries()) {
+    const { text } = line;
+    if (index === 0 || line.isNewColumn) {
+      const next = lines.findIndex(
+        ({ isNewColumn }, other) => other > index && isNewColumn,
+      );
+      const column = lines.slice(index, next < 0 ? undefined : next);
+      right = Math.max(...column.map(({ endX = 0 }) => endX));
+      open(null);
+    }
+    if (pageLabel.test(text)) continue;
+    if (isPersonal(text)) open({ kinds: ["contact"], name: "" }, [line]);
+    else if (isHeading(line) && (count < 2 || line.style === style)) {
+      open(headingOf(text));
+    } else if (
+      isAlwaysHeading &&
+      line.style === style &&
+      !/[\t\d]/.test(text) &&
+      text.split(" ").length <= 5
+    ) {
+      open({ kinds: ["other"], name: text });
+    } else sections.at(-1)?.lines.push(line);
+  }
+  return sections;
+}
+
+// Nomor halaman dan judul dokumennya
+const pageLabel =
+  /^(?:(?:(?:page|halaman|hal\.?)\s*)?\d{1,2}(?:\s*(?:of|dari|\/)\s*\d{1,2})?|curriculum vitae|cv|r[eé]sum[eé]|(?:daftar )?riwayat hidup)$/i;
+
+// Nama dan kontak di bagian atas CV sudah jelas, jadi tidak ditampilkan sebagai teks yang tidak jelas
+function readTop(section: Section, nameLine: CvLine) {
+  const rows = joinWrapped(section);
+  return rows.flatMap((row, index) => {
+    if (row.text === nameLine.text || hasHome(row.text)) return [];
+    const text = withoutContact(row.text.replace(/\S+\.\S+\/\S+/g, ""));
+    const isBesideHome =
+      isNearHome(rows, index) && !isWork(text) && !row.isLong;
+    return !text || isBesideHome || isPlace(text) ? [] : text;
+  });
+}
+
 export function readCv(lines: CvLine[], listedSkills: string[]): CvResult {
+  const items: CvItem[] = [];
+  const skills: string[] = [];
+  const unclear: CvResult["unclear"] = [];
+  const leave = (heading: string, texts: string[]) => {
+    const left = texts
+      .map(withoutContact)
+      .filter((text) => /[\p{L}\d]/u.test(text));
+    if (left.length > 0) unclear.push({ heading, lines: left });
+  };
+
+  const [nameLine] = lines.toSorted((a, b) => (b.size ?? 0) - (a.size ?? 0));
+
+  for (const section of sectionsOf(lines)) {
+    const { heading } = section;
+    if (section.lines.length === 0) continue;
+    if (!heading) {
+      leave("", readTop(section, nameLine));
+      continue;
+    }
+    const { kinds, name } = heading;
+    const has = (kind: (typeof kinds)[number]) => kinds.includes(kind);
+    const rows = joinWrapped(section);
+    const texts = rows.map(({ text }) => text);
+    const isHome = (index: number) => isNearHome(rows, index);
+
+    if (has("contact") && kinds.length === 1) {
+      // Data pribadi bisa terselip di tengah pengalaman, dan lanjutannya tidak boleh hilang
+      const next = rows.findIndex(({ text }) => periodIn(text));
+      if (next >= 0) leave(name, texts.slice(next));
+      continue;
+    }
+    if (has("language") || has("skill")) {
+      const left: string[] = [];
+      for (const { text } of rows) {
+        const isLabelled = /^(?:bahasa|languages?)\s*:/i.test(text);
+        const found = has("language") || isLabelled ? readLanguages(text) : [];
+        const last = items.at(-1);
+        if (found.length > 0) items.push(...found);
+        else if (has("skill")) {
+          const read = readSkillList(
+            text,
+            listedSkills,
+            kinds.length > 1 && !has("language"),
+          );
+          skills.push(...read.skills);
+          left.push(...read.unclear);
+        } else if (
+          last?.kind === "language" &&
+          !last.subtitle &&
+          text.length <= 40
+        ) {
+          last.subtitle = text;
+        } else if (readSkills(text, listedSkills).length === 0) left.push(text);
+      }
+      leave(name, left);
+    } else if (has("summary") && items.some(({ kind }) => kind === "summary")) {
+      // Profil hanya punya satu ringkasan
+      leave(name, texts);
+    } else if (has("summary")) {
+      const text = rows
+        .filter((_, index) => !isHome(index))
+        .map(({ text }) => withoutContact(text))
+        .filter(Boolean)
+        .join("\n");
+      if (text) items.push({ ...emptyCvItem, kind: "summary", title: text });
+      leave(
+        name,
+        rows.flatMap(({ text }, index) => (isHome(index) ? text : [])),
+      );
+    } else if (has("education") && !has("custom")) {
+      const read = readEducation(rows);
+      items.push(...read.map(({ item }) => item));
+      if (read.length === 0) leave(name, texts);
+      for (const { item, rest } of read) leave(`${name}, ${item.title}`, rest);
+    } else if (has("other")) leave(name, texts);
+    else {
+      const isCustom = has("custom");
+      const starts = startsOf(
+        rows,
+        ({ text }) => periodIn(text, isCustom) !== null,
+      );
+      let place = "";
+      for (const group of groupsOf(rows, starts)) {
+        const campus = has("education") ? readEducation(group) : [];
+        if (campus.length > 0) {
+          items.push(campus[0].item);
+          leave(`${name}, ${campus[0].item.title}`, campus[0].rest);
+          continue;
+        }
+        const written = group.map(({ text }) => text).join(" ");
+        const kind = isCustom
+          ? "custom"
+          : has("organization") &&
+              (!has("experience") || organizationWords.test(written))
+            ? "organization"
+            : has("project") && !(has("experience") && isWork(written))
+              ? "project"
+              : "experience";
+        const { item, rest } = readEntry(group, kind);
+        if (!item.title) {
+          leave(
+            name,
+            group.map(({ text }) => text),
+          );
+          continue;
+        }
+        leave(`${name}, ${item.title}`, rest);
+        if (kind !== "custom" && kind !== "project") {
+          item.subtitle ||= place;
+          place = item.subtitle;
+        }
+        items.push({ ...item, section: isCustom ? name.slice(0, 60) : "" });
+      }
+    }
+  }
+
+  const everything = lines.map(({ text }) => text).join("\n");
   return {
-    skills: readSkills(lines.map(({ text }) => text).join("\n"), listedSkills),
-    education: readEducation(sectionOf(lines, "education")),
-    experiences: readExperiences(sectionOf(lines, "experience")).slice(0, 20),
+    skills: [
+      ...new Map(
+        [...skills, ...readSkills(everything, listedSkills)].map((skill) => [
+          skill.toLowerCase(),
+          skill,
+        ]),
+      ).values(),
+    ],
+    items,
+    unclear,
   };
 }

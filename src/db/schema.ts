@@ -370,6 +370,7 @@ export const profileKind = pgEnum("profile_kind", [
   "project",
   "organization",
   "language",
+  "custom",
 ]);
 
 export const profileItems = pgTable(
@@ -378,6 +379,8 @@ export const profileItems = pgTable(
     id: id(),
     userId: userId(),
     kind: profileKind().notNull(),
+    // Nama bagian buatan sendiri, misalnya Sertifikat
+    section: text(),
     title: text().notNull(),
     subtitle: text(),
     location: text(),
