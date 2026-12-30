@@ -1,11 +1,10 @@
 "use client";
 
 import { IconBookmark, IconBookmarkFilled } from "@tabler/icons-react";
-import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
-import { useActionState, useRef, useState } from "react";
+import { useActionState, useRef } from "react";
 import { isDone } from "./is-done";
-import { LoginDialog } from "./login-dialog";
+import { LoginLink } from "./login-dialog";
 import { useSetMessage } from "./messages";
 import { save, unsave } from "./save-actions";
 
@@ -28,8 +27,6 @@ export function SaveButton({
   const searchParams = useSearchParams().toString();
   const setMessage = useSetMessage();
   const saveButton = useRef<HTMLButtonElement>(null);
-  const loginDialog = useRef<HTMLDialogElement>(null);
-  const [isLoginAsked, setIsLoginAsked] = useState(false);
 
   const currentPath = searchParams ? `${pathname}?${searchParams}` : pathname;
   const buttonStyle = `flex cursor-pointer items-center justify-center rounded-control ${isOutlined ? "size-12 border-[1.5px] border-ink" : "-m-2.5 size-11"}`;
@@ -82,28 +79,16 @@ export function SaveButton({
     const query = `?${new URLSearchParams({ simpan: slug, kembali: currentPath })}`;
     return (
       <div className="relative shrink-0">
-        <Link
-          href={`/masuk${query}`}
-          prefetch={false}
+        <LoginLink
+          title="Masuk untuk menyimpan"
+          text={`Setelah masuk, ${title} langsung tersimpan dan bisa dibuka dari perangkat mana pun.`}
+          query={query}
+          hasGoogle={hasGoogle}
           aria-label={`Simpan ${title}`}
-          onClick={(event) => {
-            event.preventDefault();
-            setIsLoginAsked(true);
-            loginDialog.current?.showModal();
-          }}
           className={buttonStyle}
         >
           <IconBookmark size={24} aria-hidden className="text-stone-dark" />
-        </Link>
-        {isLoginAsked && (
-          <LoginDialog
-            ref={loginDialog}
-            title="Masuk untuk menyimpan"
-            text={`Setelah masuk, ${title} langsung tersimpan dan bisa dibuka dari perangkat mana pun.`}
-            query={query}
-            hasGoogle={hasGoogle}
-          />
-        )}
+        </LoginLink>
       </div>
     );
   }

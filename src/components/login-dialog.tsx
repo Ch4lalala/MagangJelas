@@ -1,10 +1,17 @@
 "use client";
 
 import { IconX } from "@tabler/icons-react";
-import { type RefObject, useEffect } from "react";
+import Link from "next/link";
+import {
+  type ComponentProps,
+  type RefObject,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
 import { LoginOptions } from "@/app/masuk/login-form";
 
-export function LoginDialog({
+function LoginDialog({
   ref,
   title,
   text,
@@ -45,5 +52,45 @@ export function LoginDialog({
       </div>
       <LoginOptions query={query} hasGoogle={hasGoogle} />
     </dialog>
+  );
+}
+
+export function LoginLink({
+  title,
+  text,
+  query,
+  hasGoogle,
+  ...link
+}: {
+  title: string;
+  text: string;
+  query: string;
+  hasGoogle: boolean;
+} & Omit<ComponentProps<typeof Link>, "href">) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  const [isAsked, setIsAsked] = useState(false);
+
+  return (
+    <>
+      <Link
+        {...link}
+        href={`/masuk${query}`}
+        prefetch={false}
+        onClick={(event) => {
+          event.preventDefault();
+          setIsAsked(true);
+          dialog.current?.showModal();
+        }}
+      />
+      {isAsked && (
+        <LoginDialog
+          ref={dialog}
+          title={title}
+          text={text}
+          query={query}
+          hasGoogle={hasGoogle}
+        />
+      )}
+    </>
   );
 }

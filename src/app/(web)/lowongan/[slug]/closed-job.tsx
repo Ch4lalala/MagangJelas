@@ -4,15 +4,12 @@ import { EmptyState } from "@/components/empty-state";
 import { JobCard } from "@/components/job-card";
 import { SaveJob } from "@/components/save-job";
 import { type JobDetail, listSimilarOpenJobs } from "@/db/jobs";
-import { dateText } from "@/lib/job-text";
-import { dateInWib } from "@/lib/wib";
+import { closedDateText } from "@/lib/job-text";
 
 export async function ClosedJob({ job }: { job: JobDetail }) {
   const otherJobs = await listSimilarOpenJobs(job);
   const now = new Date();
   const name = `${job.title} di ${job.companyName}`;
-  const closedThisYear =
-    job.closesAt?.slice(0, 4) === dateInWib(now).slice(0, 4);
 
   return (
     <main className="flex-1 px-4 pt-6 pb-16 lg:px-10 lg:pt-10">
@@ -23,7 +20,7 @@ export async function ClosedJob({ job }: { job: JobDetail }) {
         title="Lowongan ini sudah tutup"
         text={
           job.closesAt
-            ? `${name} ditutup ${dateText(job.closesAt, closedThisYear ? undefined : "numeric")}.`
+            ? `${name} ditutup ${closedDateText(job.closesAt, now)}.`
             : `${name} sudah tidak dibuka.`
         }
       >

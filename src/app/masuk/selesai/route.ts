@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 import type { NextRequest } from "next/server";
+import { markApplied } from "@/db/applications";
 import { saveJob } from "@/db/saved-jobs";
 import { getSession } from "@/lib/auth";
 import { logError } from "@/lib/log-error";
@@ -15,12 +16,17 @@ export async function GET(request: NextRequest) {
   if (!login) redirect(`/masuk${loginQuery(target)}`);
   const { user, session } = login;
 
-  // Tautan dari situs lain ke alamat ini tidak boleh ikut menyimpan lowongan
+  // Tautan dari situs lain ke alamat ini tidak boleh ikut menyimpan atau menandai lowongan
   const isJustLoggedIn =
     Date.now() - session.createdAt.getTime() < JUST_LOGGED_IN_MS;
   if (target.simpan && isJustLoggedIn) {
     await saveJob(user.id, target.simpan).catch((error) =>
       logError("Lowongan gagal disimpan setelah masuk", error),
+    );
+  }
+  if (target.lamar && isJustLoggedIn) {
+    await markApplied(user.id, target.lamar).catch((error) =>
+      logError("Lamaran gagal ditandai setelah masuk", error),
     );
   }
 

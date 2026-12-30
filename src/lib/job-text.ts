@@ -35,6 +35,12 @@ export const dateText = (date: Date | string, year?: "numeric") =>
     timeZone: "UTC",
   });
 
+export const closedDateText = (closesAt: string, now: Date) =>
+  dateText(
+    closesAt,
+    closesAt.slice(0, 4) === dateInWib(now).slice(0, 4) ? undefined : "numeric",
+  );
+
 export function daysLeftText(days: number) {
   if (days === 0) return "hari ini";
   return days === 1 ? "besok" : `${days} hari lagi`;

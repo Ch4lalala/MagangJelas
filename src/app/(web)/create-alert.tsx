@@ -2,14 +2,8 @@
 
 import Link from "next/link";
 import { unstable_rethrow } from "next/navigation";
-import {
-  type ReactNode,
-  useActionState,
-  useEffect,
-  useRef,
-  useState,
-} from "react";
-import { LoginDialog } from "@/components/login-dialog";
+import { type ReactNode, useActionState, useEffect, useState } from "react";
+import { LoginLink } from "@/components/login-dialog";
 import { openDialog } from "@/components/open-dialog";
 import { SidePanel } from "@/components/side-panel";
 import { type JobQuery, jobListHref } from "@/lib/job-query";
@@ -32,9 +26,6 @@ export function AlertButton({
   className: string;
   children: ReactNode;
 }) {
-  const loginDialog = useRef<HTMLDialogElement>(null);
-  const [isLoginAsked, setIsLoginAsked] = useState(false);
-
   if (isLoggedIn) {
     return (
       <button
@@ -51,29 +42,15 @@ export function AlertButton({
     kembali: `${listHref}${listHref.includes("?") ? "&" : "?"}alert=buat`,
   })}`;
   return (
-    <>
-      <Link
-        href={`/masuk${query}`}
-        prefetch={false}
-        onClick={(event) => {
-          event.preventDefault();
-          setIsLoginAsked(true);
-          loginDialog.current?.showModal();
-        }}
-        className={className}
-      >
-        {children}
-      </Link>
-      {isLoginAsked && (
-        <LoginDialog
-          ref={loginDialog}
-          title="Masuk untuk membuat alert"
-          text="Setelah masuk, kamu kembali ke formulir alert dengan saringan yang sama."
-          query={query}
-          hasGoogle={hasGoogle}
-        />
-      )}
-    </>
+    <LoginLink
+      title="Masuk untuk membuat alert"
+      text="Setelah masuk, kamu kembali ke formulir alert dengan saringan yang sama."
+      query={query}
+      hasGoogle={hasGoogle}
+      className={className}
+    >
+      {children}
+    </LoginLink>
   );
 }
 

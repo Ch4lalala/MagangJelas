@@ -4,6 +4,7 @@ import Link from "next/link";
 import { logOut } from "@/app/masuk/actions";
 import { EmptyState } from "@/components/empty-state";
 import { listAlerts } from "@/db/alerts";
+import { countApplications } from "@/db/applications";
 import { listNewJobs } from "@/db/jobs";
 import { getSavedJobIds } from "@/db/saved-jobs";
 import { getSession } from "@/lib/auth";
@@ -55,9 +56,10 @@ export default async function SettingsPage() {
 
 async function Settings({ userId }: { userId: string }) {
   const lastWeek = new Date(Date.now() - WEEK_MS);
-  const [alerts, savedJobIds] = await Promise.all([
+  const [alerts, savedJobIds, applicationCount] = await Promise.all([
     listAlerts(userId),
     getSavedJobIds(userId),
+    countApplications(userId),
   ]);
   const rows = await Promise.all(
     alerts.map(async ({ id, name, active, filters }) => ({
@@ -87,6 +89,7 @@ async function Settings({ userId }: { userId: string }) {
             ...(savedJobIds.size > 0
               ? [`${savedJobIds.size} lowongan tersimpan`]
               : []),
+            ...(applicationCount > 0 ? [`${applicationCount} lamaran`] : []),
             ...(alerts.length > 0 ? [`${alerts.length} alert email`] : []),
           ]}
         />

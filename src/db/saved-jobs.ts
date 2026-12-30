@@ -4,7 +4,7 @@ import { db } from "./index.ts";
 import { cardColumns, getPublishedJob, isOpen } from "./jobs.ts";
 import { companies, jobs, savedJobs } from "./schema.ts";
 
-const isSavedBy = (userId: string) =>
+export const isSavedBy = (userId: string) =>
   and(eq(savedJobs.userId, userId), isNull(savedJobs.deletedAt));
 
 // Yang sudah tutup tetap bisa disimpan, supaya hapusannya bisa diurungkan

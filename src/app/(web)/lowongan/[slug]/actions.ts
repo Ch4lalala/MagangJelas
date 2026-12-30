@@ -1,11 +1,16 @@
 "use server";
 
+import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
+import { redirect } from "next/navigation";
 import { z } from "zod";
 import { db } from "@/db";
+import { markApplied } from "@/db/applications";
 import { getPublishedJob } from "@/db/jobs";
 import { reportReason, reports } from "@/db/schema";
+import { getSession } from "@/lib/auth";
 import { logError } from "@/lib/log-error";
+import { loginQuery, readLoginTarget } from "@/lib/login-target";
 import { senderNetwork } from "@/lib/network";
 import { MAX_NOTE_LENGTH, takeReportSlot } from "@/lib/report-limit";
 
@@ -46,4 +51,26 @@ export async function sendReport(_previous: unknown, form: FormData) {
     reason: form.get("reason"),
     note: form.get("note"),
   };
+}
+
+export async function apply(_previous: unknown, form: FormData) {
+  const target = readLoginTarget({
+    lamar: String(form.get("lamar")),
+    kembali: String(form.get("kembali")),
+  });
+  if (!target.lamar) return "failed";
+
+  let isLoggedIn: boolean;
+  try {
+    const login = await getSession();
+    isLoggedIn = login !== null;
+    if (login && !(await markApplied(login.user.id, target.lamar)))
+      return "failed";
+  } catch (error) {
+    logError("Lamaran gagal ditandai", error);
+    return "failed";
+  }
+  if (!isLoggedIn) redirect(`/masuk/perlu-masuk-lagi${loginQuery(target)}`);
+  revalidatePath("/", "layout");
+  return "done";
 }

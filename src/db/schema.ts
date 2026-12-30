@@ -298,6 +298,38 @@ export const alerts = pgTable(
   (alert) => [index().on(alert.userId)],
 );
 
+export const applicationStatus = pgEnum("application_status", [
+  "applied",
+  "interview",
+  "offer",
+  "rejected",
+]);
+export const interviewStep = pgEnum("interview_step", [
+  "online_test",
+  "interview_1",
+  "interview_2",
+  "interview_3",
+]);
+
+export const applications = pgTable(
+  "applications",
+  {
+    id: id(),
+    userId: userId(),
+    jobId: integer()
+      .notNull()
+      .references(() => jobs.id),
+    // Supaya lamarannya tetap bisa dibaca setelah lowongannya hilang
+    jobSnapshot: jsonb().notNull(),
+    status: applicationStatus().notNull().default("applied"),
+    interviewStep: interviewStep(),
+    note: text(),
+    appliedAt: timestamptz().notNull().defaultNow(),
+    deletedAt: timestamptz(),
+  },
+  (application) => [unique().on(application.userId, application.jobId)],
+);
+
 export const emailKind = pgEnum("email_kind", ["login", "alert"]);
 export const emailStatus = pgEnum("email_status", ["sent", "failed"]);
 

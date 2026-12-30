@@ -1,10 +1,11 @@
 import { type NextRequest, NextResponse } from "next/server";
+import { getApplication } from "./db/applications";
 import { getPublishedJob } from "./db/jobs";
 import { auth } from "./lib/auth";
 import { logError } from "./lib/log-error";
 
 // Halaman di App Router tidak bisa memilih kode 401, 410, atau 429 sendiri
-async function respond(request: NextRequest) {
+async function respond(request: NextRequest, userId?: string) {
   const { pathname } = request.nextUrl;
   if (["/", "/tersimpan", "/pengaturan"].includes(pathname)) {
     return NextResponse.next();
@@ -25,19 +26,22 @@ async function respond(request: NextRequest) {
   }
 
   // Kalau database mati, halamannya sendiri yang menampilkan kode 500
-  const job = await getPublishedJob(slug).catch(() => null);
-  return job && !job.isOpen
-    ? NextResponse.rewrite(request.url, { status: 410 })
-    : NextResponse.next();
+  try {
+    const job = await getPublishedJob(slug);
+    const isGone =
+      job && !job.isOpen && !(userId && (await getApplication(userId, job.id)));
+    if (isGone) return NextResponse.rewrite(request.url, { status: 410 });
+  } catch {}
+  return NextResponse.next();
 }
 
 export async function proxy(request: NextRequest) {
-  const response = await respond(request);
   // Halaman tidak bisa menulis cookie, jadi sesi yang masih dipakai diperpanjang
   // di sini. Sesinya baru habis kalau lama tidak dibuka
   const login = await auth.api
     .getSession({ headers: request.headers, returnHeaders: true })
     .catch((error) => logError("Sesi gagal diperpanjang", error));
+  const response = await respond(request, login?.response?.user.id);
   for (const cookie of login?.headers.getSetCookie() ?? []) {
     response.headers.append("set-cookie", cookie);
   }

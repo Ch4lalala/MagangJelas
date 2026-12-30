@@ -1,10 +1,13 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { cache } from "react";
+import { getApplication } from "@/db/applications";
 import { getPublishedJob } from "@/db/jobs";
+import { getUser } from "@/lib/auth";
 import { dateText, locationText, termsText } from "@/lib/job-text";
+import { ApplicationProvider } from "./application";
 import { ClosedJob } from "./closed-job";
-import { OpenJob } from "./open-job";
+import { JobArticle } from "./job-article";
 
 const getJob = cache(getPublishedJob);
 
@@ -34,8 +37,19 @@ export default async function JobPage({
   const { slug } = await params;
   const job = await getJob(slug);
   if (!job) notFound();
-  if (!job.isOpen) return <ClosedJob job={job} />;
+  const user = await getUser();
+  const application = user && (await getApplication(user.id, job.id));
+  if (!job.isOpen && !application) return <ClosedJob job={job} />;
 
   const { teks } = await searchParams;
-  return <OpenJob job={job} showOriginal={teks === "asli"} />;
+  return (
+    <ApplicationProvider>
+      <JobArticle
+        job={job}
+        showOriginal={teks === "asli"}
+        isLoggedIn={Boolean(user)}
+        appliedAt={application?.appliedAt}
+      />
+    </ApplicationProvider>
+  );
 }

@@ -10,12 +10,15 @@ function isOwnPath(path: string) {
   );
 }
 
+const slug = z
+  .string()
+  .regex(/^[a-z0-9-]{1,200}$/)
+  .optional()
+  .catch(undefined);
+
 const loginTarget = z.object({
-  simpan: z
-    .string()
-    .regex(/^[a-z0-9-]{1,200}$/)
-    .optional()
-    .catch(undefined),
+  simpan: slug,
+  lamar: slug,
   kembali: z.string().max(1000).refine(isOwnPath).optional().catch(undefined),
 });
 

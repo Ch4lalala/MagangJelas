@@ -12,6 +12,7 @@ import {
   users,
 } from "../src/db/schema";
 import { dateInWib } from "../src/lib/wib";
+import { signInAs } from "./sign-in";
 
 const adminEmail = process.env.ADMIN_EMAIL?.trim().toLowerCase() ?? "";
 const secret = process.env.BETTER_AUTH_SECRET ?? "";
@@ -43,7 +44,7 @@ test.afterAll(async () => {
     ),
   );
   await db.delete(sessions).where(inArray(sessions.token, tokens));
-  await db.$client.end();
+  await db.delete(users).where(like(users.email, "%@pelamar.example"));
 });
 
 // Login lewat email sudah diuji di login.spec.ts, jadi di sini sesinya dibuat langsung
@@ -792,7 +793,12 @@ test("alamat email dari admin dipakai di tombol lamar, di laptop dan HP", async 
       permissions: ["clipboard-read", "clipboard-write"],
     });
     const visitor = await context.newPage();
-    await visitor.goto(`/lowongan/${slug}`);
+    const jobPage = `/lowongan/${slug}`;
+    expect(await (await visitor.request.get(jobPage)).text()).not.toContain(
+      address,
+    );
+    await signInAs(context, `${randomUUID()}@pelamar.example`);
+    await visitor.goto(jobPage);
     const apply = visitor.getByRole("link", { name: "Lamar lewat email" });
     const link = new URL((await apply.getAttribute("href")) ?? "");
     const mailto = await visitor

@@ -1,12 +1,21 @@
+import { randomInt } from "node:crypto";
 import { expect, test } from "@playwright/test";
+import { eq } from "drizzle-orm";
+import { db } from "../src/db";
+import { users } from "../src/db/schema";
+import { signInAs } from "./sign-in";
 
 const closedJob = "/lowongan/business-intelligence-intern-rimba-data";
 const englishJob = "/lowongan/software-engineering-intern-harbor-finch";
+const email = `detail.${randomInt(1e9)}@example.com`;
+
+test.afterAll(() => db.delete(users).where(eq(users.email, email)));
 
 test("kartu membuka detail, dan tombol lamar membuka alamat perusahaan di tab baru", async ({
   page,
   context,
 }) => {
+  await signInAs(context, email);
   await context.route(/\.example\//, (route) =>
     route.fulfill({ body: "Halaman lamaran" }),
   );
@@ -46,7 +55,9 @@ test("lowongan tutup menjawab 410 dan menawarkan lowongan yang masih buka", asyn
   );
   await expect(page.getByRole("article")).toHaveCount(3);
   await page.getByRole("article").first().getByRole("link").first().click();
-  await expect(page.getByRole("link", { name: "Lamar" })).toBeVisible();
+  await expect(
+    page.getByRole("link", { name: "Lamar sekarang" }),
+  ).toBeVisible();
 });
 
 test("lowongan yang belum disetujui, ditolak, atau disembunyikan menjawab 404", async ({

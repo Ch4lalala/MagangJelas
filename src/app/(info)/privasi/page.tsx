@@ -18,6 +18,10 @@ const storedData = [
     use: "Supaya bisa kamu buka lagi dari perangkat mana pun",
   },
   {
+    name: "Lamaran",
+    use: "Lowongan yang kamu tandai sudah dilamar beserta tanggalnya, supaya bisa kamu pantau",
+  },
+  {
     name: "Alert email",
     use: "Saringan yang kamu pilih, untuk mengirim lowongan baru yang cocok",
   },
@@ -60,9 +64,10 @@ export default function PrivacyPage() {
         className={`${cardStyle} grid gap-x-10 gap-y-7 pt-7 pb-8 lg:grid-cols-2`}
       >
         <Explanation title="Siapa yang bisa melihat">
-          Pengunjung lain tidak bisa melihat akun, lowongan tersimpan, dan
-          alertmu. Laporanmu hanya dibaca oleh kami, dan tidak mencatat siapa
-          pengirimnya. Kami tidak menjual atau membagikannya ke perusahaan.
+          Pengunjung lain tidak bisa melihat akun, lowongan tersimpan, lamaran,
+          dan alertmu. Laporanmu hanya dibaca oleh kami, dan tidak mencatat
+          siapa pengirimnya. Kami tidak menjual atau membagikannya ke
+          perusahaan.
         </Explanation>
         <Explanation title="Layanan lain yang kami pakai">
           Google untuk masuk ke akun, dan Resend untuk mengirim email.

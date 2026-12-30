@@ -11,10 +11,13 @@ import {
 import Link from "next/link";
 import { CompanyLogo } from "@/components/company-logo";
 import { Description } from "@/components/description";
+import { LoginLink } from "@/components/login-dialog";
 import { SaveJob } from "@/components/save-job";
 import type { JobDetail } from "@/db/jobs";
 import { reportReason } from "@/db/schema";
+import { isGoogleReady } from "@/lib/auth";
 import {
+  closedDateText,
   dateText,
   daysLeftText,
   durationText,
@@ -26,46 +29,58 @@ import {
 } from "@/lib/job-text";
 import { MAX_NOTE_LENGTH } from "@/lib/report-limit";
 import { dateInWib, daysBetween } from "@/lib/wib";
+import { ApplyLink, MarkApplied } from "./application";
 import { CopyAddress } from "./copy-address";
 import { Report } from "./report";
 
 const applyButton =
   "h-12 items-center gap-2.5 rounded-control bg-ink pr-[22px] pl-5 font-bold text-panel";
+const appliedButton =
+  "h-12 items-center rounded-control border-[1.5px] border-ink px-5 font-bold";
 
 function EmailApply({
   address,
   subject,
+  isApplied,
 }: {
   address: string;
   subject: string;
+  isApplied: boolean;
 }) {
   const mailto = mailtoLink(address, subject);
+  const buttonStyle = isApplied ? appliedButton : applyButton;
+  const label = isApplied ? (
+    "Kirim email lagi"
+  ) : (
+    <>
+      <IconMail size={20} aria-hidden />
+      Lamar lewat email
+    </>
+  );
   return (
     <>
-      <a
+      <ApplyLink
         href={gmailLink(address, subject)}
         target="_blank"
         rel="noopener"
-        className={`${applyButton} inline-flex pointer-coarse:hidden`}
+        className={`${buttonStyle} inline-flex pointer-coarse:hidden`}
       >
-        <IconMail size={20} aria-hidden />
-        Lamar lewat email
+        {label}
         <span className="sr-only">(Gmail terbuka di tab baru)</span>
-      </a>
+      </ApplyLink>
       {/* Di browser HP, tautan Gmail tidak membuka halaman tulis */}
-      <a
+      <ApplyLink
         href={mailto}
-        className={`${applyButton} hidden pointer-coarse:inline-flex`}
+        className={`${buttonStyle} hidden pointer-coarse:inline-flex`}
       >
-        <IconMail size={20} aria-hidden />
-        Lamar lewat email
-      </a>
+        {label}
+      </ApplyLink>
       <div className="mt-5 flex basis-full flex-wrap gap-x-4 gap-y-1">
         <p className="min-w-0">{address}</p>
         <CopyAddress address={address} />
-        <a href={mailto} className="-my-3 py-3 font-bold underline">
+        <ApplyLink href={mailto} className="-my-3 py-3 font-bold underline">
           Pakai aplikasi lain
-        </a>
+        </ApplyLink>
       </div>
       <p className="mt-1 basis-full text-ink-muted">
         Lampirkan CV-mu sebelum mengirim.
@@ -74,16 +89,122 @@ function EmailApply({
   );
 }
 
-export function OpenJob({
+function ApplyButton({
+  job,
+  isLoggedIn,
+  isApplied,
+}: {
+  job: JobDetail;
+  isLoggedIn: boolean;
+  isApplied: boolean;
+}) {
+  const isByEmail = job.applyEmail && job.applySubject;
+  if (!isLoggedIn) {
+    const Icon = isByEmail ? IconMail : IconExternalLink;
+    return (
+      <LoginLink
+        title="Masuk untuk melamar"
+        text="Setelah masuk, kamu kembali ke lowongan ini dan bisa langsung melamar. Lamaranmu juga bisa dipantau."
+        query={`?${new URLSearchParams({ kembali: `/lowongan/${job.slug}` })}`}
+        hasGoogle={isGoogleReady}
+        className={`${applyButton} inline-flex`}
+      >
+        <Icon size={20} aria-hidden />
+        {isByEmail ? "Lamar lewat email" : "Lamar sekarang"}
+      </LoginLink>
+    );
+  }
+  if (job.applyEmail && job.applySubject) {
+    return (
+      <EmailApply
+        address={job.applyEmail}
+        subject={job.applySubject}
+        isApplied={isApplied}
+      />
+    );
+  }
+  return (
+    <ApplyLink
+      href={job.applyUrl}
+      target="_blank"
+      rel="noopener"
+      className={`${isApplied ? appliedButton : applyButton} inline-flex`}
+    >
+      {isApplied ? (
+        "Buka halaman lamaran"
+      ) : (
+        <>
+          <IconExternalLink size={20} aria-hidden />
+          Lamar sekarang
+        </>
+      )}
+      <span className="sr-only">(terbuka di tab baru)</span>
+    </ApplyLink>
+  );
+}
+
+function ApplicationStatus({
+  job,
+  isLoggedIn,
+  appliedAt,
+}: {
+  job: JobDetail;
+  isLoggedIn: boolean;
+  appliedAt?: Date;
+}) {
+  if (isLoggedIn && !appliedAt) {
+    return <MarkApplied slug={job.slug} companyName={job.companyName} />;
+  }
+  return (
+    <div className="flex flex-wrap items-center gap-3 rounded-card border border-stone py-4 pr-4 pl-5">
+      <div className="min-w-0 flex-1 basis-60">
+        <p className="font-bold">Status lamaran</p>
+        {appliedAt && (
+          <p className="mt-0.5 text-ink-muted">
+            Kamu melamar pada {dateText(dateInWib(appliedAt), "numeric")}.
+          </p>
+        )}
+      </div>
+      {appliedAt ? (
+        <p className="rounded-control bg-cream px-[15px] py-[9px] font-bold text-small">
+          Sudah melamar
+        </p>
+      ) : (
+        <LoginLink
+          title="Masuk untuk menandai lamaran"
+          text={`Setelah masuk, ${job.title} langsung ditandai sudah dilamar.`}
+          query={`?${new URLSearchParams({ lamar: job.slug, kembali: `/lowongan/${job.slug}` })}`}
+          hasGoogle={isGoogleReady}
+          className="flex h-12 items-center rounded-control border-[1.5px] border-ink px-5 font-bold"
+        >
+          Tandai sudah melamar
+        </LoginLink>
+      )}
+    </div>
+  );
+}
+
+export function JobArticle({
   job,
   showOriginal,
+  isLoggedIn,
+  appliedAt,
 }: {
   job: JobDetail;
   showOriginal: boolean;
+  isLoggedIn: boolean;
+  appliedAt?: Date;
 }) {
   const now = new Date();
   const marker = getMarker(job, now);
   const location = locationText(job);
+
+  const closingText = job.closesAt
+    ? `Tutup ${dateText(job.closesAt)}, ${daysLeftText(daysBetween(dateInWib(now), job.closesAt))}`
+    : "Tanggal tutup belum ditulis";
+  const closedText = job.closesAt
+    ? `Ditutup ${closedDateText(job.closesAt, now)}`
+    : "Sudah tidak dibuka";
 
   const isTranslated = job.descriptionOriginal !== null && !showOriginal;
   const description = isTranslated
@@ -107,9 +228,7 @@ export function OpenJob({
     },
     {
       Icon: IconClock,
-      text: job.closesAt
-        ? `Tutup ${dateText(job.closesAt)}, ${daysLeftText(daysBetween(dateInWib(now), job.closesAt))}`
-        : "Tanggal tutup belum ditulis",
+      text: job.isOpen ? closingText : closedText,
       isUrgent: marker?.kind === "closingSoon",
     },
     {
@@ -136,32 +255,26 @@ export function OpenJob({
             </h1>
             <p className="mt-1 flex flex-wrap items-center gap-x-3 text-ink-muted">
               {job.companyName}
-              {marker?.kind === "new" && (
+              {(!job.isOpen || marker?.kind === "new") && (
                 <span className="rounded-sm bg-page px-2 py-1 font-bold text-ink text-small">
-                  Baru
+                  {job.isOpen ? "Baru" : "Sudah tutup"}
                 </span>
               )}
             </p>
-            <div className="mt-5 flex flex-wrap gap-x-3">
-              <SaveJob job={job} isOutlined />
-              {job.applyEmail && job.applySubject ? (
-                <EmailApply
-                  address={job.applyEmail}
-                  subject={job.applySubject}
+            {job.isOpen ? (
+              <div className="mt-5 flex flex-wrap gap-x-3">
+                <SaveJob job={job} isOutlined />
+                <ApplyButton
+                  job={job}
+                  isLoggedIn={isLoggedIn}
+                  isApplied={Boolean(appliedAt)}
                 />
-              ) : (
-                <a
-                  href={job.applyUrl}
-                  target="_blank"
-                  rel="noopener"
-                  className={`${applyButton} inline-flex`}
-                >
-                  <IconExternalLink size={20} aria-hidden />
-                  Lamar sekarang
-                  <span className="sr-only">(terbuka di tab baru)</span>
-                </a>
-              )}
-            </div>
+              </div>
+            ) : (
+              <p className="mt-5 text-ink-muted">
+                Isinya tetap bisa kamu baca karena kamu sudah melamar.
+              </p>
+            )}
           </div>
         </div>
 
@@ -184,6 +297,12 @@ export function OpenJob({
             ))}
           </ul>
         </section>
+
+        <ApplicationStatus
+          job={job}
+          isLoggedIn={isLoggedIn}
+          appliedAt={appliedAt}
+        />
 
         <div className="flex flex-col gap-7">
           {description && (
@@ -258,12 +377,14 @@ export function OpenJob({
             . Terakhir dicek {dateText(dateInWib(job.lastCheckedAt), "numeric")}
             .
           </p>
-          <Report
-            slug={job.slug}
-            jobName={`${job.title}, ${job.companyName}`}
-            reasons={reportReason.enumValues}
-            maxNoteLength={MAX_NOTE_LENGTH}
-          />
+          {job.isOpen && (
+            <Report
+              slug={job.slug}
+              jobName={`${job.title}, ${job.companyName}`}
+              reasons={reportReason.enumValues}
+              maxNoteLength={MAX_NOTE_LENGTH}
+            />
+          )}
         </div>
       </article>
     </main>
