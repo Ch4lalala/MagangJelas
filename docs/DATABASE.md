@@ -77,7 +77,7 @@ Dibuat oleh Better Auth. Tambahkan `role` (`student`, `admin`) di tabel pengguna
 
 ### login_attempts
 
-`network_hash`, `count`, `started_at`. Batas 5 permintaan tautan masuk per jaringan setiap 15 menit. Alamat IP tidak disimpan, hanya hash dengan kunci rahasia.
+`network_hash`, `count`, `started_at`. Batas 5 permintaan tautan masuk per jaringan dan per email setiap 15 menit. Alamat IP dan emailnya tidak disimpan, hanya hash dengan kunci rahasia.
 
 ## Tahap 2
 

@@ -57,6 +57,13 @@
       "when": 1798592599320,
       "tag": "0007_apply_by_email",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1798596825732,
+      "tag": "0008_saved_jobs",
+      "breakpoints": true
     }
   ]
 }

@@ -102,7 +102,7 @@ Komponen yang hanya dipakai satu halaman diletakkan di samping halamannya. Buat 
 
 **Bahasa.** Web hanya berbahasa Indonesia, dengan `<html lang="id">`. Jangan memasang pustaka terjemahan, alamat `/en`, atau pilihan bahasa. Teks asli lowongan berbahasa Inggris diberi `lang="en"`. Judul bagian dan tanggal dalam dua bahasa hanya ada untuk CV dan cover letter.
 
-**Login.** Magic link bawaan Better Auth berlaku 5 menit, jadi atur `expiresIn` ke 900 detik. Simpan tokennya dalam bentuk hash. Batas percobaan disimpan di database, supaya tidak hilang saat aplikasi dimulai ulang. Di tahap 1, hanya `ADMIN_EMAIL` yang bisa masuk dan pendaftaran dimatikan.
+**Login.** Magic link bawaan Better Auth berlaku 5 menit, jadi atur `expiresIn` ke 900 detik. Simpan tokennya dalam bentuk hash. Batas percobaan disimpan di database, supaya tidak hilang saat aplikasi dimulai ulang. Akun dibuat otomatis saat pertama kali masuk, dan hanya `ADMIN_EMAIL` yang menjadi admin. Token dari Google tidak disimpan.
 
 **Pengambilan lowongan.** Pakai nama bot yang jujur dan berisi alamat web kita, jeda beberapa detik di antara permintaan ke situs yang sama, dan patuhi `robots.txt`. Jangan memakai proxy, menyamar sebagai browser, atau menembus halaman yang diblokir. Halaman yang baru muncul setelah JavaScript berjalan dianggap tidak terbaca.
 

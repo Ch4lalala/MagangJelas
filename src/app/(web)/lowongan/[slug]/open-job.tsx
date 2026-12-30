@@ -11,6 +11,7 @@ import {
 import Link from "next/link";
 import { CompanyLogo } from "@/components/company-logo";
 import { Description } from "@/components/description";
+import { SaveJob } from "@/components/save-job";
 import type { JobDetail } from "@/db/jobs";
 import { reportReason } from "@/db/schema";
 import {
@@ -29,7 +30,7 @@ import { CopyAddress } from "./copy-address";
 import { Report } from "./report";
 
 const applyButton =
-  "mt-5 h-12 items-center gap-2.5 rounded-control bg-ink pr-[22px] pl-5 font-bold text-panel";
+  "h-12 items-center gap-2.5 rounded-control bg-ink pr-[22px] pl-5 font-bold text-panel";
 
 function EmailApply({
   address,
@@ -59,14 +60,16 @@ function EmailApply({
         <IconMail size={20} aria-hidden />
         Lamar lewat email
       </a>
-      <div className="mt-5 flex flex-wrap gap-x-4 gap-y-1">
+      <div className="mt-5 flex basis-full flex-wrap gap-x-4 gap-y-1">
         <p className="min-w-0">{address}</p>
         <CopyAddress address={address} />
         <a href={mailto} className="-my-3 py-3 font-bold underline">
           Pakai aplikasi lain
         </a>
       </div>
-      <p className="mt-1 text-ink-muted">Lampirkan CV-mu sebelum mengirim.</p>
+      <p className="mt-1 basis-full text-ink-muted">
+        Lampirkan CV-mu sebelum mengirim.
+      </p>
     </>
   );
 }
@@ -139,20 +142,26 @@ export function OpenJob({
                 </span>
               )}
             </p>
-            {job.applyEmail && job.applySubject ? (
-              <EmailApply address={job.applyEmail} subject={job.applySubject} />
-            ) : (
-              <a
-                href={job.applyUrl}
-                target="_blank"
-                rel="noopener"
-                className={`${applyButton} inline-flex`}
-              >
-                <IconExternalLink size={20} aria-hidden />
-                Lamar sekarang
-                <span className="sr-only">(terbuka di tab baru)</span>
-              </a>
-            )}
+            <div className="mt-5 flex flex-wrap gap-x-3">
+              <SaveJob job={job} isOutlined />
+              {job.applyEmail && job.applySubject ? (
+                <EmailApply
+                  address={job.applyEmail}
+                  subject={job.applySubject}
+                />
+              ) : (
+                <a
+                  href={job.applyUrl}
+                  target="_blank"
+                  rel="noopener"
+                  className={`${applyButton} inline-flex`}
+                >
+                  <IconExternalLink size={20} aria-hidden />
+                  Lamar sekarang
+                  <span className="sr-only">(terbuka di tab baru)</span>
+                </a>
+              )}
+            </div>
           </div>
         </div>
 

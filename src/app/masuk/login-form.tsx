@@ -1,41 +1,52 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { unstable_rethrow } from "next/navigation";
 import { useActionState, useEffect, useState } from "react";
-import { requestLink, resendLink } from "./actions";
+import googleLogo from "../../../design/logo/google.png";
+import { requestLink, resendLink, saveName, startGoogleLogin } from "./actions";
 
-type LoginState = Awaited<ReturnType<typeof resendLink>> | null;
+type LoginState = { status: keyof typeof statusText; email: string } | null;
 type LoginAction = (state: LoginState, form: FormData) => Promise<LoginState>;
 
 // Di server aksinya dipakai langsung, supaya formulirnya jalan tanpa JavaScript.
 // Di browser, kiriman yang gagal karena internet putus ditangkap.
-function catchOffline(action: LoginAction): LoginAction {
+function catchOffline(
+  action: LoginAction,
+  status: keyof typeof statusText = "failed",
+): LoginAction {
   if (typeof window === "undefined") return action;
   return async (state, form) => {
     try {
       return await action(state, form);
     } catch (error) {
       unstable_rethrow(error);
-      return { status: "failed", email: String(form.get("email")) };
+      return { status, email: String(form.get("email")) };
     }
   };
 }
 
 const requestAction = catchOffline(requestLink);
 const resendAction = catchOffline(resendLink);
+const googleAction = catchOffline(startGoogleLogin, "googleFailed");
+const nameAction = catchOffline(saveName, "nameFailed");
 
 const statusText = {
   invalid: "Alamat emailnya belum benar. Contohnya nama@email.com.",
   failed: "Belum terkirim. Periksa internetmu atau coba lagi sebentar lagi.",
-  sent: "Kalau emailnya terdaftar, tautan baru sudah dikirim.",
+  sent: "Tautan baru sudah dikirim.",
+  googleFailed: "Belum bisa masuk dengan Google. Coba lagi, atau pakai email.",
+  nameless: "Tulis namamu dulu, paling panjang 100 huruf.",
+  nameFailed: "Namamu belum tersimpan. Coba lagi.",
 };
 
-export function LoginForm() {
+function LoginForm({ query }: { query: string }) {
   const [state, formAction, isSending] = useActionState(requestAction, null);
 
   return (
     <form action={formAction} className="flex flex-col gap-3.5">
+      <input type="hidden" name="query" value={query} />
       <label className="font-bold text-small">
         Email
         <input
@@ -62,9 +73,101 @@ export function LoginForm() {
   );
 }
 
+function GoogleForm({
+  query,
+  hasFailed,
+}: {
+  query: string;
+  hasFailed: boolean;
+}) {
+  const [state, formAction, isOpening] = useActionState<LoginState, FormData>(
+    googleAction,
+    hasFailed ? { status: "googleFailed", email: "" } : null,
+  );
+
+  return (
+    <form action={formAction} className="flex flex-col gap-3.5">
+      <input type="hidden" name="query" value={query} />
+      <button
+        type="submit"
+        disabled={isOpening}
+        className="flex h-12 cursor-pointer items-center justify-center gap-2.5 rounded-control border-[1.5px] border-ink font-bold disabled:cursor-default"
+      >
+        <Image src={googleLogo} alt="" width={20} height={20} />
+        Lanjut dengan Google
+      </button>
+      <p role="alert" className="font-bold text-danger empty:hidden">
+        {state && !isOpening && statusText[state.status]}
+      </p>
+    </form>
+  );
+}
+
+export function LoginOptions({
+  query,
+  hasGoogle,
+  googleFailed = false,
+}: {
+  query: string;
+  hasGoogle: boolean;
+  googleFailed?: boolean;
+}) {
+  return (
+    <>
+      {hasGoogle && (
+        <>
+          <GoogleForm query={query} hasFailed={googleFailed} />
+          <p className="flex items-center gap-3 text-ink-muted text-small before:h-px before:flex-1 before:bg-line after:h-px after:flex-1 after:bg-line">
+            atau pakai email
+          </p>
+        </>
+      )}
+      <LoginForm query={query} />
+      <p className="text-ink-muted text-small">
+        Dengan melanjutkan, kamu setuju dengan{" "}
+        <Link href="/privasi" className="underline">
+          kebijakan privasi
+        </Link>{" "}
+        kami.
+      </p>
+    </>
+  );
+}
+
+export function NameForm({ query }: { query: string }) {
+  const [state, formAction, isSaving] = useActionState(nameAction, null);
+
+  return (
+    <form action={formAction} className="flex flex-col gap-6">
+      <input type="hidden" name="query" value={query} />
+      <label className="font-bold text-small">
+        Nama lengkap
+        <input
+          name="name"
+          required
+          maxLength={100}
+          placeholder="Contoh: Budi Santoso"
+          autoComplete="name"
+          className="mt-1.5 h-[50px] w-full rounded-control border-[1.5px] border-field px-3.5 font-normal text-body placeholder:text-ink-muted placeholder:opacity-100"
+        />
+      </label>
+      <p role="alert" className="font-bold text-danger empty:hidden">
+        {state && !isSaving && statusText[state.status]}
+      </p>
+      <button
+        type="submit"
+        disabled={isSaving}
+        className="h-12 cursor-pointer rounded-control bg-ink font-bold text-panel disabled:cursor-default"
+      >
+        {isSaving ? "Menyimpan…" : "Mulai cari magang"}
+      </button>
+    </form>
+  );
+}
+
 const RESEND_WAIT_MS = 30_000;
 
-export function ResendForm({ email }: { email: string }) {
+export function ResendForm({ email, query }: { email: string; query: string }) {
   const [state, formAction, isSending] = useActionState(resendAction, null);
   const [isWaiting, setIsWaiting] = useState(false);
 
@@ -78,6 +181,7 @@ export function ResendForm({ email }: { email: string }) {
   return (
     <form action={formAction} className="flex flex-col gap-2">
       <input type="hidden" name="email" value={email} />
+      <input type="hidden" name="query" value={query} />
       <p
         role="status"
         className={`font-bold empty:hidden ${state?.status === "sent" ? "" : "text-danger"}`}
@@ -95,18 +199,25 @@ export function ResendForm({ email }: { email: string }) {
   );
 }
 
-export function NewLinkForm({ email }: { email: string }) {
+export function NewLinkForm({
+  email,
+  query,
+}: {
+  email: string;
+  query: string;
+}) {
   const [state, formAction, isSending] = useActionState(requestAction, null);
 
   return (
     <form action={formAction} className="flex flex-col gap-3">
       <input type="hidden" name="email" value={email} />
+      <input type="hidden" name="query" value={query} />
       <p role="alert" className="font-bold text-danger empty:hidden">
         {state && !isSending && statusText[state.status]}
       </p>
       <div className="flex flex-wrap justify-center gap-3">
         <Link
-          href="/masuk"
+          href={`/masuk${query}`}
           className="flex h-12 items-center rounded-control border-[1.5px] border-ink px-5 font-bold"
         >
           Ganti email

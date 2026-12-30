@@ -2,6 +2,7 @@ import { IconClock } from "@tabler/icons-react";
 import Link from "next/link";
 import { EmptyState } from "@/components/empty-state";
 import { JobCard } from "@/components/job-card";
+import { SaveJob } from "@/components/save-job";
 import { type JobDetail, listSimilarOpenJobs } from "@/db/jobs";
 import { dateText } from "@/lib/job-text";
 import { dateInWib } from "@/lib/wib";
@@ -41,7 +42,9 @@ export async function ClosedJob({ job }: { job: JobDetail }) {
           <ul className="grid gap-x-6 gap-y-4 md:grid-cols-2 xl:grid-cols-3">
             {otherJobs.map((otherJob) => (
               <li key={otherJob.id} className="min-w-0">
-                <JobCard job={otherJob} now={now} />
+                <JobCard job={otherJob} now={now}>
+                  <SaveJob job={otherJob} />
+                </JobCard>
               </li>
             ))}
           </ul>

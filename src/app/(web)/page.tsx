@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { EmptyState } from "@/components/empty-state";
 import { JobCard } from "@/components/job-card";
+import { SaveJob } from "@/components/save-job";
 import { listOpenJobs } from "@/db/jobs";
 import {
   isFiltered,
@@ -87,7 +88,9 @@ export default async function JobsPage({ searchParams }: PageProps<"/">) {
           <ul className="grid gap-x-6 gap-y-4 md:grid-cols-2 xl:grid-cols-3">
             {list.items.map((job) => (
               <li key={job.id} className="min-w-0">
-                <JobCard job={job} now={now} />
+                <JobCard job={job} now={now}>
+                  <SaveJob job={job} />
+                </JobCard>
               </li>
             ))}
           </ul>

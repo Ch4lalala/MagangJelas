@@ -11,7 +11,9 @@ test("kartu membuka detail, dan tombol lamar membuka alamat perusahaan di tab ba
     route.fulfill({ body: "Halaman lamaran" }),
   );
   await page.goto("/?cari=frontend");
-  await page.getByRole("link", { name: "Frontend Developer Intern" }).click();
+  await page
+    .getByRole("link", { name: "Frontend Developer Intern", exact: true })
+    .click();
   await expect(page).toHaveURL(
     "/lowongan/frontend-developer-intern-lumbung-kode",
   );
@@ -43,7 +45,7 @@ test("lowongan tutup menjawab 410 dan menawarkan lowongan yang masih buka", asyn
     "Lowongan ini sudah tutup",
   );
   await expect(page.getByRole("article")).toHaveCount(3);
-  await page.getByRole("article").first().getByRole("link").click();
+  await page.getByRole("article").first().getByRole("link").first().click();
   await expect(page.getByRole("link", { name: "Lamar" })).toBeVisible();
 });
 

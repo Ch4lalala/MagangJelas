@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Logo } from "@/components/logo";
+import { SiteFooter } from "@/components/site-footer";
 
 export const metadata: Metadata = { robots: { index: false } };
 
@@ -19,6 +20,7 @@ export default function LoginLayout({ children }: LayoutProps<"/masuk">) {
       <main className="flex flex-1 flex-col items-center justify-center px-4 py-10 lg:px-10">
         {children}
       </main>
+      <SiteFooter hasReportHint={false} />
     </div>
   );
 }

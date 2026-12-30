@@ -268,6 +268,18 @@ export const accounts = pgTable(
   (account) => [index().on(account.userId)],
 );
 
+export const savedJobs = pgTable(
+  "saved_jobs",
+  {
+    userId: userId(),
+    jobId: integer()
+      .notNull()
+      .references(() => jobs.id),
+    createdAt: timestamptz().notNull().defaultNow(),
+  },
+  (saved) => [primaryKey({ columns: [saved.userId, saved.jobId] })],
+);
+
 export const verifications = pgTable(
   "verifications",
   {

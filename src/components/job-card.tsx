@@ -5,6 +5,7 @@ import {
   IconMapPin,
 } from "@tabler/icons-react";
 import Link from "next/link";
+import type { ReactNode } from "react";
 import type { ListedJob } from "@/db/jobs";
 import {
   agoText,
@@ -19,14 +20,22 @@ import { CompanyLogo } from "./company-logo";
 
 const SHOWN_SKILLS = 2;
 
-export function JobCard({ job, now }: { job: ListedJob; now: Date }) {
+export function JobCard({
+  job,
+  now,
+  children,
+}: {
+  job: ListedJob;
+  now: Date;
+  children?: ReactNode;
+}) {
   const location = locationText(job);
   const marker = getMarker(job, now);
   const TermsIcon = durationText(job) ? IconCalendar : IconCash;
   const hiddenSkills = job.skills.length - SHOWN_SKILLS;
 
   return (
-    <article className="relative flex h-full flex-col justify-between rounded-card border border-line bg-panel outline-ink outline-offset-2 has-[a:focus-visible]:outline-2">
+    <article className="relative flex h-full flex-col justify-between rounded-card border border-line bg-panel outline-ink outline-offset-2 has-[h2_a:focus-visible]:outline-2">
       <div className="flex flex-col gap-3 px-5 pt-5 pb-[18px]">
         <div className="flex gap-3.5">
           <CompanyLogo name={job.companyName} path={job.companyLogoPath} />
@@ -42,6 +51,7 @@ export function JobCard({ job, now }: { job: ListedJob; now: Date }) {
             </h2>
             <p className="mt-0.5 text-ink-muted">{job.companyName}</p>
           </div>
+          {children}
         </div>
         <div className="flex gap-2.5">
           <IconMapPin

@@ -9,12 +9,20 @@ export const metadata: Metadata = {
 
 const storedData = [
   {
+    name: "Nama, email, dan foto dari Google",
+    use: "Untuk masuk ke akun dan mengirim tautan masuk",
+  },
+  {
+    name: "Lowongan tersimpan",
+    use: "Supaya bisa kamu buka lagi dari perangkat mana pun",
+  },
+  {
     name: "Laporan lowongan",
     use: "Alasan dan catatan yang kamu tulis, untuk memeriksa lowongan yang bermasalah",
   },
   {
     name: "Percobaan masuk",
-    use: "Kode acak dari jaringanmu, bukan alamat IP-nya, untuk menahan percobaan yang terlalu sering",
+    use: "Kode acak dari jaringan dan emailmu, bukan alamat IP atau emailnya, untuk menahan percobaan yang terlalu sering",
   },
 ];
 
@@ -39,12 +47,16 @@ export default function PrivacyPage() {
         className={`${cardStyle} grid gap-x-10 gap-y-7 pt-7 pb-8 lg:grid-cols-2`}
       >
         <Explanation title="Siapa yang bisa melihat">
+          Pengunjung lain tidak bisa melihat akun dan lowongan tersimpanmu.
           Laporanmu hanya dibaca oleh kami, dan tidak mencatat siapa
           pengirimnya. Kami tidak menjual atau membagikannya ke perusahaan.
         </Explanation>
+        <Explanation title="Layanan lain yang kami pakai">
+          Google untuk masuk ke akun, dan Resend untuk mengirim email.
+        </Explanation>
         <Explanation title="Menghapus data">
-          Kalau catatan laporanmu memuat data pribadi dan mau dihapus, kirim
-          email ke kami. Salinan di cadangan kami baru hilang setelah 30 hari.
+          Kalau akunmu atau catatan laporanmu mau dihapus, kirim email ke kami.
+          Salinan di cadangan kami baru hilang setelah 30 hari.
         </Explanation>
         <Explanation title="Ada pertanyaan?">
           Hubungi kami lewat email di {contactEmail}.
