@@ -5,7 +5,7 @@ import { lt, sql } from "drizzle-orm";
 import { PgBoss } from "pg-boss";
 import { db } from "../db/index.ts";
 import { aiCost } from "../db/intake.ts";
-import { alerts, savedJobs } from "../db/schema.ts";
+import { alerts, applications, savedJobs } from "../db/schema.ts";
 import { sendEmail } from "../lib/email.ts";
 import { logError } from "../lib/log-error.ts";
 import { fetchJobs } from "./fetch-jobs.ts";
@@ -69,7 +69,7 @@ async function backUp() {
 
 // Hitungan urungkan bisa berhenti lebih lama dari 10 detik, jadi diberi jeda satu jam
 async function purge() {
-  for (const table of [savedJobs, alerts]) {
+  for (const table of [savedJobs, alerts, applications]) {
     await db
       .delete(table)
       .where(lt(table.deletedAt, sql`now() - interval '1 hour'`));

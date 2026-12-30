@@ -19,7 +19,7 @@ export function MenuLink({
     <Link
       href={href}
       aria-current={isCurrent || undefined}
-      className="flex items-center justify-center rounded-control aria-[current]:bg-cream aria-[current]:font-bold max-lg:h-14 max-lg:flex-1 max-lg:flex-col max-lg:text-small lg:h-11 lg:justify-start lg:gap-3 lg:px-3"
+      className="flex items-center justify-center rounded-control aria-[current]:bg-cream aria-[current]:font-bold max-lg:h-14 max-lg:flex-auto max-lg:flex-col max-lg:text-small lg:h-11 lg:justify-start lg:gap-3 lg:px-3"
     >
       {children}
     </Link>

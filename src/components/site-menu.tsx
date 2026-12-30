@@ -1,4 +1,9 @@
-import { IconBookmark, IconBriefcase, IconSettings } from "@tabler/icons-react";
+import {
+  IconBookmark,
+  IconBriefcase,
+  IconLayoutKanban,
+  IconSettings,
+} from "@tabler/icons-react";
 import Link from "next/link";
 import { getUser } from "@/lib/auth";
 import { Logo } from "./logo";
@@ -31,6 +36,10 @@ export async function SiteMenu() {
           <MenuLink href="/tersimpan">
             <IconBookmark size={20} aria-hidden />
             Tersimpan
+          </MenuLink>
+          <MenuLink href="/lamaran">
+            <IconLayoutKanban size={20} aria-hidden />
+            Lamaran saya
           </MenuLink>
           <p className="mt-[18px] mb-1 pl-3 text-ink-muted text-small max-lg:hidden">
             Akun

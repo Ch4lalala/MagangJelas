@@ -35,6 +35,13 @@ export const dateText = (date: Date | string, year?: "numeric") =>
     timeZone: "UTC",
   });
 
+export const shortDateText = (date: string) =>
+  new Date(date).toLocaleDateString("id", {
+    day: "numeric",
+    month: "short",
+    timeZone: "UTC",
+  });
+
 export const closedDateText = (closesAt: string, now: Date) =>
   dateText(
     closesAt,

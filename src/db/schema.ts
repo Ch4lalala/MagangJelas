@@ -16,6 +16,7 @@ import {
   unique,
   uuid,
 } from "drizzle-orm/pg-core";
+import type { Stage } from "../lib/application-stage.ts";
 
 export const fetchMethod = pgEnum("fetch_method", [
   "greenhouse",
@@ -328,6 +329,29 @@ export const applications = pgTable(
     deletedAt: timestamptz(),
   },
   (application) => [unique().on(application.userId, application.jobId)],
+);
+
+export const activityKind = pgEnum("activity_kind", [
+  "saved",
+  "applied",
+  "status_changed",
+]);
+
+export const activityEvents = pgTable(
+  "activity_events",
+  {
+    id: id(),
+    userId: userId(),
+    jobId: integer()
+      .notNull()
+      .references(() => jobs.id),
+    kind: activityKind().notNull(),
+    // Tahap interview ikut dicatat, misalnya dari "applied" ke "interview_1"
+    fromStatus: text().$type<Stage>(),
+    toStatus: text().$type<Stage>(),
+    createdAt: timestamptz().notNull().defaultNow(),
+  },
+  (event) => [index().on(event.userId, event.jobId)],
 );
 
 export const emailKind = pgEnum("email_kind", ["login", "alert"]);

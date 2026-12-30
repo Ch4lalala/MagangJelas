@@ -38,7 +38,7 @@ export default async function JobPage({
   const job = await getJob(slug);
   if (!job) notFound();
   const user = await getUser();
-  const application = user && (await getApplication(user.id, job.id));
+  const application = user ? await getApplication(user.id, job.id) : undefined;
   if (!job.isOpen && !application) return <ClosedJob job={job} />;
 
   const { teks } = await searchParams;
@@ -48,7 +48,7 @@ export default async function JobPage({
         job={job}
         showOriginal={teks === "asli"}
         isLoggedIn={Boolean(user)}
-        appliedAt={application?.appliedAt}
+        application={application}
       />
     </ApplicationProvider>
   );

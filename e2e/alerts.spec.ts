@@ -10,7 +10,11 @@ import { type BrowserContext, expect, type Page, test } from "@playwright/test";
 import { eq, like, sql } from "drizzle-orm";
 import { db } from "../src/db";
 import { createAlert } from "../src/db/alerts";
-import { markApplied } from "../src/db/applications";
+import {
+  listApplications,
+  markApplied,
+  moveApplication,
+} from "../src/db/applications";
 import {
   alerts,
   companies,
@@ -351,6 +355,8 @@ test("hapus akun menghapus semua baris miliknya", async ({ page, context }) => {
   const userId = await signInAs(context, email);
   await insertAlert(userId);
   await markApplied(userId, "frontend-developer-intern-lumbung-kode");
+  const [application] = await listApplications(userId);
+  await moveApplication(userId, application.id, "offer");
   const [job] = await db.select({ id: jobs.id }).from(jobs).limit(1);
   await db.insert(savedJobs).values({ userId, jobId: job.id });
   await db.insert(emailLog).values({ kind: "alert", userId });
@@ -378,6 +384,7 @@ test("hapus akun menghapus semua baris miliknya", async ({ page, context }) => {
     return found.flat().toSorted();
   }
   expect(await tablesWith(userId)).toEqual([
+    "activity_events",
     "alerts",
     "applications",
     "email_log",

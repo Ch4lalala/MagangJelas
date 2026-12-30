@@ -19,7 +19,7 @@ const storedData = [
   },
   {
     name: "Lamaran",
-    use: "Lowongan yang kamu tandai sudah dilamar beserta tanggalnya, supaya bisa kamu pantau",
+    use: "Lowongan yang kamu tandai sudah dilamar beserta tanggal, status, dan catatanmu, supaya bisa kamu pantau",
   },
   {
     name: "Alert email",

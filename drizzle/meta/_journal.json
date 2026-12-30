@@ -85,6 +85,13 @@
       "when": 1798617184019,
       "tag": "0011_applications",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1798619573678,
+      "tag": "0012_activity_events",
+      "breakpoints": true
     }
   ]
 }
