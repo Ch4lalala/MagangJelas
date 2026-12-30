@@ -54,6 +54,17 @@ test("internet terputus menampilkan halaman sendiri, lalu pulih di alamat yang s
   await page.reload();
 
   await context.setOffline(true);
+  // setOffline selesai sebelum service worker benar-benar ikut terputus
+  await expect
+    .poll(() =>
+      context.serviceWorkers()[0].evaluate(() =>
+        fetch("/sw.js", { cache: "no-store" }).then(
+          () => "tersambung",
+          () => "terputus",
+        ),
+      ),
+    )
+    .toBe("terputus");
   await page.goto("/privasi");
   await expect(page.getByRole("heading")).toHaveText("Internetmu terputus");
 
