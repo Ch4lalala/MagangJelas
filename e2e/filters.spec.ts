@@ -17,13 +17,13 @@ test("tiga saringan bisa dibuka di jendela lain, dan tombol kembali membatalkan 
 }) => {
   await page.goto("/?halaman=2");
   await choose(page, "Mode kerja", "Hybrid");
-  await choose(page, "Bayaran", "Rp2–4 juta");
-  await expect(page).toHaveURL("/?mode=hybrid&bayaran=2-4");
+  await choose(page, "Lama magang", "4–6 bulan");
+  await expect(page).toHaveURL("/?mode=hybrid&lama=4-6");
   const afterTwo = await cards(page).allInnerTexts();
 
   await choose(page, "Posisi", "Software Engineer");
   await expect(page).toHaveURL(
-    "/?posisi=software_engineer&mode=hybrid&bayaran=2-4",
+    "/?posisi=software_engineer&mode=hybrid&lama=4-6",
   );
   const afterThree = await cards(page).allInnerTexts();
   expect(afterThree.length).toBeGreaterThan(0);
@@ -34,10 +34,23 @@ test("tiga saringan bisa dibuka di jendela lain, dan tombol kembali membatalkan 
   expect(await cards(other).allInnerTexts()).toEqual(afterThree);
 
   await page.goBack();
-  await expect(page).toHaveURL("/?mode=hybrid&bayaran=2-4");
+  await expect(page).toHaveURL("/?mode=hybrid&lama=4-6");
   await expect(cards(page)).toHaveCount(afterTwo.length);
   await expect(
     page.getByRole("button", { name: "Posisi", exact: true }),
+  ).toBeVisible();
+});
+
+test("tautan lama dengan parameter bayaran tetap terbuka", async ({ page }) => {
+  await page.goto("/?mode=hybrid");
+  const expected = await cards(page).allInnerTexts();
+  expect(expected.length).toBeGreaterThan(0);
+  const old = await page.goto("/?mode=hybrid&bayaran=2-4&urut=bayaran");
+  expect(old?.status()).toBe(200);
+  expect(await cards(page).allInnerTexts()).toEqual(expected);
+  await expect(page.getByRole("button", { name: /Bayaran/ })).toHaveCount(0);
+  await expect(
+    page.getByRole("button", { name: "Urutkan Terbaru" }),
   ).toBeVisible();
 });
 
@@ -101,7 +114,6 @@ test("semua saringan bisa dipakai dengan keyboard", async ({ page }) => {
     [/^Mode kerja/, /^Hybrid/, "mode=hybrid"],
     [/^Kota/, /^Jabodetabek/, "kota=Jabodetabek"],
     [/^Tayang/, /^30 hari/, "tayang=30"],
-    [/^Bayaran/, /^Rp2–4/, "bayaran=2-4"],
     [/^Lama magang/, /^4–6/, "lama=4-6"],
   ] as const) {
     await page.goto("/");

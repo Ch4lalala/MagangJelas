@@ -62,7 +62,7 @@ Lowongan tampil hanya kalau memenuhi semua aturan ini, dari sumber mana pun asal
 | Kode | Fitur | Tahap | Selesai kalau |
 | --- | --- | --- | --- |
 | M1 | Daftar lowongan | 1 | Lowongan tampil sebagai kartu, 12 per halaman dengan nomor halaman, dan bisa dibaca tanpa login |
-| M2 | Cari dan saring | 1 | Bisa disaring menurut posisi, mode kerja, kota, waktu tayang (24 jam, 7 hari, atau 30 hari terakhir), bayaran, lama magang (sampai 3 bulan, 4–6 bulan, atau lebih dari 6 bulan), dan sakelar “Tanpa aplikasi loker”, lalu diurutkan menurut terbaru, bayaran, atau tanggal tutup. Setiap saringan bisa direset sendiri atau sekaligus |
+| M2 | Cari dan saring | 1 | Bisa disaring menurut posisi, mode kerja, kota, waktu tayang (24 jam, 7 hari, atau 30 hari terakhir), lama magang (sampai 3 bulan, 4–6 bulan, atau lebih dari 6 bulan), dan sakelar “Tanpa aplikasi loker”, lalu diurutkan menurut terbaru atau tanggal tutup. Setiap saringan bisa direset sendiri atau sekaligus |
 | M3 | Halaman detail | 1 | Setiap lowongan punya alamat sendiri yang bisa dibagikan, lengkap dengan syarat, keahlian, penjelasan singkat perusahaan, sumber, dan kapan terakhir dicek. Lowongan yang hanya ada di LinkedIn menampilkan datanya dan tautan untuk membaca penjelasan lengkapnya |
 | M4 | Melamar | 1 | Tombolnya membuka halaman apply perusahaan, atau sumber aslinya kalau perusahaan tidak punya halaman sendiri. Mulai tahap 3, tombol ini butuh akun |
 | M5 | Login dan simpan | 2 | Mahasiswa masuk atau daftar di halaman yang sama dengan akun Google atau email. Lewat email, tautan masuk dikirim dan berlaku 15 menit, tanpa kata sandi. Akun dibuat otomatis saat pertama kali masuk, dan lowongan yang disimpan muncul di halaman Tersimpan dari perangkat mana pun |
@@ -85,7 +85,7 @@ Setiap kartu cukup lengkap untuk memutuskan apakah lowongannya perlu dibuka.
 | --- | --- |
 | Atas | Logo perusahaan, posisi, nama perusahaan, dan ikon simpan (mulai tahap 2) |
 | Lokasi | Kota dan mode kerja, misalnya “Bandung (WFH Indonesia)”. Kalau WFH tanpa kota, tertulis “Dari rumah” |
-| Periode dan bayaran | Lama magang dan bayaran per bulan. Tanpa angka, tertulis “3 bulan (Paid)”. Mata uang asing ditulis apa adanya, dan diubah ke rupiah hanya untuk filter Bayaran (usulan) |
+| Periode dan bayaran | Lama magang dan bayaran per bulan. Tanpa angka, tertulis “3 bulan (Paid)”. Mata uang asing ditulis apa adanya |
 | Keahlian | Dua atau tiga keahlian, sisanya “+2 lagi”. Yang dimiliki pengguna diberi warna mulai tahap 4 |
 | Bawah | Waktu tayang di kiri. Di kanan “Baru”, “Tutup 3 hari lagi”, atau tanggal tutupnya. Yang tutup dalam 7 hari selalu didahulukan, lalu “Baru” untuk yang tayang paling lama 2 hari, lalu tanggal tutup (usulan) |
 

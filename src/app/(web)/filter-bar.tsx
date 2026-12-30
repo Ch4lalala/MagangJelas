@@ -5,7 +5,6 @@ import {
   IconArrowsSort,
   IconBuilding,
   IconCalendar,
-  IconCash,
   IconCheck,
   IconClock,
   IconCode,
@@ -46,7 +45,6 @@ const groups = {
   mode: { Icon: IconBuilding, label: "Mode kerja" },
   kota: { Icon: IconMapPin, label: "Kota" },
   tayang: { Icon: IconClock, label: "Tayang" },
-  bayaran: { Icon: IconCash, label: "Bayaran" },
   lama: { Icon: IconCalendar, label: "Lama magang" },
 };
 
@@ -58,12 +56,6 @@ const optionLabels: Record<string, Record<string, string>> = {
     7: "7 hari terakhir",
     30: "30 hari terakhir",
   },
-  bayaran: {
-    "4-ke-atas": "Rp4 juta ke atas",
-    "2-4": "Rp2–4 juta",
-    "di-bawah-2": "Di bawah Rp2 juta",
-    "tanpa-angka": "Paid, tanpa angka",
-  },
   lama: {
     "sampai-3": "Sampai 3 bulan",
     "4-6": "4–6 bulan",
@@ -73,7 +65,6 @@ const optionLabels: Record<string, Record<string, string>> = {
 
 const sortLabels = {
   terbaru: "Terbaru",
-  bayaran: "Bayaran",
   tutup: "Tanggal tutup",
 };
 
@@ -250,7 +241,6 @@ export function FilterBar({
       </div>
       <div className="flex flex-wrap items-center gap-2.5 border-stone border-b pb-[18px]">
         <div className={`${row} max-lg:w-[calc(100%+0.5rem)]`}>
-          {menu("bayaran")}
           {menu("lama")}
           <Link
             {...link(toggle(query, "loker", "sembunyi"))}

@@ -1,6 +1,6 @@
 import type { roleGroup, workMode } from "@/db/schema";
 
-export const sorts = ["terbaru", "bayaran", "tutup"] as const;
+export const sorts = ["terbaru", "tutup"] as const;
 
 export const choices = {
   posisi: [
@@ -23,20 +23,11 @@ export const choices = {
     "wfh_global",
   ] satisfies (typeof workMode.enumValues)[number][],
   tayang: ["1", "7", "30"],
-  bayaran: ["4-ke-atas", "2-4", "di-bawah-2", "tanpa-angka"],
   lama: ["sampai-3", "4-6", "lebih-6"],
   loker: ["sembunyi"],
 };
 
-const groups = [
-  "posisi",
-  "mode",
-  "kota",
-  "tayang",
-  "bayaran",
-  "lama",
-  "loker",
-] as const;
+const groups = ["posisi", "mode", "kota", "tayang", "lama", "loker"] as const;
 export type FilterGroup = (typeof groups)[number];
 
 export type JobQuery = Record<FilterGroup, string[]> & {
@@ -70,7 +61,6 @@ export function parseJobQuery(params: SearchParams): JobQuery {
       MAX_CITIES,
     ),
     tayang: chosen("tayang").slice(0, 1),
-    bayaran: chosen("bayaran"),
     lama: chosen("lama"),
     loker: chosen("loker"),
     urut: sorts.find((sort) => sort === params.urut) ?? "terbaru",

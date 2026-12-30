@@ -1,6 +1,7 @@
 import { expect, test } from "vitest";
 import {
   isFiltered,
+  jobListHref,
   jobQueryParams,
   parseJobQuery,
   reset,
@@ -17,12 +18,22 @@ test("alamat ngawur jatuh ke nilai awal", () => {
       posisi: ["xx", "constructor"],
       kota: ["", " "],
       tayang: "999",
-      urut: ["tutup", "bayaran"],
+      urut: ["tutup", "terbaru"],
       halaman: "-1",
       asing: "1",
     }),
   ).toEqual(empty);
   expect(isFiltered(empty)).toBe(false);
+});
+
+test("tautan lama dengan saringan dan urutan Bayaran tetap terbuka", () => {
+  const query = parseJobQuery({
+    bayaran: "2-4",
+    urut: "bayaran",
+    mode: "hybrid",
+  });
+  expect(query).toEqual({ ...empty, mode: ["hybrid"] });
+  expect(jobListHref(query)).toBe("/?mode=hybrid");
 });
 
 test("jumlah kota di alamat dibatasi setelah yang dobel dibuang", () => {

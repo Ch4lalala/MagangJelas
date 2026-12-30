@@ -82,7 +82,6 @@ Letak: `/`
 | 1.3 | [lowongan-filter-mode-kerja](https://www.figma.com/design/JaJdVP2POYghJX4Z9OGVMG?node-id=30-1640) |  |
 | 1.3 | [lowongan-filter-kota](https://www.figma.com/design/JaJdVP2POYghJX4Z9OGVMG?node-id=33-2304) |  |
 | 1.3 | [lowongan-filter-tayang](https://www.figma.com/design/JaJdVP2POYghJX4Z9OGVMG?node-id=31-1849) |  |
-| 1.3 | [lowongan-filter-bayaran](https://www.figma.com/design/JaJdVP2POYghJX4Z9OGVMG?node-id=33-2356) |  |
 | 1.3 | [lowongan-filter-lama-magang](https://www.figma.com/design/JaJdVP2POYghJX4Z9OGVMG?node-id=84-6919) |  |
 | 1.3 | [lowongan-tanpa-hasil](https://www.figma.com/design/JaJdVP2POYghJX4Z9OGVMG?node-id=89-7433) | Tombol Buat alert baru ada di tahap 2 |
 | 1.2 | [belum-masuk-lowongan](https://www.figma.com/design/JaJdVP2POYghJX4Z9OGVMG?node-id=87-7509) | Tahap 1 hanya menu yang sudah jadi |

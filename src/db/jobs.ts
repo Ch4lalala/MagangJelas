@@ -19,7 +19,7 @@ import {
   MAX_SEARCH_WORDS,
 } from "../lib/job-query.ts";
 import { db } from "./index.ts";
-import { companies, exchangeRates, jobs } from "./schema.ts";
+import { companies, jobs } from "./schema.ts";
 
 const PAGE_SIZE = 12;
 
@@ -30,16 +30,6 @@ end`;
 export const isOpen = sql`${jobs.status} = 'published' and ${isCurrent}`;
 
 const postedAt = sql<Date>`coalesce(${jobs.postedAt}, ${jobs.publishedAt})`;
-
-const pay = sql`coalesce(${jobs.payMin}, ${jobs.payMax})`;
-// Hanya untuk urutan dan saringan: bayaran per jam dianggap 160 jam sebulan
-const monthlyPayInIdr = sql`${pay}
-  * case ${jobs.payPeriod}
-      when 'hour' then 160
-      when 'total' then 1.0 / greatest(${jobs.durationMinMonths}, 1)
-      else 1
-    end
-  * case when ${jobs.payCurrency} = 'IDR' then 1 else ${exchangeRates.rateToIdr} end`;
 
 const shortest = sql`coalesce(${jobs.durationMinMonths}, ${jobs.durationMaxMonths})`;
 const longest = sql`coalesce(${jobs.durationMaxMonths}, ${jobs.durationMinMonths})`;
@@ -59,13 +49,6 @@ const filters: Record<
     ]),
   mode: (value) => sql`${jobs.workMode} = ${value}`,
   tayang: (days) => sql`${postedAt} >= now() - ${days}::int * interval '1 day'`,
-  bayaran: (value) =>
-    ({
-      "4-ke-atas": sql`${monthlyPayInIdr} >= 4000000`,
-      "2-4": sql`${monthlyPayInIdr} >= 2000000 and ${monthlyPayInIdr} < 4000000`,
-      "di-bawah-2": sql`${monthlyPayInIdr} < 2000000`,
-      "tanpa-angka": sql`${pay} is null`,
-    })[value],
   lama: (value) =>
     ({
       "sampai-3": sql`${shortest} <= 3`,
@@ -100,14 +83,13 @@ function matches(query: JobQuery, ignored?: FilterGroup) {
 
 const orders = {
   terbaru: [],
-  bayaran: [sql`${monthlyPayInIdr} desc nulls last`],
   tutup: [asc(jobs.closesAt)],
 };
 
 const countIf = (condition: SQL | undefined) =>
   sql`count(*) filter (where ${condition})`.mapWith(Number);
 
-const countedGroups = ["posisi", "mode", "tayang", "bayaran", "lama"] as const;
+const countedGroups = ["posisi", "mode", "tayang", "lama"] as const;
 
 // Angka di setiap pilihan mengikuti saringan lain, tetapi tidak saringannya sendiri
 async function countOptions(query: JobQuery) {
@@ -126,7 +108,6 @@ async function countOptions(query: JobQuery) {
       )
       .from(jobs)
       .innerJoin(companies, eq(companies.id, jobs.companyId))
-      .leftJoin(exchangeRates, eq(exchangeRates.currency, jobs.payCurrency))
       .where(isOpen),
     db
       .select({
@@ -135,7 +116,6 @@ async function countOptions(query: JobQuery) {
       })
       .from(jobs)
       .innerJoin(companies, eq(companies.id, jobs.companyId))
-      .leftJoin(exchangeRates, eq(exchangeRates.currency, jobs.payCurrency))
       .where(and(isOpen, sql`${jobs.city} is not null`))
       .groupBy(sql`1`)
       .orderBy(sql`2 desc, 1`),
@@ -151,7 +131,6 @@ async function countOptions(query: JobQuery) {
     mode: counted("mode"),
     kota: cities,
     tayang: counted("tayang"),
-    bayaran: counted("bayaran"),
     lama: counted("lama"),
   };
 }
@@ -183,7 +162,6 @@ export async function listOpenJobs(query: JobQuery) {
       .select({ total: count() })
       .from(jobs)
       .innerJoin(companies, eq(companies.id, jobs.companyId))
-      .leftJoin(exchangeRates, eq(exchangeRates.currency, jobs.payCurrency))
       .where(matches(query)),
     countOptions(query),
   ]);
@@ -195,7 +173,6 @@ export async function listOpenJobs(query: JobQuery) {
     .select(cardColumns)
     .from(jobs)
     .innerJoin(companies, eq(companies.id, jobs.companyId))
-    .leftJoin(exchangeRates, eq(exchangeRates.currency, jobs.payCurrency))
     .where(matches(query))
     .orderBy(...orders[query.urut], desc(postedAt), desc(jobs.id))
     .limit(PAGE_SIZE)

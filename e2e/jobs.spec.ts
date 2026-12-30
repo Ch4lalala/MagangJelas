@@ -39,12 +39,12 @@ test("urutan dipilih dari menunya dan kembali ke halaman 1", async ({
 }) => {
   await page.goto("/?halaman=2");
   await page.getByRole("button", { name: "Urutkan Terbaru" }).click();
-  await page.getByRole("link", { name: "Bayaran" }).click();
-  await expect(page).toHaveURL("/?urut=bayaran");
+  await page.getByRole("link", { name: "Tanggal tutup" }).click();
+  await expect(page).toHaveURL("/?urut=tutup");
   await expect(
-    page.getByRole("button", { name: "Urutkan Bayaran" }),
+    page.getByRole("button", { name: "Urutkan Tanggal tutup" }),
   ).toBeVisible();
-  await expect(page.getByRole("link", { name: "Tanggal tutup" })).toBeHidden();
+  await expect(page.getByRole("link", { name: "Terbaru" })).toBeHidden();
 });
 
 test("hanya ada bahasa Indonesia, juga untuk browser berbahasa Inggris", async ({
