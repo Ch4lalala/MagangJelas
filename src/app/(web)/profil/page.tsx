@@ -171,25 +171,23 @@ function DatedSection({
 
 function Languages({ items }: { items: ProfileItem[] }) {
   const name = joinNames(items.map(({ title }) => title));
-  const panel = {
-    title: "Bahasa",
-    text: "Tampil bersama keahlian di bagian akhir CV.",
-  };
+  const text = "Tampil bersama keahlian di bagian akhir CV.";
 
   return (
     <section>
       <div className="flex items-center gap-3">
         <h3 className="flex-1 text-subtitle">Bahasa</h3>
         <EditPanel
-          {...panel}
           id="language-new"
+          title="Tambah bahasa"
+          text={text}
           button={{
             "aria-label": "Tambah bahasa",
             className: addButtonStyle,
             children: <IconPlus size={18} aria-hidden />,
           }}
         >
-          <LanguageForm languages={items} hasNewRow />
+          <LanguageForm languages={[]} />
         </EditPanel>
       </div>
       {items.length === 0 ? (
@@ -200,8 +198,9 @@ function Languages({ items }: { items: ProfileItem[] }) {
           text={items.map(({ subtitle }) => subtitle).join(", ")}
         >
           <EditPanel
-            {...panel}
             id="language-edit"
+            title="Bahasa"
+            text={text}
             button={{
               "aria-label": "Ubah bahasa",
               className: editStyle,

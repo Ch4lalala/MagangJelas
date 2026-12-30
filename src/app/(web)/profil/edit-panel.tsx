@@ -2,6 +2,7 @@
 
 import {
   type ComponentProps,
+  Fragment,
   type ReactNode,
   useEffect,
   useRef,
@@ -25,25 +26,31 @@ export function EditPanel({
   button: ComponentProps<"button">;
   children: ReactNode;
 }) {
-  // Isian yang batal disimpan tidak boleh muncul lagi saat panelnya dibuka
+  // Setiap dibuka, formulirnya dibuat ulang. Tanpa ini, isian yang batal disimpan
+  // dan isi lama yang sudah diubah dari panel lain muncul lagi.
   const [round, setRound] = useState(0);
+  const opener = openDialog(id);
 
   return (
     <>
-      <button type="button" {...openDialog(id)} {...button} />
+      <button
+        type="button"
+        {...opener}
+        {...button}
+        onClick={(event) => {
+          setRound(round + 1);
+          opener.onClick(event);
+        }}
+      />
       <SidePanel
-        key={round}
         id={id}
         open={false}
         title={title}
         text={text}
         // Klik di luar panel tidak menutupnya, supaya tulisan panjang tidak hilang tanpa sengaja
         closedby="closerequest"
-        onClose={(event) => {
-          if (event.target === event.currentTarget) setRound(round + 1);
-        }}
       >
-        {children}
+        <Fragment key={round}>{children}</Fragment>
       </SidePanel>
     </>
   );
@@ -60,10 +67,16 @@ export function EditForm({
   canCancel?: boolean;
   children: (errors: Record<string, string>) => ReactNode;
 }) {
-  const { state, isPending, formProps } = useAdminForm(action);
+  const { state, isPending, formProps } = useAdminForm(
+    async (previous, form) => {
+      const answer = await action(previous, form);
+      // Tidak di useEffect, karena panelnya bisa ikut hilang bersama isinya
+      if (!answer?.message) onSaved?.();
+      return answer;
+    },
+  );
   const form = useRef<HTMLFormElement>(null);
 
-  // biome-ignore lint/correctness/useExhaustiveDependencies: hanya sekali untuk setiap jawaban server
   useEffect(() => {
     if (!state) return;
     if (state.message) {
@@ -72,7 +85,6 @@ export function EditForm({
         ?.focus();
     } else {
       form.current?.closest("dialog")?.close();
-      onSaved?.();
     }
   }, [state]);
 

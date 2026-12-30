@@ -102,12 +102,23 @@ export async function saveLanguages(
   languages: { id?: number; title: string; subtitle: string }[],
   deletedIds: number[],
 ) {
+  // Yang sudah dihapus dari tab lain tidak boleh hidup lagi
+  const ids = languages.flatMap(({ id }) => id ?? []);
+  const isLanguageShown = and(
+    isShownTo(userId),
+    eq(profileItems.kind, "language"),
+    inArray(profileItems.id, ids),
+  );
+  if ((await db.$count(profileItems, isLanguageShown)) < ids.length) {
+    return false;
+  }
+
   await db.transaction(async (tx) => {
     for (const { id, ...values } of languages) {
       if (id) {
         await tx
           .update(profileItems)
-          .set({ ...values, deletedAt: null })
+          .set(values)
           .where(and(isItemOf(userId, "language"), eq(profileItems.id, id)));
       } else {
         await tx

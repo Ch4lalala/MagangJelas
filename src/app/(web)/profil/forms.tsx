@@ -250,23 +250,22 @@ type Language = { key: number; id?: number; title: string; subtitle: string };
 
 export function LanguageForm({
   languages: savedLanguages,
-  hasNewRow,
 }: {
   languages: ProfileItem[];
-  hasNewRow?: boolean;
 }) {
-  // Setelah disimpan, yang dihapus hilang dari savedLanguages padahal masih perlu disebut di pesannya
+  // Bahasa yang baru muncul saat panelnya terbuka, misalnya karena diurungkan, tidak boleh dianggap dihapus
   const [languages] = useState(savedLanguages);
   const nextKey = useRef(languages.length + 1);
-  const [rows, setRows] = useState<Language[]>([
-    ...languages.map(({ id, title, subtitle }, key) => ({
-      key,
-      id,
-      title,
-      subtitle: subtitle ?? "",
-    })),
-    ...(hasNewRow ? [{ key: languages.length, title: "", subtitle: "" }] : []),
-  ]);
+  const [rows, setRows] = useState<Language[]>(
+    languages.length === 0
+      ? [{ key: 0, title: "", subtitle: "" }]
+      : languages.map(({ id, title, subtitle }, key) => ({
+          key,
+          id,
+          title,
+          subtitle: subtitle ?? "",
+        })),
+  );
   const addButton = useRef<HTMLButtonElement>(null);
   const deleted = languages.filter(
     ({ id }) => !rows.some((row) => row.id === id),

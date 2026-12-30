@@ -1,6 +1,6 @@
 import { randomInt } from "node:crypto";
 import { type BrowserContext, expect, type Page, test } from "@playwright/test";
-import { and, asc, eq, like } from "drizzle-orm";
+import { asc, eq, like } from "drizzle-orm";
 import { db } from "../src/db";
 import { profileItems, profiles, sessions, users } from "../src/db/schema";
 import { signInAs } from "./sign-in";
@@ -324,7 +324,77 @@ test("setiap hapusan bisa diurungkan ke tempat semula", async ({
   await save(page);
   await undo("Inggris dihapus");
   await expect(page.getByText("Indonesia dan Inggris")).toBeVisible();
+  await press(page, "Ubah bahasa");
+  await press(page, "Hapus Indonesia");
+  await press(page, "Hapus Inggris");
+  await save(page);
+  await undo("Indonesia dan Inggris dihapus");
+  await expect(page.getByText("Indonesia dan Inggris")).toBeVisible();
   expect(await titles(userId, "language")).toEqual(["Indonesia", "Inggris"]);
+});
+
+test("panel menampilkan isi terbaru tanpa memuat ulang halaman", async ({
+  page,
+  context,
+}) => {
+  const userId = await signIn(context);
+  await db.insert(profileItems).values([
+    { userId, kind: "summary", title: "Ringkasanku" },
+    { userId, kind: "language", title: "Indonesia", subtitle: "Ibu" },
+  ]);
+  await open(page);
+
+  const languages = async () =>
+    (await itemsOf(userId))
+      .filter(({ kind, deletedAt }) => kind === "language" && !deletedAt)
+      .map(({ title, subtitle }) => `${title}: ${subtitle}`);
+  const names = () => panel(page).getByLabel("Bahasa", { exact: true });
+  const levels = () => panel(page).getByLabel("Kemampuan");
+  const addLanguage = async (name: string, level: string) => {
+    await page.getByRole("button", { name: "Tambah bahasa" }).click();
+    await expect(names()).toHaveValue("");
+    await names().fill(name);
+    await levels().fill(level);
+    await save(page);
+    await expect(panel(page)).toBeHidden();
+  };
+
+  await addLanguage("Inggris", "Menengah");
+  await press(page, "Ubah bahasa");
+  await expect(names()).toHaveCount(2);
+  await expect(names().last()).toHaveValue("Inggris");
+  await levels().last().fill("Lancar");
+  await save(page);
+  await expect(shown(page, "Ibu, Lancar")).toBeVisible();
+
+  await addLanguage("Jepang", "Dasar");
+  await expect(shown(page, "Ibu, Lancar, Dasar")).toBeVisible();
+  expect(await languages()).toEqual([
+    "Indonesia: Ibu",
+    "Inggris: Lancar",
+    "Jepang: Dasar",
+  ]);
+
+  await press(page, "Hapus Indonesia, Inggris, dan Jepang");
+  await expect(shown(page, "Ibu, Lancar, Dasar")).toBeHidden();
+  await addLanguage("Korea", "Dasar");
+  await expect(shown(page, "Korea")).toBeVisible();
+  expect(await languages()).toEqual(["Korea: Dasar"]);
+
+  await press(page, "Hapus Ringkasan");
+  await press(page, "Isi ringkasan");
+  await expect(panel(page).getByRole("textbox")).toHaveValue("");
+  await press(page, "Batal");
+
+  // Dihapus dari tab lain saat panelnya terbuka
+  await press(page, "Ubah bahasa");
+  await db
+    .update(profileItems)
+    .set({ deletedAt: new Date() })
+    .where(eq(profileItems.userId, userId));
+  await save(page);
+  await expect(panel(page).getByText(/^Belum tersimpan/)).toBeVisible();
+  expect(await languages()).toEqual([]);
 });
 
 test("poin baru dan hapus bisa dipakai dengan keyboard", async ({
@@ -401,10 +471,7 @@ test("isi orang lain tidak bisa diubah atau dihapus", async ({
   await press(page, "Hapus pengalaman ini");
   await expect(page.getByText("Punyaku gagal dihapus")).toBeVisible();
   expect(
-    await db
-      .select()
-      .from(profileItems)
-      .where(and(eq(profileItems.id, item.id))),
+    await db.select().from(profileItems).where(eq(profileItems.id, item.id)),
   ).toEqual([item]);
 });
 
