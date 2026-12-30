@@ -359,7 +359,7 @@ Web Developer >> Sep. 2023 Mar. 2024
       subtitle: "Himpunan Rekaan",
       startMonth: "2023-09",
       endMonth: "2024-03",
-      bullets: ["Seoul, Korea", "Membuat situs"],
+      bullets: ["Membuat situs"],
     },
   ]);
 });
@@ -403,5 +403,108 @@ test("kata biasa tidak dianggap keahlian, dan teksnya tidak hilang", () => {
     "Excel",
     "C++",
     "Node.js",
+  ]);
+});
+
+test("alamat tanpa kata “alamat” tidak menjadi poin, nama tempat, atau keahlian", () => {
+  const { skills, items, unclear } = read(`
+Pengalaman Kerja
+Kasir >> Jan 2025 - Mar 2025
+PT Contoh Rekaan
+• Melayani 40 pembeli
+Karang Tengah 14, Wonosari, Gunungkidul
+Telp. rumah 765-4321
+Teknisi >> Jan 2024 - Mar 2024
+PT Rekaan Jaya
+• Merakit komputer
+Permata Indah D-12
+Keahlian
+Canva, Melukis
+Permata Indah D-12
+Sukabumi, 2 Desember 2026
+Budi Rekaan`);
+
+  expect(items.map(({ title, bullets }) => [title, bullets])).toEqual([
+    ["Kasir", ["Melayani 40 pembeli"]],
+    ["Teknisi", ["Merakit komputer"]],
+  ]);
+  expect(skills).toEqual(["Canva", "Melukis"]);
+  expect(JSON.stringify(unclear)).not.toContain("765");
+  expect(unclear).toEqual([
+    {
+      heading: "Pengalaman Kerja, Kasir",
+      lines: ["Karang Tengah 14, Wonosari, Gunungkidul"],
+    },
+    { heading: "Pengalaman Kerja, Teknisi", lines: ["Permata Indah D-12"] },
+    {
+      heading: "Keahlian",
+      lines: [
+        "Permata Indah D-12",
+        "Sukabumi",
+        "2 Desember 2026",
+        "Budi Rekaan",
+      ],
+    },
+  ]);
+});
+
+test("alamat di bawah ringkasan dan daftar keahlian ditampilkan, tidak disimpan", () => {
+  const { skills, items, unclear } = read(`
+Ringkasan
+Mahasiswa yang suka membuat web.
+Dk. Ngemplak, Sleman
+Keahlian
+Figma, Python, S3
+Pasar Minggu, Jakarta Selatan`);
+
+  expect(skills).toEqual(["Figma", "Python", "S3"]);
+  expect(items.map(({ title }) => title)).toEqual([
+    "Mahasiswa yang suka membuat web.",
+  ]);
+  expect(unclear).toEqual([
+    { heading: "Ringkasan", lines: ["Dk. Ngemplak, Sleman"] },
+    { heading: "Keahlian", lines: ["Pasar Minggu", "Jakarta Selatan"] },
+  ]);
+});
+
+test("tempat kerja yang tidak tertulis tidak diambil dari pekerjaan sebelumnya", () => {
+  const { items } = read(`
+Work Experience
+Hardware Intern >> Jan 2025 - Mar 2025
+PT Sample Elektronika, East Java
+• Tested boards
+Freelance Arduino Tutor >> Jan 2024 - Mar 2024
+• Taught 12 students`);
+
+  expect(items.map(({ title, subtitle }) => [title, subtitle])).toEqual([
+    ["Hardware Intern", "PT Sample Elektronika"],
+    ["Freelance Arduino Tutor", ""],
+  ]);
+});
+
+test("judul berhuruf renggang dan nama provinsi tidak menjadi keahlian", () => {
+  expect(
+    read(`
+P R O J E C T S
+Kost Finder >> Jan 2025 - Mar 2025
+• Listed 40 rooms in East Java`).skills,
+  ).toEqual([]);
+});
+
+test("baris yang terpotong tanda hubung disambung, dan isinya tidak hilang", () => {
+  expect(
+    read(`
+Penghargaan
+Juara Harapan 1 Lomba Aplikasi, Universitas Rekaan, Novem-
+ber 2025`).items,
+  ).toEqual([
+    {
+      ...item,
+      kind: "custom",
+      section: "Prestasi",
+      title: "Juara Harapan 1 Lomba Aplikasi",
+      subtitle: "Universitas Rekaan",
+      startMonth: "2025-11",
+    },
   ]);
 });

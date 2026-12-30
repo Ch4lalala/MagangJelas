@@ -61,7 +61,7 @@ const weakWords: Record<string, SectionKind> = {
   career: "experience",
 };
 const fillers = new Set(
-  "riwayat latar belakang kerja profesional professional work working history background relevant relevan and dan atau or of teknis technical tech soft hard core key utama saya me diri singkat formal non lain lainnya additional other tambahan my personal pribadi selected related area bidang field campus kampus".split(
+  "riwayat latar belakang kerja profesional professional nonformal work working history background relevant relevan and dan atau or of teknis technical tech soft hard core key utama saya me diri singkat formal non lain lainnya additional other tambahan my personal pribadi selected related area bidang field campus kampus".split(
     " ",
   ),
 );
@@ -108,6 +108,11 @@ export function headingOf(line: string): Heading | null {
     : lower.split(/[^\p{L}]+/u).filter(Boolean);
   if (!words || words.length > 6) return null;
   if (words.some((word) => !allWords.includes(word))) return null;
+
+  // Pendidikan nonformal berisi kursus, bukan kampus
+  if (/^pendidikan non-?\s?formal$/.test(lower)) {
+    return { kinds: ["custom"], name: "Pelatihan" };
+  }
 
   const found = words.flatMap((word) => {
     const kind = kindOf.get(word);

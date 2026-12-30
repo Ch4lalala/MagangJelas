@@ -25,6 +25,7 @@ const cv = `
   <p>Frontend Intern | Jan 2026 - Jun 2026</p>
   <p>PT Contoh, Jl. Sudirman No. 5 (0813–1111–2222)</p>
   <ul><li>Membuat halaman dengan ReactJS</li></ul>
+  <p>Karang Tengah 14, Wonosari, Gunungkidul</p>
   <p>Asisten Praktikum | Feb 2025 - Jun 2025</p>
   <p>Universitas Rekaan</p>
   <h2>Projects</h2>
@@ -92,7 +93,8 @@ test("CV dibaca, diperiksa, baru disimpan tanpa nomor HP dan alamat", async ({
   await expect(panel(page).getByText("4 keahlian ditemukan")).toBeVisible();
   for (const text of [
     "sejak Sep 2023",
-    "PT Contoh, Jan sampai Jun 2026",
+    "PT Contoh, Jan sampai Jun 2026, 1 poin penjelasan",
+    "Karang Tengah 14, Wonosari, Gunungkidul",
     "Himpunan Rekaan, di CV tertulis 2024",
     "Kursus Rekaan, Agu 2025",
     "Bersepeda, hubungi",
@@ -210,6 +212,7 @@ test("CV dibaca, diperiksa, baru disimpan tanpa nomor HP dan alamat", async ({
     "11530",
     "2003",
     "Griya",
+    "Wonosari",
     "Bersepeda",
   ]) {
     expect(everything).not.toContain(secret);

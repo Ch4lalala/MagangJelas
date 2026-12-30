@@ -360,7 +360,7 @@ function ReviewForm({
             {items
               .filter((item) => headingOf(item) === name)
               .map((item) => {
-                const { key, kind, title, writtenPeriod } = item;
+                const { key, kind, title, bullets, writtenPeriod } = item;
                 const isSummary = kind === "summary";
                 return (
                   <Row
@@ -372,6 +372,8 @@ function ReviewForm({
                         : [
                             itemText(item),
                             writtenPeriod && `di CV tertulis ${writtenPeriod}`,
+                            bullets.length > 0 &&
+                              `${bullets.length} poin penjelasan`,
                           ]
                             .filter(Boolean)
                             .join(", ")

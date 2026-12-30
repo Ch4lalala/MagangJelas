@@ -109,15 +109,19 @@ function periodIn(text: string, isAnyDate = false) {
 
 // Nomor HP dikenali dari banyaknya angka, karena pemisahnya bisa strip panjang, garis miring, atau titik.
 // Perum Bulog dan sejenisnya nama perusahaan, bukan perumahan
-const phonePattern = String.raw`(?:(?<!\p{L})(?:telp|telepon|tel|phone|mobile|hp|wa|whatsapp)[\s.:/]*)*([(+]*\d(?:[^\p{L}\d\t]{0,4}\d){7,}\)?)`;
-const homePattern = String.raw`\S+@\S+|${phonePattern}|(?<!\d)\d{5}(?!\d)|(?<!\p{L})(?:perum(?! (?:bulog|peruri|damri|perhutani|perumnas|lkbn|jasa tirta))|perumahan|komplek|kompleks|kavling|dusun|dsn|kec(?:amatan)?|kel(?:urahan)?|kab(?:upaten)?|rt|rw|kode pos)(?!\p{L}).*|(?<!\p{L})(?:alamat|address|domisili|domicile|tempat tinggal)(?: \p{L}+)?\s*[:\t].*|^[^\p{L}\d]*(?:alamat|domisili)(?!\p{L}).*`;
+const phoneLabel = String.raw`(?<!\p{L})(?:telp|telepon|tel|phone|mobile|hp|wa|whatsapp)(?!\p{L})[\s.:/]*(?:(?:rumah|home)[\s.:/]*)?`;
+// Nomor rumah tanpa kode area hanya tujuh angka, jadi dikenali dari labelnya
+const phonePattern = String.raw`(?:${phoneLabel})*([(+]*\d(?:[^\p{L}\d\t]{0,4}\d){7,}\)?)|(?:${phoneLabel})+([(+]*\d(?:[^\p{L}\d\t]{0,4}\d){4,}\)?)`;
+// “Dinas Kominfo Kabupaten Contoh” nama tempat kerja, bukan alamat
+const officePattern = String.raw`(?<!(?<!\p{L})(?:dinas|badan|kantor|pemerintah|rsud|kecamatan)(?!\p{L})[^\t|·,;]*)`;
+const homePattern = String.raw`\S+@\S+|${phonePattern}|(?<!\d)\d{5}(?!\d)|(?<!\p{L})(?:perum(?! (?:bulog|peruri|damri|perhutani|perumnas|lkbn|jasa tirta))|perumahan|komplek|kompleks|kavling|dusun|dsn|rt|rw|kode pos)(?!\p{L}).*|${officePattern}(?<!\p{L})(?:kec(?:amatan)?|kel(?:urahan)?|kab(?:upaten)?)(?!\p{L}).*|(?<!\p{L})(?:alamat|address|domisili|domicile|tempat tinggal)(?: \p{L}+)?\s*[:\t].*|^[^\p{L}\d]*(?:alamat|domisili)(?!\p{L}).*`;
 const contactPattern = new RegExp(
   String.raw`${homePattern}|(?:https?:\/\/|www\.)\S+|(?<!\p{L})(?:jl|jln|jalan|gg|gang|no\.?\s*\d+)(?!\p{L}).*`,
   "giu",
 );
 const hasHome = (text: string) => new RegExp(homePattern, "iu").test(text);
 const addressWords =
-  /(?<!\p{L})(?:desa|kampung|kp|griya|blok|block|asrama|kost?|apartemen|apartment|rusun\p{L}*|cluster|villa|residence|regency|estate|street|avenue|road)(?!\p{L})/iu;
+  /(?<!\p{L})(?:desa|ds|dukuh|dk|kampung|kp|nagari|banjar|puri|graha|griya|blok|block|asrama|kost?|apartemen|apartment|rusun\p{L}*|cluster|villa|residence|regency|estate|street|avenue|road)(?!\p{L})/iu;
 const placeWords =
   /(?<!\p{L})(?:indonesia|remote|hybrid|on-?site|wfo|wfh|kota|city|dki|(?:west|east|central|south|north) java|jawa (?:barat|timur|tengah)|banten|bali|sumatera utara|sulawesi selatan)(?!\p{L})/giu;
 
@@ -137,9 +141,9 @@ function tidy(text: string) {
 }
 
 const placeOfWork =
-  /(?<!\p{L})(pt|cv|tbk|inc|ltd|llc|corp|universit(?:as|y)|institut|politeknik|bank|dinas|kementerian|badan|yayasan|himpunan|studio|lab(?:oratorium)?|company|kantor|pemerintah|group|startup|club|community|komunitas)(?!\p{L})/iu;
+  /(?<!\p{L})(pt|cv|tbk|inc|ltd|llc|corp|universit(?:as|y)|institut|politeknik|institute|bank|dinas|kementerian|badan|yayasan|himpunan|studio|lab(?:oratorium)?|company|kantor|pemerintah|group|startup|club|community|komunitas)(?!\p{L})/iu;
 const roleOfWork =
-  /(?<!\p{L})(interns?|internship|magang|developer|engineer|programmer|asisten|assistant|staff?|analyst|analis|designer|desainer|freelancer?|tester|qa|admin|manager|lead|mentor|tutor|teknisi|technician|support|specialist|officer|frontend|front-end|backend|back-end|full-?stack)(?!\p{L})/iu;
+  /(?<!\p{L})(interns?|internship|magang|praktik kerja|kerja praktik|pkl|developer|engineer|programmer|asisten|assistant|staff?|analyst|analis|designer|desainer|freelancer?|tester|qa|admin|manager|lead|mentor|tutor|teknisi|technician|support|specialist|officer|frontend|front-end|backend|back-end|full-?stack)(?!\p{L})/iu;
 
 const isWork = (text: string) =>
   placeOfWork.test(text) || roleOfWork.test(text);
@@ -154,10 +158,10 @@ const streetPattern =
 const withoutContact = (text: string) =>
   text
     .replace(/\S+@\S+/g, "")
-    .replace(new RegExp(phonePattern, "giu"), (written, digits: string) =>
-      digits
+    .replace(new RegExp(phonePattern, "giu"), (written, long, short) =>
+      (long ?? short)
         .split(/\s+(?:[-–—]\s+)?|[–—]/)
-        .every((part) => plainNumber.test(part))
+        .every((part: string) => plainNumber.test(part))
         ? written
         : "",
     )
@@ -183,6 +187,37 @@ type Row = {
 
 const LONG_TEXT = 110;
 
+// Kalimat penjelasan diawali kata kerja, atau berisi kata sambung. Yang bukan bisa jadi potongan alamat
+const verbPattern =
+  /^(?:(?:me[mnlrywg]|ber|di|ter)\p{Ll}{3,}|\p{L}{2,}(?:ed|ing)|built|led|wrote|made|won|ran|taught|cut|held|kept|gave|grew|sold|set|got|took)(?!\p{L})/iu;
+const connectorPattern =
+  /(?<!\p{L})(?:dan|dengan|untuk|yang|oleh|sebagai|menjadi|dari|dalam|and|with|for|the|to|of|by|from|using)(?!\p{L})/u;
+const homeWords =
+  /^[^\p{L}]*(?:rumah|asal|home|telp|hp|wa)(?!\p{L})|(?<!\p{L})(?:tinggal di|lives? in|living in)(?!\p{L})/iu;
+const isSentence = (text: string) =>
+  !homeWords.test(text) &&
+  (connectorPattern.test(text) ||
+    (text.match(/\s\p{Ll}{3,}/gu)?.length ?? 0) >
+      (text.endsWith(".") ? 1 : 2) ||
+    (verbPattern.test(text) &&
+      (/\s\p{Ll}{3,}/u.test(text) || readSkills(text, []).length > 0)));
+
+const isPoint = (text: string) =>
+  isSentence(text) ||
+  (!homeWords.test(text) && (isWork(text) || readSkills(text, []).length > 0));
+
+// “Permata Indah D-12” atau “Karang Tengah 14, Wonosari, Gunungkidul”
+const isLikeAddress = (text: string) =>
+  !isWork(text) &&
+  !schoolWords.test(text) &&
+  readSkills(text, []).length === 0 &&
+  !/^(?:juara|peringkat|kelompok|kelas|angkatan|batch|level|top|rank)(?!\p{L})/iu.test(
+    text,
+  ) &&
+  /(?<![\p{L}\d])[A-Z]{1,2}[-. ]?\d{1,3}(?:\/\d+)?(?![\p{L}\d])|^\p{Lu}\p{L}+(?: \p{L}+){0,3} \d{1,3}(?:,| \p{Lu}|$)|,.+,/u.test(
+    text,
+  );
+
 // Kalimat yang terpotong di tepi kanan disambung lagi
 function joinWrapped({ lines, right }: Section): Row[] {
   const rows: Row[] = [];
@@ -192,7 +227,10 @@ function joinWrapped({ lines, right }: Section): Row[] {
     const { text, x, endX = 0, style = "" } = line;
     const row = rows.at(-1);
     const isBullet = bullet.test(text);
+    const isCut =
+      last?.style === line.style && /\p{Ll}-$/u.test(last?.text ?? "");
     const isFull =
+      !verbPattern.test(/^\p{Lu}/u.test(text) ? text : "") &&
       last?.endX &&
       last.style === line.style &&
       !last.text.includes("\t") &&
@@ -203,11 +241,15 @@ function joinWrapped({ lines, right }: Section): Row[] {
       last.endX + (text.split(" ")[0].length + 1) * ((endX - x) / text.length) >
         right;
     // Sambungan poin menjorok lebih dalam daripada tanda poinnya
-    if (row && !isBullet && (x > bulletX + 1 || isFull)) {
+    if (
+      row &&
+      !isBullet &&
+      (x > bulletX + 1 || isFull || (isCut && /^\p{Ll}/u.test(text)))
+    ) {
       row.text = /\p{Ll}-$/u.test(row.text)
         ? row.text.slice(0, -1) + text
         : `${row.text} ${text}`;
-      row.isLong = true;
+      row.isLong = row.text.length > LONG_TEXT || !periodIn(row.text);
     } else {
       bulletX = isBullet ? x : Number.POSITIVE_INFINITY;
       rows.push({
@@ -231,12 +273,20 @@ const cityOf = (text: string) =>
 const urlPattern =
   /(?:https?:\/\/|www\.|(?:github|gitlab|behance|figma)\.\w+\/)[^\s|,()]+/i;
 
-function partsOf(text: string, isNearHome = hasHome(text)) {
+function partsOf(
+  text: string,
+  isNearHome = hasHome(text),
+  isProjectName = false,
+) {
   const pieces = text
     .replace(contactPattern, "\t")
     .split(/(,\s*|\t|\s[|•·–—-]\s)/);
   const address = pieces.findIndex(
-    (piece) => addressWords.test(piece) && !isWork(piece),
+    (piece, index) =>
+      addressWords.test(piece) &&
+      !isWork(piece) &&
+      // “Kost Finder” nama aplikasi, bukan alamat kos
+      !(isProjectName && index === 0 && !/\d/.test(text)),
   );
   return (
     pieces
@@ -388,9 +438,12 @@ function readEntry(
     }
     url ||= urlPattern.exec(row.text)?.[0] ?? "";
     const text = (found?.rest ?? row.text).replace(urlPattern, "\t");
-    if (!isNear) location ||= cityOf(text);
-    const parts = partsOf(text, isNear);
-    names.push(...parts);
+    if (!isNear && !isLikeAddress(text)) location ||= cityOf(text);
+    const parts = partsOf(text, isNear, kind === "project" && index === 0);
+    for (const part of parts) {
+      if (names.length > 0 && isLikeAddress(part)) rest.push(part);
+      else names.push(part);
+    }
     if (isNear && parts.length === 0) rest.push(text);
     if (found) own.push(...parts);
     period ??= found;
@@ -398,11 +451,25 @@ function readEntry(
 
   const bullets = rows.slice(index).flatMap((row, order) => {
     const isLeak = !row.isBullet && isNearHome(rows, index + order);
-    const text = withoutContact(row.text);
-    if (!isLeak || (isWork(text) && !isHomeRow(row))) return text || [];
-    rest.push(text);
-    return [];
+    // Kolom di sebelahnya bisa ikut terbaca di baris yang sama
+    return row.text.split("\t").flatMap((part, place) => {
+      const text = withoutContact(part);
+      const isOwn = row.isBullet || (!isDateFirst && row.x > rows[0].x + 8);
+      const isSure =
+        place === 0 && isOwn && !isLeak
+          ? isPoint(text) || !(isLikeAddress(text) || isPlace(text))
+          : isPoint(text) && (!isLeak || (isWork(text) && !isHomeRow(row)));
+      if (isSure) return text || [];
+      rest.push(text);
+      return [];
+    });
   });
+  const pointsOf = (extra: string[]) => {
+    const text = extra.join(", ");
+    if (!text || isPoint(text)) return text ? [text, ...bullets] : bullets;
+    rest.unshift(...extra);
+    return bullets;
+  };
   const item = { ...emptyCvItem, kind, location, ...period?.dates };
   if (names.length === 1 && kind !== "project") {
     // “IT Support, Dinas Contoh” ditulis di satu bagian
@@ -430,10 +497,7 @@ function readEntry(
         endMonth,
         location: "",
         url: kind === "project" ? url : "",
-        bullets: [
-          ...(others.length > 0 ? [others.join(", ")] : []),
-          ...bullets,
-        ],
+        bullets: pointsOf(others),
       },
       rest,
     };
@@ -448,7 +512,10 @@ function readEntry(
       ? place
       : (others.find((name) => roleOfWork.test(name)) ?? place)) ?? "";
   const isSwapped =
-    (placeOfWork.test(first) && !placeOfWork.test(second) && second !== "") ||
+    (!(roleOfWork.test(first) && !roleOfWork.test(second)) &&
+      placeOfWork.test(first) &&
+      !placeOfWork.test(second) &&
+      second !== "") ||
     (!roleOfWork.test(first) && roleOfWork.test(second));
   const extra = others.filter((name) => name !== second);
   return {
@@ -456,7 +523,7 @@ function readEntry(
       ...item,
       title: isSwapped ? second : first,
       subtitle: isSwapped ? first : second,
-      bullets: [...(extra.length > 0 ? [extra.join(", ")] : []), ...bullets],
+      bullets: pointsOf(extra),
     },
     rest,
   };
@@ -514,7 +581,11 @@ function readEducation(rows: Row[]): Parsed[] {
           /^(jurusan|prodi|program studi|major)\s*:?\s*/i,
           "",
         ),
-        location: texts.map(cityOf).find(Boolean) ?? "",
+        location:
+          texts
+            .filter((text) => !isLikeAddress(text))
+            .map(cityOf)
+            .find(Boolean) ?? "",
         gpa: gpa?.replace(".", ",") ?? "",
         ...period?.dates,
       },
@@ -574,6 +645,7 @@ function readLanguages(text: string) {
       .slice(end, found[order + 1]?.index)
       .replace(/^[^\p{L}\d]+|[^\p{L}\d]+$/gu, "")
       .replace(/(?:^|\s)(?:dan|and)$/i, "")
+      .replace(/\([^)]*$/, "$&)")
       .replace(/\s+/g, " ")
       .trim(),
   }));
@@ -581,6 +653,14 @@ function readLanguages(text: string) {
 
 const levelWords =
   /(?<!\p{L})(?:mahir|menengah|dasar|pemula|lanjutan|ahli|fasih|beginner|basic|intermediate|advanced|expert|proficient|fluent|familiar|\d{1,3}\s?%)(?!\p{L})/giu;
+
+const isLikeHome = (text: string) =>
+  isLikeAddress(text) ||
+  homeWords.test(text) ||
+  addressWords.test(text) ||
+  cityIn(text) !== null ||
+  (/\p{L}/u.test(text) && isPlace(text)) ||
+  exactDatePattern.test(text);
 
 // Yang ditulis di bagian Keahlian tetap keahlian, walaupun tidak ada di daftar
 function readSkillList(text: string, listed: string[], isMixed: boolean) {
@@ -598,7 +678,7 @@ function readSkillList(text: string, listed: string[], isMixed: boolean) {
         .replace(levelWords, " ")
         .replace(/\(\s*\)/g, "")
         .replace(/[\s:–—-]+$/, ""),
-    ).replace(/^(?:dan|and|&)\s+|\.$/gi, "");
+    ).replace(/^(?:dan|and|&|menguasai|mampu|bisa)\s+|\.$/gi, "");
     if (!written) continue;
     const known = readSkills(written, listed);
     const rest = known
@@ -623,13 +703,13 @@ function readSkillList(text: string, listed: string[], isMixed: boolean) {
 // “go”, “excel”, dan “express” juga kata biasa kalau hurufnya kecil
 const ordinaryWords = /^(go|excel|spring|swift|rust|express|unity|jest|node)$/;
 
-function readSkills(text: string, listed: string[]) {
+function readSkills(written: string, listed: string[]) {
+  // “East Java” bukan bahasa Java
+  const text = written.replace(placeWords, " ");
   const words = text.match(/[\p{L}\d]+(?:\.[\p{L}\d]+|[+#])*/gu) ?? [];
   const aliases = words.flatMap((word, index) =>
-    [word, `${word} ${words[index + 1]}`].flatMap((written) =>
-      ordinaryWords.test(written)
-        ? []
-        : (skillNames.get(compact(written)) ?? []),
+    [word, `${word} ${words[index + 1]}`].flatMap((name) =>
+      ordinaryWords.test(name) ? [] : (skillNames.get(compact(name)) ?? []),
     ),
   );
   const known = [
@@ -743,8 +823,15 @@ export function readCv(lines: CvLine[], listedSkills: string[]): CvResult {
     }
     if (has("language") || has("skill")) {
       const left: string[] = [];
-      for (const { text } of rows) {
-        const isLabelled = /^(?:bahasa|languages?)\s*:/i.test(text);
+      // Kontak di bawah daftar tidak selalu punya judul sendiri
+      const firstHome = rows.findIndex(isHomeRow);
+      for (const [index, { text }] of rows.entries()) {
+        if (text === nameLine.text) continue;
+        const isAfterHome =
+          isHome(index) || (firstHome >= 0 && index > firstHome);
+        const isLabelled = /^(?:bahasa\s|(?:bahasa|languages?)\s*:)/i.test(
+          text,
+        );
         const found = has("language") || isLabelled ? readLanguages(text) : [];
         const last = items.at(-1);
         if (found.length > 0) items.push(...found);
@@ -752,13 +839,18 @@ export function readCv(lines: CvLine[], listedSkills: string[]): CvResult {
           const read = readSkillList(
             text,
             listedSkills,
-            kinds.length > 1 && !has("language"),
+            isAfterHome ||
+              (kinds.length > 1 && !has("language")) ||
+              (readSkills(text, listedSkills).length === 0 &&
+                text.split(/[,;•·|\t]/).some(isLikeHome)),
           );
           skills.push(...read.skills);
           left.push(...read.unclear);
         } else if (
           last?.kind === "language" &&
           !last.subtitle &&
+          !isAfterHome &&
+          !isLikeHome(text) &&
           text.length <= 40
         ) {
           last.subtitle = text;
@@ -769,15 +861,17 @@ export function readCv(lines: CvLine[], listedSkills: string[]): CvResult {
       // Profil hanya punya satu ringkasan
       leave(name, texts);
     } else if (has("summary")) {
+      const isLeft = ({ text, isLong }: Row, index: number) =>
+        isHome(index) || (!isLong && !isSentence(text) && isLikeHome(text));
       const text = rows
-        .filter((_, index) => !isHome(index))
+        .filter((row, index) => !isLeft(row, index))
         .map(({ text }) => withoutContact(text))
         .filter(Boolean)
         .join("\n");
       if (text) items.push({ ...emptyCvItem, kind: "summary", title: text });
       leave(
         name,
-        rows.flatMap(({ text }, index) => (isHome(index) ? text : [])),
+        rows.filter(isLeft).map(({ text }) => text),
       );
     } else if (has("education") && !has("custom")) {
       const read = readEducation(rows);
@@ -791,7 +885,7 @@ export function readCv(lines: CvLine[], listedSkills: string[]): CvResult {
         rows,
         ({ text }) => periodIn(text, isCustom) !== null,
       );
-      let place = "";
+      leave(name, texts.slice(0, starts[0]));
       for (const group of groupsOf(rows, starts)) {
         const campus = has("education") ? readEducation(group) : [];
         if (campus.length > 0) {
@@ -809,7 +903,14 @@ export function readCv(lines: CvLine[], listedSkills: string[]): CvResult {
               ? "project"
               : "experience";
         const { item, rest } = readEntry(group, kind);
-        if (!item.title) {
+        const isNamed =
+          kind === "custom" || kind === "project"
+            ? item.startMonth || item.writtenPeriod
+            : isWork(item.title);
+        const isAddress =
+          !isNamed &&
+          (isLikeAddress(item.title) || addressWords.test(item.title));
+        if (!item.title || isAddress) {
           leave(
             name,
             group.map(({ text }) => text),
@@ -817,16 +918,16 @@ export function readCv(lines: CvLine[], listedSkills: string[]): CvResult {
           continue;
         }
         leave(`${name}, ${item.title}`, rest);
-        if (kind !== "custom" && kind !== "project") {
-          item.subtitle ||= place;
-          place = item.subtitle;
-        }
         items.push({ ...item, section: isCustom ? name.slice(0, 60) : "" });
       }
     }
   }
 
-  const everything = lines.map(({ text }) => text).join("\n");
+  // “P R O J E C T S” bukan TypeScript
+  const everything = lines
+    .filter(({ text }) => !headingOf(text) && !isPersonal(text))
+    .map(({ text }) => text)
+    .join("\n");
   return {
     skills: [
       ...new Map(
