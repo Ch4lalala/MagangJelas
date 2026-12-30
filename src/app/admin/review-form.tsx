@@ -71,6 +71,13 @@ export function ReviewForm({
         onBlur={(event) => {
           if (isTyped(event.target)) save(new FormData(event.currentTarget));
         }}
+        onKeyDown={(event) => {
+          // Bawaan browser, Enter di kolom isian menekan tombol Setujui
+          if (event.key !== "Enter") return;
+          if (!(event.target instanceof HTMLInputElement)) return;
+          event.preventDefault();
+          save(new FormData(event.currentTarget));
+        }}
         className="flex flex-col gap-5"
       >
         <input type="hidden" name="id" value={job.id} />

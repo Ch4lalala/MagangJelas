@@ -907,6 +907,34 @@ test("email di antrean wajib lengkap, dan tidak ditimpa worker", async ({
   expect(await listLiveJobs(saved.companyId)).toMatchObject([{ id: job.id }]);
 });
 
+test("Enter di antrean hanya menyimpan, tidak menayangkan", async ({
+  page,
+}) => {
+  const job = await insertJob("Enter");
+  await signIn(page);
+  await page.goto(`/admin?lowongan=${job.id}`);
+  await page.getByRole("radio", { name: "Email" }).check({ force: true });
+  await page.keyboard.press("Enter");
+  await page.getByLabel("Kepada").fill("hrd@enter.example");
+  await page.keyboard.press("Enter");
+  await expect
+    .poll(async () => (await savedJob(job.id)).applyEmail)
+    .toBe("hrd@enter.example");
+  await page.getByLabel("Subjek").fill("Magang - [Nama kamu]");
+  await page.keyboard.press("Enter");
+  await expect
+    .poll(async () => (await savedJob(job.id)).applySubject)
+    .toBe("Magang - [Nama kamu]");
+  await expect(page).toHaveURL(`/admin?lowongan=${job.id}`);
+  expect((await savedJob(job.id)).status).toBe("pending");
+
+  await page.getByRole("button", { name: "Setujui dan tampilkan" }).focus();
+  await page.keyboard.press("Enter");
+  await expect
+    .poll(async () => (await savedJob(job.id)).status)
+    .toBe("published");
+});
+
 test("WFH Indonesia dan WFH global bisa dipilih di antrean", async ({
   page,
 }) => {
