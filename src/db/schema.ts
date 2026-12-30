@@ -181,12 +181,6 @@ export const reports = pgTable("reports", {
   resolvedAt: timestamptz(),
 });
 
-export const exchangeRates = pgTable("exchange_rates", {
-  currency: text().primaryKey(),
-  rateToIdr: numeric().notNull(),
-  updatedAt: timestamptz().notNull().defaultNow(),
-});
-
 export const aiUsage = pgTable("ai_usage", {
   id: id(),
   jobId: integer().references(() => jobs.id),

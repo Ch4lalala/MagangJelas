@@ -3,7 +3,7 @@ import { slugify } from "../lib/slug.ts";
 import { dateInWib } from "../lib/wib.ts";
 import { assertLocalDatabase } from "./assert-local-database.ts";
 import { db } from "./index.ts";
-import { companies, exchangeRates, jobs } from "./schema.ts";
+import { companies, jobs } from "./schema.ts";
 import { sampleCompanies, sampleJobs } from "./seed-data.ts";
 
 assertLocalDatabase(process.env.DATABASE_URL);
@@ -12,7 +12,7 @@ const daysFromNow = (days: number) => new Date(Date.now() + days * 86_400_000);
 
 await db.transaction(async (tx) => {
   await tx.execute(
-    sql`truncate ${companies}, ${jobs}, ${exchangeRates} restart identity cascade`,
+    sql`truncate ${companies}, ${jobs} restart identity cascade`,
   );
 
   const savedCompanies = await tx
@@ -74,11 +74,6 @@ await db.transaction(async (tx) => {
       },
     ),
   );
-
-  await tx.insert(exchangeRates).values([
-    { currency: "USD", rateToIdr: "16000" },
-    { currency: "SGD", rateToIdr: "12500" },
-  ]);
 });
 
 console.log(

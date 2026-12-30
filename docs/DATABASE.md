@@ -58,10 +58,6 @@ Status `published` hanya bisa diberikan lewat tindakan setuju oleh admin. Worker
 
 Jangan menyimpan alamat IP pelapor. Batas spam memakai hash yang berganti setiap hari.
 
-### exchange_rates
-
-`currency`, `rate_to_idr`, `updated_at`. Hanya untuk saringan dan urutan Bayaran.
-
 ### ai_usage
 
 `job_id`, `input_tokens`, `output_tokens`, `cost_usd`, `is_initial_fill`, `created_at`. Dijumlahkan per bulan untuk batas biaya. Pengisian awal dijumlahkan sendiri lewat `is_initial_fill`. `job_id` kosong kalau lowongannya dibuang, karena biayanya tetap dihitung.

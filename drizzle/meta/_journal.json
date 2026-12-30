@@ -43,6 +43,13 @@
       "when": 1798470011715,
       "tag": "0005_posted_at",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1798588984177,
+      "tag": "0006_drop_exchange_rates",
+      "breakpoints": true
     }
   ]
 }
