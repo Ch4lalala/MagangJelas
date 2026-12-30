@@ -3,11 +3,18 @@ import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { nextCookies } from "better-auth/next-js";
 import { magicLink } from "better-auth/plugins";
+import { sql } from "drizzle-orm";
 import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 import { cache } from "react";
 import { db } from "@/db";
-import { accounts, sessions, users, verifications } from "@/db/schema";
+import {
+  accounts,
+  emailLog,
+  sessions,
+  users,
+  verifications,
+} from "@/db/schema";
 import { sendEmail } from "./email";
 import { logError } from "./log-error";
 
@@ -64,6 +71,13 @@ export const auth = betterAuth({
           subject: "Tautan masuk MagangJelas",
           text: `Buka tautan ini untuk masuk ke MagangJelas:\n\n${url}\n\nTautannya berlaku 15 menit dan hanya bisa dipakai sekali. Kalau kamu tidak memintanya, abaikan email ini.`,
         });
+        await db
+          .insert(emailLog)
+          .values({
+            kind: "login",
+            userId: sql`(select ${users.id} from ${users} where ${users.email} = ${email})`,
+          })
+          .catch((error) => logError("Catatan email gagal disimpan", error));
       },
     }),
     nextCookies(),

@@ -1,4 +1,4 @@
-import { createHmac, randomInt, randomUUID } from "node:crypto";
+import { randomInt } from "node:crypto";
 import {
   type BrowserContext,
   expect,
@@ -10,40 +10,21 @@ import { and, asc, eq, like, sql } from "drizzle-orm";
 import { db } from "../src/db";
 import { isOpen } from "../src/db/jobs";
 import { jobs, savedJobs, sessions, users } from "../src/db/schema";
+import { signInAs } from "./sign-in";
 
-const secret = process.env.BETTER_AUTH_SECRET ?? "";
 const mark = `simpan.${randomInt(1e9)}`;
 
-test.skip(!secret, "BETTER_AUTH_SECRET belum diisi di .env");
+test.skip(
+  !process.env.BETTER_AUTH_SECRET,
+  "BETTER_AUTH_SECRET belum diisi di .env",
+);
 
 test.afterAll(async () => {
   await db.delete(users).where(like(users.email, `${mark}.%`));
 });
 
-// Login lewat email sudah diuji di login.spec.ts, jadi di sini sesinya dibuat langsung
-async function signIn(context: BrowserContext) {
-  const [id, token] = [randomUUID(), randomUUID()];
-  await db
-    .insert(users)
-    .values({ id, name: "Budi", email: `${mark}.${id}@example.com` });
-  await db.insert(sessions).values({
-    id,
-    token,
-    userId: id,
-    expiresAt: new Date(Date.now() + 7 * 86_400_000),
-  });
-  const signature = createHmac("sha256", secret).update(token).digest("base64");
-  await context.addCookies([
-    {
-      name: "better-auth.session_token",
-      value: encodeURIComponent(`${token}.${signature}`),
-      domain: "localhost",
-      path: "/",
-      httpOnly: true,
-    },
-  ]);
-  return id;
-}
+const signIn = (context: BrowserContext) =>
+  signInAs(context, `${mark}.${randomInt(1e9)}@example.com`);
 
 async function saveThree(userId: string) {
   const found = await db

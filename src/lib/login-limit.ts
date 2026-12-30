@@ -5,11 +5,14 @@ import { loginAttempts } from "@/db/schema";
 
 const MAX_ATTEMPTS = 5;
 
-export async function takeLoginSlot(sender: string) {
-  // Alamat IP dan email tidak disimpan. Tanpa kunci rahasianya, hash ini tidak bisa ditebak balik
-  const networkHash = createHmac("sha256", process.env.BETTER_AUTH_SECRET ?? "")
+// Alamat IP dan email tidak disimpan. Tanpa kunci rahasianya, hash ini tidak bisa ditebak balik
+export const hashSender = (sender: string) =>
+  createHmac("sha256", process.env.BETTER_AUTH_SECRET ?? "")
     .update(sender)
     .digest("base64");
+
+export async function takeLoginSlot(sender: string) {
+  const networkHash = hashSender(sender);
 
   await db
     .delete(loginAttempts)

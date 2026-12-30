@@ -1,8 +1,8 @@
 "use client";
 
-import { IconX } from "@tabler/icons-react";
 import { useActionState, useState } from "react";
 import { openDialog } from "@/components/open-dialog";
+import { SidePanel } from "@/components/side-panel";
 import type { reportReason } from "@/db/schema";
 import { reportReasonText } from "@/lib/job-text";
 import { type ReportStatus, sendReport } from "./actions";
@@ -65,32 +65,12 @@ export function Report({
       >
         Laporkan lowongan ini
       </button>
-      <dialog
+      <SidePanel
         id={PANEL_ID}
         open={startsOpen}
-        // Panel bisa sudah dibuka tombolnya sebelum JavaScript selesai dimuat
-        suppressHydrationWarning
-        closedby="any"
-        aria-labelledby="report-title"
-        className="fixed inset-y-0 right-0 left-auto m-0 h-dvh max-h-none w-full max-w-[480px] flex-col gap-6 overflow-y-auto wrap-anywhere bg-panel px-5 py-7 text-ink backdrop:bg-ink/40 open:flex sm:px-8"
+        title={isSent ? "Terima kasih" : "Ada yang salah dengan lowongan ini?"}
+        text={jobName}
       >
-        <div className="flex items-start gap-4">
-          <div className="min-w-0 flex-1">
-            <h2 id="report-title" className="text-title">
-              {isSent ? "Terima kasih" : "Ada yang salah dengan lowongan ini?"}
-            </h2>
-            <p className="mt-1.5 text-ink-muted">{jobName}</p>
-          </div>
-          <form method="dialog">
-            <button
-              type="submit"
-              aria-label="Tutup"
-              className="-mt-0.5 -mr-0.5 flex size-11 cursor-pointer items-center justify-center rounded-control"
-            >
-              <IconX size={24} aria-hidden />
-            </button>
-          </form>
-        </div>
         <p
           role="status"
           className={`empty:hidden ${isSent ? "" : "font-bold text-danger"}`}
@@ -154,7 +134,7 @@ export function Report({
             </p>
           </form>
         )}
-      </dialog>
+      </SidePanel>
     </>
   );
 }

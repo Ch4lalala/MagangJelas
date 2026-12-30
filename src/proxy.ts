@@ -6,7 +6,7 @@ import { logError } from "./lib/log-error";
 // Halaman di App Router tidak bisa memilih kode 401, 410, atau 429 sendiri
 async function respond(request: NextRequest) {
   const { pathname } = request.nextUrl;
-  if (pathname === "/" || pathname === "/tersimpan") {
+  if (["/", "/tersimpan", "/pengaturan"].includes(pathname)) {
     return NextResponse.next();
   }
   if (pathname === "/masuk/terlalu-sering") {
@@ -48,6 +48,7 @@ export const config = {
   matcher: [
     "/",
     "/tersimpan",
+    "/pengaturan",
     "/lowongan/:slug",
     "/masuk/terlalu-sering",
     "/masuk/perlu-masuk-lagi",

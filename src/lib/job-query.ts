@@ -89,6 +89,14 @@ export const isFiltered = (query: JobQuery) =>
 
 export const resetAll = ({ urut }: JobQuery) => parseJobQuery({ urut });
 
+// Alert hanya berisi lowongan baru, jadi saringan Tayang dan urutannya tidak dipakai
+export const alertQuery = (query: JobQuery): JobQuery => ({
+  ...query,
+  tayang: [],
+  urut: "terbaru",
+  halaman: 1,
+});
+
 export const reset = (query: JobQuery, group: FilterGroup): JobQuery => ({
   ...query,
   [group]: [],

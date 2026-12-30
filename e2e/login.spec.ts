@@ -128,6 +128,7 @@ test("mahasiswa baru mengisi nama, keluar, lalu masuk ke akun yang sama", async 
   await expect(menu).toContainText(email);
   expect((await page.request.get("/admin")).status()).toBe(404);
 
+  await menu.getByRole("link", { name: "Pengaturan" }).click();
   await page.getByRole("button", { name: "Keluar" }).click();
   await expect(
     menu.getByRole("link", { name: "Masuk atau daftar" }),

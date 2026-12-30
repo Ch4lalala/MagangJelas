@@ -1,30 +1,45 @@
-import { IconRefresh, IconSearch } from "@tabler/icons-react";
+import {
+  IconAdjustmentsHorizontal,
+  IconBell,
+  IconRefresh,
+  IconSearch,
+} from "@tabler/icons-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { EmptyState } from "@/components/empty-state";
 import { JobCard } from "@/components/job-card";
 import { SaveJob } from "@/components/save-job";
 import { listOpenJobs } from "@/db/jobs";
+import { getUser, isGoogleReady } from "@/lib/auth";
 import {
+  alertQuery,
   isFiltered,
   jobListHref,
   parseJobQuery,
   resetAll,
 } from "@/lib/job-query";
 import { logError } from "@/lib/log-error";
+import { AlertButton, AlertPanel } from "./create-alert";
 import { FilterBar } from "./filter-bar";
 import { Pagination } from "./pagination";
 
 export const metadata: Metadata = { title: "Lowongan magang IT yang dibayar" };
 
 export default async function JobsPage({ searchParams }: PageProps<"/">) {
-  const query = parseJobQuery(await searchParams);
+  const params = await searchParams;
+  const query = parseJobQuery(params);
+  const user = await getUser();
   const list = await listOpenJobs(query).catch((error) => {
     logError("Daftar lowongan gagal dimuat", error);
     return null;
   });
   const filtered = isFiltered(query);
   const now = new Date();
+  const alertButton = {
+    isLoggedIn: Boolean(user),
+    hasGoogle: isGoogleReady,
+    listHref: jobListHref(query),
+  };
 
   return (
     <main className="flex-1 px-4 pt-6 pb-16 lg:px-10 lg:pt-10">
@@ -34,7 +49,33 @@ export default async function JobsPage({ searchParams }: PageProps<"/">) {
       <p className="mt-2.5 text-ink-muted">
         Semuanya dibayar dan sudah dicek sebelum tampil.
       </p>
-      <FilterBar query={query} options={list?.options}>
+      <FilterBar
+        query={query}
+        options={list?.options}
+        alertLinks={
+          <>
+            <AlertButton
+              {...alertButton}
+              className="flex h-11 items-center gap-2 rounded-control"
+            >
+              <IconBell size={20} aria-hidden className="text-ink-muted" />
+              Buat alert
+            </AlertButton>
+            <Link
+              href="/pengaturan"
+              prefetch={false}
+              className="flex h-11 items-center gap-2 rounded-control"
+            >
+              <IconAdjustmentsHorizontal
+                size={20}
+                aria-hidden
+                className="text-ink-muted"
+              />
+              Kelola alert
+            </Link>
+          </>
+        }
+      >
         {list && (
           <p
             role="status"
@@ -72,16 +113,26 @@ export default async function JobsPage({ searchParams }: PageProps<"/">) {
                 : "Belum ada lowongan yang buka"
             }
             text={
-              filtered ? "Coba hapus sebagian saringan." : "Coba lagi besok."
+              filtered
+                ? "Coba hapus sebagian saringan, atau buat alert supaya kamu dikabari saat ada yang baru."
+                : "Coba lagi besok."
             }
           >
             {filtered && (
-              <Link
-                href={jobListHref(resetAll(query))}
-                className="flex h-12 items-center rounded-control bg-ink px-5 font-bold text-panel"
-              >
-                Reset semua
-              </Link>
+              <div className="flex flex-wrap justify-center gap-3">
+                <AlertButton
+                  {...alertButton}
+                  className="flex h-12 items-center rounded-control border-[1.5px] border-ink px-5 font-bold"
+                >
+                  Buat alert
+                </AlertButton>
+                <Link
+                  href={jobListHref(resetAll(query))}
+                  className="flex h-12 items-center rounded-control bg-ink px-5 font-bold text-panel"
+                >
+                  Reset semua
+                </Link>
+              </div>
             )}
           </EmptyState>
         ) : (
@@ -102,6 +153,14 @@ export default async function JobsPage({ searchParams }: PageProps<"/">) {
           {list.total.toLocaleString("id")}
         </Pagination>
       )}
+      {user ? (
+        <AlertPanel
+          key={jobListHref(alertQuery(query))}
+          query={alertQuery(query)}
+          email={user.email}
+          startsOpen={params.alert === "buat"}
+        />
+      ) : null}
     </main>
   );
 }

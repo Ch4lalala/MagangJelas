@@ -5,14 +5,16 @@ import { lt, sql } from "drizzle-orm";
 import { PgBoss } from "pg-boss";
 import { db } from "../db/index.ts";
 import { aiCost } from "../db/intake.ts";
-import { savedJobs } from "../db/schema.ts";
+import { alerts, savedJobs } from "../db/schema.ts";
 import { sendEmail } from "../lib/email.ts";
 import { logError } from "../lib/log-error.ts";
 import { fetchJobs } from "./fetch-jobs.ts";
+import { sendAlerts } from "./send-alerts.ts";
 
 const FETCH_JOBS = "fetch-jobs";
 const BACKUP = "backup";
 const PURGE = "purge";
+const SEND_ALERTS = "send-alerts";
 const FOUR_HOURS = 4 * 60 * 60;
 const MAX_INITIAL_LINKEDIN = 1000;
 
@@ -20,6 +22,7 @@ const { values: options } = parseArgs({
   options: {
     sekarang: { type: "boolean" },
     "isi-awal": { type: "boolean" },
+    alert: { type: "boolean" },
     batas: {
       type: "string",
       // `npm run isi-awal --batas=50` tanpa `--` di tengah hanya sampai ke sini
@@ -66,12 +69,17 @@ async function backUp() {
 
 // Hitungan urungkan bisa berhenti lebih lama dari 10 detik, jadi diberi jeda satu jam
 async function purge() {
-  await db
-    .delete(savedJobs)
-    .where(lt(savedJobs.deletedAt, sql`now() - interval '1 hour'`));
+  for (const table of [savedJobs, alerts]) {
+    await db
+      .delete(table)
+      .where(lt(table.deletedAt, sql`now() - interval '1 hour'`));
+  }
 }
 
-if (options["isi-awal"] || options.sekarang) {
+if (options.alert) {
+  await sendAlerts();
+  await db.$client.end();
+} else if (options["isi-awal"] || options.sekarang) {
   await (options["isi-awal"] ? fillInitially() : fetchJobs());
   await db.$client.end();
 } else {
@@ -79,7 +87,7 @@ if (options["isi-awal"] || options.sekarang) {
   boss.on("error", (error) => logError("Antrean pekerjaan", error));
 
   await boss.start();
-  for (const queue of [FETCH_JOBS, BACKUP, PURGE]) {
+  for (const queue of [FETCH_JOBS, BACKUP, PURGE, SEND_ALERTS]) {
     await boss.createQueue(queue, {
       policy: "exclusive",
       retryLimit: 0,
@@ -97,6 +105,10 @@ if (options["isi-awal"] || options.sekarang) {
 
   await boss.work(PURGE, purge);
   await boss.schedule(PURGE, "0 * * * *");
+
+  // Sore, supaya lowongan yang disetujui admin hari itu langsung ikut
+  await boss.work(SEND_ALERTS, sendAlerts);
+  await boss.schedule(SEND_ALERTS, "0 17 * * *", null, daily);
 
   await boss.work(FETCH_JOBS, () => fetchJobs());
   if (process.env.SITE_LAUNCHED === "true") {

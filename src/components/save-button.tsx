@@ -1,76 +1,13 @@
 "use client";
 
-import { IconBookmark, IconBookmarkFilled, IconX } from "@tabler/icons-react";
+import { IconBookmark, IconBookmarkFilled } from "@tabler/icons-react";
 import Link from "next/link";
-import {
-  unstable_rethrow,
-  usePathname,
-  useSearchParams,
-} from "next/navigation";
-import {
-  type RefObject,
-  useActionState,
-  useEffect,
-  useRef,
-  useState,
-} from "react";
-import { LoginOptions } from "@/app/masuk/login-form";
+import { usePathname, useSearchParams } from "next/navigation";
+import { useActionState, useRef, useState } from "react";
+import { isDone } from "./is-done";
+import { LoginDialog } from "./login-dialog";
 import { useSetMessage } from "./messages";
 import { save, unsave } from "./save-actions";
-
-async function isDone(action: typeof save, form: FormData) {
-  try {
-    return (await action(null, form)) === "done";
-  } catch (error) {
-    unstable_rethrow(error);
-    return false;
-  }
-}
-
-function LoginDialog({
-  ref,
-  title,
-  query,
-  hasGoogle,
-}: {
-  ref: RefObject<HTMLDialogElement | null>;
-  title: string;
-  query: string;
-  hasGoogle: boolean;
-}) {
-  useEffect(() => ref.current?.showModal(), [ref]);
-
-  return (
-    <dialog
-      ref={ref}
-      closedby="any"
-      aria-labelledby="login-title"
-      className="m-auto w-[calc(100%-2rem)] max-w-[480px] flex-col gap-6 wrap-anywhere rounded-card border border-line bg-panel px-5 py-10 text-ink backdrop:bg-ink/40 open:flex sm:px-10"
-    >
-      <div className="flex flex-col gap-2">
-        <div className="flex items-center gap-4">
-          <h2 id="login-title" className="flex-1 text-title">
-            Masuk untuk menyimpan
-          </h2>
-          <form method="dialog">
-            <button
-              type="submit"
-              aria-label="Tutup"
-              className="-my-1.5 flex size-11 cursor-pointer items-center justify-center rounded-control"
-            >
-              <IconX size={24} aria-hidden />
-            </button>
-          </form>
-        </div>
-        <p className="text-ink-muted">
-          Setelah masuk, {title} langsung tersimpan dan bisa dibuka dari
-          perangkat mana pun.
-        </p>
-      </div>
-      <LoginOptions query={query} hasGoogle={hasGoogle} />
-    </dialog>
-  );
-}
 
 export function SaveButton({
   slug,
@@ -161,7 +98,8 @@ export function SaveButton({
         {isLoginAsked && (
           <LoginDialog
             ref={loginDialog}
-            title={title}
+            title="Masuk untuk menyimpan"
+            text={`Setelah masuk, ${title} langsung tersimpan dan bisa dibuka dari perangkat mana pun.`}
             query={query}
             hasGoogle={hasGoogle}
           />

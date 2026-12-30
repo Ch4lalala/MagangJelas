@@ -40,7 +40,7 @@ import { FilterMenu } from "./filter-menu";
 
 const CITY_SEARCH_FROM = 9;
 
-const groups = {
+export const groups = {
   posisi: { Icon: IconCode, label: "Posisi" },
   mode: { Icon: IconBuilding, label: "Mode kerja" },
   kota: { Icon: IconMapPin, label: "Kota" },
@@ -48,7 +48,7 @@ const groups = {
   lama: { Icon: IconCalendar, label: "Lama magang" },
 };
 
-const optionLabels: Record<string, Record<string, string>> = {
+export const optionLabels: Record<string, Record<string, string>> = {
   posisi: roleGroupText,
   mode: workModeText,
   tayang: {
@@ -79,10 +79,12 @@ const closeMenu = (element: Element) =>
 export function FilterBar({
   query: savedQuery,
   options,
+  alertLinks,
   children,
 }: {
   query: JobQuery;
   options?: FilterOptions;
+  alertLinks: ReactNode;
   children: ReactNode;
 }) {
   const router = useRouter();
@@ -195,8 +197,9 @@ export function FilterBar({
 
   return (
     <div className="mt-6 flex flex-col gap-3">
-      <div className="flex flex-wrap items-center gap-x-7">
+      <div className="flex flex-wrap items-center gap-x-7 max-sm:justify-between max-sm:gap-x-2">
         <SearchBox query={query} onSearch={show} clearLink={link} />
+        {alertLinks}
         {isFiltered(query) ? (
           <Link
             {...link(resetAll(query))}

@@ -14,6 +14,7 @@ import {
   text,
   timestamp,
   unique,
+  uuid,
 } from "drizzle-orm/pg-core";
 
 export const fetchMethod = pgEnum("fetch_method", [
@@ -279,6 +280,38 @@ export const savedJobs = pgTable(
     deletedAt: timestamptz(),
   },
   (saved) => [primaryKey({ columns: [saved.userId, saved.jobId] })],
+);
+
+export const alerts = pgTable(
+  "alerts",
+  {
+    // Ikut di tautan berhenti yang jalan tanpa login, jadi tidak boleh bisa ditebak
+    id: uuid().primaryKey().defaultRandom(),
+    userId: userId(),
+    name: text().notNull(),
+    filters: jsonb().$type<Record<string, string | string[]>>().notNull(),
+    active: boolean().notNull().default(true),
+    createdAt: timestamptz().notNull().defaultNow(),
+    lastSentAt: timestamptz(),
+    deletedAt: timestamptz(),
+  },
+  (alert) => [index().on(alert.userId)],
+);
+
+export const emailKind = pgEnum("email_kind", ["login", "alert"]);
+export const emailStatus = pgEnum("email_status", ["sent", "failed"]);
+
+export const emailLog = pgTable(
+  "email_log",
+  {
+    id: id(),
+    kind: emailKind().notNull(),
+    // Kosong untuk tautan masuk pertama, karena akunnya baru dibuat saat tautannya dibuka
+    userId: text().references(() => users.id, { onDelete: "cascade" }),
+    sentAt: timestamptz().notNull().defaultNow(),
+    status: emailStatus().notNull().default("sent"),
+  },
+  (email) => [index().on(email.userId), index().on(email.sentAt)],
 );
 
 export const verifications = pgTable(

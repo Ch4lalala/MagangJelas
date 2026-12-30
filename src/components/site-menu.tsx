@@ -1,6 +1,5 @@
-import { IconBookmark, IconBriefcase, IconLogout } from "@tabler/icons-react";
+import { IconBookmark, IconBriefcase, IconSettings } from "@tabler/icons-react";
 import Link from "next/link";
-import { logOut } from "@/app/masuk/actions";
 import { getUser } from "@/lib/auth";
 import { Logo } from "./logo";
 import { MenuLink } from "./menu-link";
@@ -33,26 +32,22 @@ export async function SiteMenu() {
             <IconBookmark size={20} aria-hidden />
             Tersimpan
           </MenuLink>
+          <p className="mt-[18px] mb-1 pl-3 text-ink-muted text-small max-lg:hidden">
+            Akun
+          </p>
+          <MenuLink href="/pengaturan">
+            <IconSettings size={20} aria-hidden />
+            Pengaturan
+          </MenuLink>
         </nav>
       </div>
       {user ? (
-        <div className="flex items-center gap-1 lg:flex-col-reverse lg:items-stretch lg:gap-2">
-          <div className="flex items-center gap-3 lg:rounded-card lg:border lg:border-line lg:p-2.5">
-            <ProfilePhoto name={user.name || user.email} url={user.image} />
-            <div className="hidden min-w-0 flex-1 lg:block">
-              <p className="truncate font-bold">{user.name}</p>
-              <p className="truncate text-ink-muted text-small">{user.email}</p>
-            </div>
+        <div className="flex items-center gap-3 lg:rounded-card lg:border lg:border-line lg:p-2.5">
+          <ProfilePhoto name={user.name || user.email} url={user.image} />
+          <div className="hidden min-w-0 flex-1 lg:block">
+            <p className="truncate font-bold">{user.name}</p>
+            <p className="truncate text-ink-muted text-small">{user.email}</p>
           </div>
-          <form action={logOut}>
-            <button
-              type="submit"
-              className="flex h-11 w-full cursor-pointer items-center gap-3 rounded-control px-3"
-            >
-              <IconLogout size={20} aria-hidden />
-              Keluar
-            </button>
-          </form>
         </div>
       ) : (
         <Link

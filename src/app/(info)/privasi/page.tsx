@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { cardStyle, contactEmail, Explanation, InfoPage } from "../info-page";
 
 export const metadata: Metadata = {
@@ -15,6 +16,18 @@ const storedData = [
   {
     name: "Lowongan tersimpan",
     use: "Supaya bisa kamu buka lagi dari perangkat mana pun",
+  },
+  {
+    name: "Alert email",
+    use: "Saringan yang kamu pilih, untuk mengirim lowongan baru yang cocok",
+  },
+  {
+    name: "Catatan email",
+    use: "Kapan email masuk dan alert dikirim ke akunmu, bukan isinya, untuk membatasi jumlah kiriman",
+  },
+  {
+    name: "Jenis browser",
+    use: "Dicatat otomatis saat kamu masuk, dan terhapus saat kamu keluar",
   },
   {
     name: "Laporan lowongan",
@@ -47,16 +60,20 @@ export default function PrivacyPage() {
         className={`${cardStyle} grid gap-x-10 gap-y-7 pt-7 pb-8 lg:grid-cols-2`}
       >
         <Explanation title="Siapa yang bisa melihat">
-          Pengunjung lain tidak bisa melihat akun dan lowongan tersimpanmu.
-          Laporanmu hanya dibaca oleh kami, dan tidak mencatat siapa
+          Pengunjung lain tidak bisa melihat akun, lowongan tersimpan, dan
+          alertmu. Laporanmu hanya dibaca oleh kami, dan tidak mencatat siapa
           pengirimnya. Kami tidak menjual atau membagikannya ke perusahaan.
         </Explanation>
         <Explanation title="Layanan lain yang kami pakai">
           Google untuk masuk ke akun, dan Resend untuk mengirim email.
         </Explanation>
         <Explanation title="Menghapus data">
-          Kalau akunmu atau catatan laporanmu mau dihapus, kirim email ke kami.
-          Salinan di cadangan kami baru hilang setelah 30 hari.
+          Akun dan semua datanya bisa kamu hapus sendiri di{" "}
+          <Link href="/pengaturan" className="underline">
+            Pengaturan
+          </Link>
+          . Kalau catatan laporanmu mau dihapus, kirim email ke kami. Salinan di
+          cadangan kami baru hilang setelah 30 hari.
         </Explanation>
         <Explanation title="Ada pertanyaan?">
           Hubungi kami lewat email di {contactEmail}.

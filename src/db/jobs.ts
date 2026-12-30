@@ -6,6 +6,7 @@ import {
   count,
   desc,
   eq,
+  gt,
   ilike,
   inArray,
   ne,
@@ -181,6 +182,14 @@ export async function listOpenJobs(query: JobQuery) {
 
   return { items, options, total, page, pageCount, offset };
 }
+
+export const listNewJobs = (query: JobQuery, since: Date) =>
+  db
+    .select(cardColumns)
+    .from(jobs)
+    .innerJoin(companies, eq(companies.id, jobs.companyId))
+    .where(and(matches(query), gt(jobs.publishedAt, since)))
+    .orderBy(desc(jobs.publishedAt), desc(jobs.id));
 
 export async function listOpenJobSlugs() {
   const rows = await db.select({ slug: jobs.slug }).from(jobs).where(isOpen);
