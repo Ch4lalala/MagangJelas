@@ -20,18 +20,29 @@ export const MAX_ALERTS = 5;
 const isOwnedBy = (userId: string) =>
   and(eq(alerts.userId, userId), isNull(alerts.deletedAt));
 
-const hasRoom = async (userId: string) =>
-  (await db.$count(alerts, isOwnedBy(userId))) < MAX_ALERTS;
+type Transaction = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
-export async function createAlert(
+const addIfRoom = (
   userId: string,
-  name: string,
-  query: JobQuery,
-) {
-  if (!(await hasRoom(userId))) return false;
+  add: (tx: Transaction) => Promise<{ rowCount: number | null }>,
+) =>
+  db.transaction(async (tx) => {
+    // Tanpa kunci ini, permintaan yang datang bersamaan sama-sama mengira masih ada tempat
+    await tx
+      .select({ id: users.id })
+      .from(users)
+      .where(eq(users.id, userId))
+      .for("no key update");
+    if ((await tx.$count(alerts, isOwnedBy(userId))) >= MAX_ALERTS)
+      return false;
+    return (await add(tx)).rowCount === 1;
+  });
+
+export function createAlert(userId: string, name: string, query: JobQuery) {
   const filters = jobQueryParams(query) as typeof alerts.$inferInsert.filters;
-  await db.insert(alerts).values({ userId, name, filters });
-  return true;
+  return addIfRoom(userId, (tx) =>
+    tx.insert(alerts).values({ userId, name, filters }),
+  );
 }
 
 export const listAlerts = (userId: string) =>
@@ -52,15 +63,13 @@ export const switchAlert = (userId: string, id: string, active: boolean) =>
 export const deleteAlert = (userId: string, id: string) =>
   db.update(alerts).set({ deletedAt: new Date() }).where(isAlertOf(userId, id));
 
-export async function restoreAlert(userId: string, id: string) {
-  if (!(await hasRoom(userId))) return false;
-  const restored = await db
-    .update(alerts)
-    .set({ deletedAt: null })
-    .where(and(isAlertOf(userId, id), isNotNull(alerts.deletedAt)))
-    .returning({ id: alerts.id });
-  return restored.length > 0;
-}
+export const restoreAlert = (userId: string, id: string) =>
+  addIfRoom(userId, (tx) =>
+    tx
+      .update(alerts)
+      .set({ deletedAt: null })
+      .where(and(isAlertOf(userId, id), isNotNull(alerts.deletedAt))),
+  );
 
 // Tanpa pemilik, untuk tautan berhenti di email
 export async function getActiveAlertName(id: string) {

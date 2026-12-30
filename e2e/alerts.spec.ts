@@ -9,6 +9,7 @@ import { promisify } from "node:util";
 import { type BrowserContext, expect, type Page, test } from "@playwright/test";
 import { eq, like, sql } from "drizzle-orm";
 import { db } from "../src/db";
+import { createAlert } from "../src/db/alerts";
 import {
   alerts,
   companies,
@@ -19,6 +20,7 @@ import {
   users,
   verifications,
 } from "../src/db/schema";
+import { parseJobQuery } from "../src/lib/job-query";
 import { hashSender } from "../src/lib/login-limit";
 import { signInAs } from "./sign-in";
 
@@ -171,6 +173,18 @@ test("alert bisa dibuat tanpa JavaScript, paling banyak lima", async ({
   await expect(page.getByText("Kamu sudah punya 5 alert")).toBeVisible();
   expect(await db.$count(alerts, eq(alerts.userId, userId))).toBe(5);
   await context.close();
+});
+
+test("permintaan bersamaan tidak menembus batas lima alert", async ({
+  context,
+}) => {
+  const userId = await signIn(context);
+  const query = parseJobQuery({ cari: mark });
+  const results = await Promise.all(
+    Array.from({ length: 20 }, () => createAlert(userId, "Bersamaan", query)),
+  );
+  expect(results.filter(Boolean)).toHaveLength(5);
+  expect(await db.$count(alerts, eq(alerts.userId, userId))).toBe(5);
 });
 
 test("satu email per hari, dan tautan berhentinya jalan tanpa login", async ({
