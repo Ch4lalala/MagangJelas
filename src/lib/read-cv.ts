@@ -45,9 +45,18 @@ const headings: [string, RegExp][] = [
 const headingFillers =
   /^(riwayat|latar|belakang|kerja|profesional|professional|work|working|history|background|relevant|relevan|and|dan|atau|or|teknis|technical|soft|hard|core|key|utama|saya|me|diri|singkat|formal|non|lain|lainnya|additional|other|tambahan|my|personal|pribadi|selected|related)$/;
 
-function headingOf(text: string) {
+// Data pribadi bisa muncul tanpa judul, jadi barisnya sendiri juga menutup bagian sebelumnya
+const personalPatterns = [
+  /^[^\p{L}\d]*(?:(?:data|informasi|info|identitas|detail)\s*(?:pribadi|diri|personal)|personal\s*(?:data|details?|info(?:rmation)?|particulars)|biodata)\s*(?:[:\t]|$)/iu,
+  /^[^\p{L}\d]*(?:nama(?: lengkap)?|(?:full )?name|ttl|jenis kelamin|gender|sex|agama|religion|kewarganegaraan|nationality|status (?:pernikahan|perkawinan)|marital status|usia|umur|age|nik)\s*[:\t]/iu,
+  /(?<!\p{L})(?:(?:tempat|tanggal|tgl\.?)\s*lahir|lahir\s*(?:di|pada|tanggal|:)|(?:date|place) of birth|birth\s*(?:date|place)|d\.?o\.?b|born (?:in|on))(?!\p{L})/iu,
+];
+
+function headingOf(line: string) {
   // Ada template yang merenggangkan hurufnya: “P E N D I D I K A N”
-  const words = (/^\p{L}( \p{L})+$/u.test(text) ? text.replace(/ /g, "") : text)
+  const text = /^\p{L}( +\p{L})+$/u.test(line) ? line.replace(/ /g, "") : line;
+  if (personalPatterns.some((pattern) => pattern.test(text))) return "other";
+  const words = text
     .toLowerCase()
     .split(/[^\p{L}]+/u)
     .filter(Boolean);
@@ -71,11 +80,16 @@ function sectionOf(lines: CvLine[], wanted: string) {
   });
 }
 
-const monthPattern = `(?:\\d{1,2} )?${monthName}\\.?,?\\s*(?:((?:19|20)\\d{2})|['’](\\d{2}))?|(0?[1-9]|1[0-2])\\s?[/.]\\s?((?:19|20)\\d{2})|((?:19|20)\\d{2})`;
+const monthPattern = `(?:\\d{1,2} )?${monthName}\\.?,?\\s*(?:((?:19|20)\\d{2})|['’](\\d{2}))?|(?:\\d{1,2}[/.])?(0?[1-9]|1[0-2])\\s?[/.]\\s?((?:19|20)\\d{2})|((?:19|20)\\d{2})`;
 const nowPattern =
   "sekarang|saat ini|kini|present|now|current(?:ly)?|today|ongoing";
 const datePattern = new RegExp(
   `(?<![\\p{L}\\d])\\(?(?:${monthPattern})(?:\\s*(?:-|–|—|−|~|s\\.?\\/?d\\.?|sampai|hingga|to|until)\\s*(?:(${nowPattern})|${monthPattern}))?\\)?(?![\\p{L}\\d])`,
+  "iu",
+);
+
+const exactDatePattern = new RegExp(
+  `(?<!\\d)(?:\\d{1,2} ${monthName}\\.?,? \\d{4}|${monthName}\\.? \\d{1,2},? \\d{4}|\\d{1,2}([-/.])\\d{1,2}\\1\\d{4}|\\d{4}-\\d{2}-\\d{2})(?!\\d)`,
   "iu",
 );
 
@@ -104,6 +118,8 @@ function periodIn(text: string) {
   // “Jan – Jun 2026” menulis tahunnya sekali
   const start = readMonth(parts.slice(0, 6), end.year);
   if (!start.year) return null;
+  // Satu tanggal lengkap adalah tanggal lahir atau tanggal surat, bukan masa kerja
+  if (!now && !end.year && exactDatePattern.test(text)) return null;
   const write = ({ month, year }: typeof start) =>
     month && year ? `${year}-${String(month).padStart(2, "0")}` : "";
   const startMonth = write(start);
@@ -115,8 +131,15 @@ function periodIn(text: string) {
   };
 }
 
-const contactPattern =
-  /\S+@\S+|(?:https?:\/\/|www\.)\S+|\(?\+?\d[\d ().-]{7,}\d|(?<!\p{L})(?:jl|jln|jalan|gg|gang|perumahan|komplek|kec(?:amatan)?|kel(?:urahan)?|kab(?:upaten)?|rt|rw|kode pos|no\.?\s*\d+)(?!\p{L}).*|(?<!\d)\d{5}(?!\d)/giu;
+// Perum Bulog dan sejenisnya nama perusahaan, bukan perumahan
+const homePattern = String.raw`\S+@\S+|\(?\+?\d[\d ().-]{7,}\d|(?<!\d)\d{5}(?!\d)|(?<!\p{L})(?:perum(?! (?:bulog|peruri|damri|perhutani|perumnas|lkbn|jasa tirta))|perumahan|komplek|kompleks|kavling|dusun|dsn|kec(?:amatan)?|kel(?:urahan)?|kab(?:upaten)?|rt|rw|kode pos)(?!\p{L}).*|(?<!\p{L})(?:alamat|address|domisili|domicile|tempat tinggal)(?: \p{L}+)?\s*[:\t].*|^[^\p{L}\d]*(?:alamat|domisili)(?!\p{L}).*`;
+const contactPattern = new RegExp(
+  String.raw`${homePattern}|(?:https?:\/\/|www\.)\S+|(?<!\p{L})(?:jl|jln|jalan|gg|gang|no\.?\s*\d+)(?!\p{L}).*`,
+  "giu",
+);
+const hasHome = (text: string) => new RegExp(homePattern, "iu").test(text);
+const addressWords =
+  /(?<!\p{L})(?:desa|kampung|kp|griya|blok|block|asrama|kost?|apartemen|apartment|rusun\p{L}*|cluster|villa|residence|regency|estate|street|avenue|road)(?!\p{L})/iu;
 const placeWords =
   /(?<!\p{L})(?:indonesia|remote|hybrid|on-?site|wfo|wfh|kota|city|dki|(?:west|east|central|south|north) java|jawa (?:barat|timur|tengah)|banten|bali|sumatera utara|sulawesi selatan)(?!\p{L})/giu;
 
@@ -135,12 +158,31 @@ function tidy(text: string) {
   return pieces.join(", ").replace(/\s+/g, " ").slice(0, 150).trim();
 }
 
-const partsOf = (text: string) =>
-  text
+const placeOfWork =
+  /(?<!\p{L})(pt|cv|tbk|inc|ltd|llc|corp|universit(?:as|y)|institut|politeknik|bank|dinas|kementerian|badan|yayasan|himpunan|studio|lab(?:oratorium)?|company|kantor|pemerintah|group|startup|club|community|komunitas)(?!\p{L})/iu;
+const roleOfWork =
+  /(?<!\p{L})(interns?|internship|magang|developer|engineer|programmer|asisten|assistant|staff?|analyst|analis|designer|desainer|freelancer?|tester|qa|admin|manager|lead|mentor|tutor|teknisi|technician|support|specialist|officer|frontend|front-end|backend|back-end|full-?stack)(?!\p{L})/iu;
+
+const isWork = (text: string) =>
+  placeOfWork.test(text) || roleOfWork.test(text);
+
+function partsOf(text: string, isNearHome = hasHome(text)) {
+  const pieces = text
     .replace(contactPattern, "\t")
-    .split(/\t|\s[|•·–—-]\s|\s+(?:at|di)\s+|\s@\s/)
-    .map(tidy)
-    .filter((part) => part && !isPlace(part));
+    .split(/(,\s*|\t|\s[|•·–—-]\s)/);
+  const address = pieces.findIndex(
+    (piece) => addressWords.test(piece) && !isWork(piece),
+  );
+  return (
+    pieces
+      .slice(0, address < 0 ? undefined : address)
+      .join("")
+      .split(/\t|\s[|•·–—-]\s|\s+(?:at|di)\s+|\s@\s/)
+      .map(tidy)
+      // Di dekat nomor HP, nama yang tidak jelas bisa jadi potongan alamat
+      .filter((part) => part && !isPlace(part) && (!isNearHome || isWork(part)))
+  );
+}
 
 const campusWords =
   /(?<!\p{L})(universit(?:as|y)|univ|institut[e]?|politeknik|polytechnic|sekolah tinggi|college|akademi|academy|stmik|stikom|stie|stt|binus|itb|its|ugm|ui|ipb|undip|telkom university)(?!\p{L})/iu;
@@ -166,7 +208,7 @@ function readEducation(lines: CvLine[]): CvItem | undefined {
   ].map(({ text }) => text.replace(gradePattern, "\t"));
   const period = nearby.map(periodIn).find((found) => found !== null);
   const parts = nearby.flatMap((text) => {
-    const found = partsOf(periodIn(text)?.rest ?? text);
+    const found = partsOf(periodIn(text)?.rest ?? text, false);
     // “S1 Informatika, Universitas Rekaan” ditulis di satu bagian
     return found.flatMap((part) =>
       campusWords.test(part) && majorWords.test(part.replace(campusWords, ""))
@@ -187,19 +229,20 @@ function readEducation(lines: CvLine[]): CvItem | undefined {
 }
 
 const bullet = /^(?:[•●▪■◦‣∙·*➢✓○]|[-–o]\s)/u;
-const placeOfWork =
-  /(?<!\p{L})(pt|cv|tbk|inc|ltd|llc|corp|universit(?:as|y)|institut|politeknik|bank|dinas|kementerian|badan|yayasan|himpunan|studio|lab(?:oratorium)?|company|group|startup|club|community|komunitas)(?!\p{L})/iu;
-const roleOfWork =
-  /(?<!\p{L})(interns?|internship|magang|developer|engineer|programmer|asisten|assistant|staff?|analyst|analis|designer|desainer|freelancer?|tester|qa|admin|manager|lead|mentor|tutor|teknisi|technician|support|specialist|officer|frontend|front-end|backend|back-end|full-?stack)(?!\p{L})/iu;
 
 function readExperiences(lines: CvLine[]): CvItem[] {
   let bulletX = Number.POSITIVE_INFINITY;
   const rows = lines.map(({ text, x }) => {
     const isBullet = bullet.test(text);
     if (isBullet) bulletX = x;
-    // Sambungan poin menjorok lebih dalam daripada tanda poinnya
-    const isBody = isBullet || x > bulletX + 1 || text.length > 110;
-    return { text, isBody, period: isBody ? null : periodIn(text) };
+    const period = periodIn(text);
+    const isBody =
+      isBullet ||
+      // Sambungan poin menjorok lebih dalam daripada tanda poinnya
+      x > bulletX + 1 ||
+      text.length > 110 ||
+      (!period && exactDatePattern.test(text));
+    return { text, isBody, period: isBody ? null : period };
   });
   const starts = rows.flatMap(({ period }, index) => (period ? index : []));
   // Ada CV yang menulis tanggalnya di baris pertama, ada yang di baris kedua atau ketiga
@@ -220,8 +263,21 @@ function readExperiences(lines: CvLine[]): CvItem[] {
       above > 0
         ? nearby.slice(nearby.findLastIndex(({ isBody }) => isBody) + 1)
         : nearby.slice(0, end < 0 ? undefined : end);
-    const own = partsOf(rest);
-    const near = header.flatMap(({ text }) => partsOf(text));
+    const own = partsOf(rest).flatMap((part) => {
+      // “IT Support, Dinas Contoh” ditulis di satu bagian
+      const [role, ...place] = part.split(/,\s*/);
+      return roleOfWork.test(role) && placeOfWork.test(place.join())
+        ? [role, place.join(", ")]
+        : part;
+    });
+    const after = rows
+      .slice(index + 1, starts[order + 1])
+      .slice(0, 4)
+      .find(({ text, isBody }) => isBody || hasHome(text));
+    const isNearHome = above === 0 && after?.isBody === false;
+    const near = header.flatMap(({ text }) =>
+      partsOf(text, isNearHome || hasHome(text)),
+    );
     const names = above > 0 ? [...near, ...own] : [...own, ...near];
     const [first, ...others] = names;
     if (!first) return [];

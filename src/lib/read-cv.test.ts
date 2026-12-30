@@ -109,6 +109,32 @@ Machine Learning Intern >> Sept. 2024 - Dec '24
   ]);
 });
 
+test.each([
+  "Dusun Karang Tengah, Wonosari, Gunungkidul | HP/WA 0896-4444-1212",
+  "Karang Tengah 4, Wonosari\n0896-4444-1212",
+  "Alamat: Karang Tengah 4, Wonosari",
+  "Informasi Pribadi\nLahir di Bogor, 12 Mei 2003\nPerum Griya Asri Blok C2, Cibinong",
+  "Personal Details\nDate of Birth: 12 May 2003\nAddress: Griya Permata Blok D-12, Sleman",
+  "Tempat, Tanggal Lahir: Bogor, 12-05-2003\nKarang Tengah 4, Wonosari",
+  "Bogor, 12 Mei 2003\nKarang Tengah 4, Wonosari",
+])("data pribadi setelah pengalaman tidak ikut dibaca: %s", (personal) => {
+  for (const job of [
+    "IT Support Magang, Dinas Rekaan Kota, 01/01/2025 - 31/03/2025",
+    "IT Support Magang >> Jan - Mar 2025\nDinas Rekaan Kota",
+    "Dinas Rekaan Kota\nIT Support Magang >> Jan - Mar 2025",
+  ]) {
+    expect(read(`Pengalaman\n${job}\n${personal}`).experiences).toEqual([
+      {
+        title: "IT Support Magang",
+        subtitle: "Dinas Rekaan Kota",
+        startMonth: "2025-01",
+        endMonth: "2025-03",
+        isCurrent: false,
+      },
+    ]);
+  }
+});
+
 test("bulan yang tidak tertulis dibiarkan kosong", () => {
   const { education, experiences } = read(`
 P E N D I D I K A N

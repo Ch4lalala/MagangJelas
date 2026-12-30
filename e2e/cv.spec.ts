@@ -28,6 +28,9 @@ const cv = `
   <ul><li>Membuat halaman dengan ReactJS</li></ul>
   <p>Asisten Praktikum | Feb 2025 - Jun 2025</p>
   <p>Universitas Rekaan</p>
+  <h2>Data Pribadi</h2>
+  <p>Tempat, Tanggal Lahir: Bogor, 12 Mei 2003</p>
+  <p>Perum Griya Asri Blok C2, Cibinong</p>
   <h2>Keahlian</h2>
   <p>Git, Figma, Tailwind</p>`;
 
@@ -126,7 +129,15 @@ test("CV dibaca, diperiksa, baru disimpan tanpa nomor HP dan alamat", async ({
   expect(await itemsOf(userId)).toEqual(items);
 
   const everything = JSON.stringify(items) + sent.join("");
-  for (const secret of ["0812", "0813", "Melati", "Sudirman", "11530"]) {
+  for (const secret of [
+    "0812",
+    "0813",
+    "Melati",
+    "Sudirman",
+    "11530",
+    "2003",
+    "Griya",
+  ]) {
     expect(everything).not.toContain(secret);
   }
 });
