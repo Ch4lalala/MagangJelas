@@ -24,7 +24,7 @@ Next.js, TypeScript, PostgreSQL, Resend, LaTeX, dan VPS SumoPod sudah diputuskan
 | Lowongan dari LinkedIn | Apify, `valig/linkedin-jobs-scraper` | Sudah diuji pemilik. 100 hasil per hari sekitar US$1,2 per bulan, masuk jatah gratis US$5 |
 | Ubah logo ke WebP | sharp | Sudah ikut terpasang bersama Next.js |
 | Baca halaman karier | cheerio dan robots-parser | HTML biasa, tanpa browser di server karena RAM terbatas |
-| Baca PDF | unpdf | Tahap 4 |
+| Baca PDF | unpdf | Tahap 4. Berjalan di browser pengguna, jadi file CV tidak pernah dikirim ke server |
 | Buat PDF | TeX Live di container terpisah | Tahap 5 |
 | Lint dan format | Biome | Satu alat |
 | Tes | Vitest dan Playwright | Logika dan browser sungguhan |

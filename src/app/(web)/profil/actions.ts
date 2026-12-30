@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import type { FormState } from "@/app/admin/use-admin-form";
 import {
+  addFromCv,
   saveItem,
   saveLanguages,
   saveContact as saveOwnContact,
@@ -42,15 +43,17 @@ async function change(save: (userId: string) => Promise<boolean>) {
   return true;
 }
 
+const notSaved = {
+  message: "Belum tersimpan. Muat ulang halamannya, lalu coba lagi.",
+};
+
 async function saveForm<Values>(
   form: z.ZodSafeParseResult<Values>,
   save: (userId: string, values: Values) => Promise<boolean>,
 ): Promise<FormState> {
   if (!form.success) return asFields(form.error);
   const isSaved = await change((userId) => save(userId, form.data));
-  return isSaved
-    ? {}
-    : { message: "Belum tersimpan. Muat ulang halamannya, lalu coba lagi." };
+  return isSaved ? {} : notSaved;
 }
 
 const webAddress = (example: string) =>
@@ -105,6 +108,39 @@ const month = (message: string) =>
 
 const notAsked = z.undefined().optional();
 
+const period = {
+  startMonth: month("Isi bulan mulai."),
+  endMonth: month("Isi bulan selesai.").or(z.literal("")).default(""),
+  isCurrent: isTicked,
+};
+
+function checkPeriod(
+  { startMonth, endMonth, isCurrent }: z.output<z.ZodObject<typeof period>>,
+  context: z.RefinementCtx,
+) {
+  const report = (message: string) =>
+    context.addIssue({ code: "custom", path: ["endMonth"], message });
+  if (isCurrent) return;
+  if (!endMonth) {
+    report("Isi bulan selesai, atau centang kalau masih berjalan.");
+  } else if (endMonth < startMonth) {
+    report("Bulan selesai tidak bisa lebih awal dari bulan mulai.");
+  }
+}
+
+const asDates = ({
+  startMonth,
+  endMonth,
+  isCurrent,
+}: z.output<z.ZodObject<typeof period>>) => ({
+  startMonth: `${startMonth}-01`,
+  endMonth: isCurrent ? null : `${endMonth}-01`,
+  isCurrent,
+});
+
+// Dijalankan juga saat isian lain salah, supaya semua kekurangan tampil sekaligus
+const always = { when: () => true };
+
 function datedForm(kind: DatedKind) {
   const { title, subtitle, hasLocation, hasGpa, hasUrl } = datedSections[kind];
   return z
@@ -125,25 +161,10 @@ function datedForm(kind: DatedKind) {
           )
         : notAsked,
       url: hasUrl ? webAddress("github.com/namamu/proyekmu") : notAsked,
-      startMonth: month("Isi bulan mulai."),
-      endMonth: month("Isi bulan selesai.").or(z.literal("")).default(""),
-      isCurrent: isTicked,
+      ...period,
       bullets: points,
     })
-    .superRefine(
-      ({ startMonth, endMonth, isCurrent }, context) => {
-        const report = (message: string) =>
-          context.addIssue({ code: "custom", path: ["endMonth"], message });
-        if (isCurrent) return;
-        if (!endMonth) {
-          report("Isi bulan selesai, atau centang kalau masih berjalan.");
-        } else if (endMonth < startMonth) {
-          report("Bulan selesai tidak bisa lebih awal dari bulan mulai.");
-        }
-      },
-      // Dijalankan juga saat isian lain salah, supaya semua kekurangan tampil sekaligus
-      { when: () => true },
-    );
+    .superRefine(checkPeriod, always);
 }
 
 export async function saveDatedItem(
@@ -157,12 +178,11 @@ export async function saveDatedItem(
       ...Object.fromEntries(form),
       bullets: form.getAll("bullets"),
     }),
-    (userId, { id, startMonth, endMonth, bullets, ...values }) =>
+    (userId, { id, bullets, ...values }) =>
       saveItem(userId, id, {
         ...values,
+        ...asDates(values),
         kind,
-        startMonth: `${startMonth}-01`,
-        endMonth: values.isCurrent ? null : `${endMonth}-01`,
         bullets: bullets.filter(Boolean),
       }),
   );
@@ -220,6 +240,8 @@ export async function saveLanguageList(_previous: FormState, form: FormData) {
   );
 }
 
+const newSkill = line(40).pipe(z.string().min(1)).transform(skillName);
+
 const choiceForm = z.discriminatedUnion("kind", [
   z.object({
     kind: z.literal("target_role"),
@@ -227,7 +249,7 @@ const choiceForm = z.discriminatedUnion("kind", [
   }),
   z.object({
     kind: z.literal("skill"),
-    title: line(40).pipe(z.string().min(1)).transform(skillName),
+    title: newSkill,
   }),
 ]);
 
@@ -237,6 +259,71 @@ export async function addChoice(_previous: unknown, form: FormData) {
   const { kind, title } = choice.data;
   const isSaved = await change((userId) => saveUniqueItem(userId, kind, title));
   return isSaved ? "done" : "failed";
+}
+
+const cvItem = (kind: "education" | "experience") => {
+  const { title, subtitle } = datedSections[kind];
+  return z
+    .object({
+      title: requiredLine(150, title.missing),
+      subtitle: requiredLine(150, subtitle?.missing ?? ""),
+      ...period,
+    })
+    .superRefine(checkPeriod, always)
+    .transform((values) => ({ ...values, ...asDates(values), kind }));
+};
+
+const cvSkills = z.array(newSkill).max(100);
+const cvKeys = z.array(line(9)).max(20);
+
+export async function saveCv(
+  _previous: FormState,
+  form: FormData,
+): Promise<FormState> {
+  const skills = cvSkills.safeParse(form.getAll("skill"));
+  const keys = cvKeys.safeParse(form.getAll("key"));
+  if (!skills.success || !keys.success) {
+    return {
+      message: "Isinya terlalu banyak. Kurangi dulu, lalu simpan lagi.",
+    };
+  }
+  const valuesOf = (key: string) =>
+    Object.fromEntries(
+      ["title", "subtitle", "startMonth", "endMonth", "isCurrent"].flatMap(
+        (field) => {
+          const value = form.get(`${field}-${key}`);
+          return value === null ? [] : [[field, value]];
+        },
+      ),
+    );
+  const hasEducation = ["title", "subtitle"].some((field) =>
+    String(form.get(`${field}-education`) ?? "").trim(),
+  );
+  const parsed = [
+    ...(hasEducation ? [["education", "education"] as const] : []),
+    ...keys.data.map((key) => ["experience", key] as const),
+  ].map(([kind, key]) => ({
+    key,
+    result: cvItem(kind).safeParse(valuesOf(key)),
+  }));
+  const wrong = parsed.flatMap(({ key, result }) =>
+    result.success
+      ? []
+      : Object.entries(asFields(result.error)?.fields ?? {}).map(
+          ([field, message]) => [`${field}-${key}`, message],
+        ),
+  );
+  if (wrong.length > 0) {
+    return {
+      message: "Ada isian yang perlu diperbaiki.",
+      fields: Object.fromEntries(wrong),
+    };
+  }
+  const items = parsed.flatMap(({ result }) => result.data ?? []);
+  const isSaved = await change((userId) =>
+    addFromCv(userId, skills.data, items),
+  );
+  return isSaved ? {} : notSaved;
 }
 
 const deletionForm = z.object({

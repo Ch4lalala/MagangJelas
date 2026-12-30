@@ -1,7 +1,7 @@
 import { and, asc, desc, eq, inArray, isNull, sql } from "drizzle-orm";
 import type { Contact, ProfileKind } from "../lib/profile.ts";
 import { db } from "./index.ts";
-import { jobs, profileItems, profiles } from "./schema.ts";
+import { jobs, profileItems, profiles, users } from "./schema.ts";
 
 export type ProfileItem = typeof profileItems.$inferSelect;
 type ItemValues = Omit<typeof profileItems.$inferInsert, "id" | "userId">;
@@ -48,19 +48,20 @@ const hasRoom = async (userId: string, kind: ProfileKind) =>
     and(isShownTo(userId), eq(profileItems.kind, kind)),
   )) < MAX_ITEMS;
 
-// Ringkasan hanya satu, dan posisi serta keahlian yang sama tidak ditulis dua kali
-export async function saveUniqueItem(
+type Database = Pick<typeof db, "insert" | "update">;
+
+async function writeUniqueItem(
+  database: Database,
   userId: string,
   kind: "summary" | "target_role" | "skill",
   title: string,
 ) {
-  if (!(await hasRoom(userId, kind))) return false;
-  const { rowCount } = await db
+  const { rowCount } = await database
     .insert(profileItems)
     .values({ userId, kind, title })
     .onConflictDoNothing();
-  if (rowCount) return true;
-  await db
+  if (rowCount) return;
+  await database
     .update(profileItems)
     .set({ title, deletedAt: null })
     .where(
@@ -71,6 +72,16 @@ export async function saveUniqueItem(
           : sql`lower(${profileItems.title}) = lower(${title})`,
       ),
     );
+}
+
+// Ringkasan hanya satu, dan posisi serta keahlian yang sama tidak ditulis dua kali
+export async function saveUniqueItem(
+  userId: string,
+  kind: "summary" | "target_role" | "skill",
+  title: string,
+) {
+  if (!(await hasRoom(userId, kind))) return false;
+  await writeUniqueItem(db, userId, kind, title);
   return true;
 }
 
@@ -134,6 +145,65 @@ export async function saveLanguages(
       );
   });
   return true;
+}
+
+type CvItem = {
+  kind: ProfileKind;
+  title: string;
+  subtitle: string | null;
+  startMonth: string | null;
+};
+
+// Asisten di tempat yang sama pada semester lain tetap pengalaman yang berbeda
+const isSameItem = (one: CvItem, other: CvItem) =>
+  one.kind === other.kind &&
+  one.title.toLowerCase() === other.title.toLowerCase() &&
+  one.subtitle?.toLowerCase() === other.subtitle?.toLowerCase() &&
+  (one.kind === "education" || one.startMonth === other.startMonth);
+
+export async function addFromCv(
+  userId: string,
+  skills: string[],
+  items: (CvItem & { endMonth: string | null; isCurrent: boolean })[],
+) {
+  return db.transaction(async (tx) => {
+    // Dua kiriman bersamaan bergantian, supaya yang sama tidak ditambahkan dua kali
+    await tx
+      .select({ id: users.id })
+      .from(users)
+      .where(eq(users.id, userId))
+      .for("update");
+    const saved = await tx.select().from(profileItems).where(isShownTo(userId));
+    const savedOf = (kind: ProfileKind) =>
+      saved.filter((item) => item.kind === kind);
+    const savedSkills = new Set(
+      savedOf("skill").map(({ title }) => title.toLowerCase()),
+    );
+    const newSkills = skills.filter(
+      (skill) => !savedSkills.has(skill.toLowerCase()),
+    );
+    const newItems = items.filter(
+      (item, index) =>
+        ![...saved, ...items.slice(0, index)].some((other) =>
+          isSameItem(item, other),
+        ),
+    );
+    if (
+      savedOf("skill").length + newSkills.length > MAX_ITEMS ||
+      savedOf("experience").length + newItems.length > MAX_ITEMS
+    ) {
+      return false;
+    }
+    for (const skill of newSkills) {
+      await writeUniqueItem(tx, userId, "skill", skill);
+    }
+    if (newItems.length > 0) {
+      await tx
+        .insert(profileItems)
+        .values(newItems.map((item) => ({ ...item, userId })));
+    }
+    return true;
+  });
 }
 
 export async function setItemsDeleted(

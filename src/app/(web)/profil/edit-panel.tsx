@@ -40,6 +40,7 @@ export function EditPanel({
         onClick={(event) => {
           setRound(round + 1);
           opener.onClick(event);
+          button.onClick?.(event);
         }}
       />
       <SidePanel
@@ -60,11 +61,15 @@ export function EditForm({
   action,
   onSaved,
   canCancel,
+  saveText = "Simpan",
+  cancelText = canCancel && "Batal",
   children,
 }: {
   action: (previous: FormState, form: FormData) => Promise<FormState>;
   onSaved?: () => void;
   canCancel?: boolean;
+  saveText?: string;
+  cancelText?: string | false;
   children: (errors: Record<string, string>) => ReactNode;
 }) {
   const { state, isPending, formProps } = useAdminForm(
@@ -96,15 +101,15 @@ export function EditForm({
       </p>
       <div className="flex flex-col gap-2">
         <button type="submit" disabled={isPending} className={buttonStyle.main}>
-          {isPending ? "Menyimpan…" : "Simpan"}
+          {isPending ? "Menyimpan…" : saveText}
         </button>
-        {canCancel && (
+        {cancelText && (
           <button
             type="button"
             onClick={(event) => event.currentTarget.closest("dialog")?.close()}
             className={buttonStyle.outline}
           >
-            Batal
+            {cancelText}
           </button>
         )}
       </div>

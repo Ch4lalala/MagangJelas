@@ -81,7 +81,7 @@ export const isOtherField = (title: string) =>
     title,
   );
 
-const cities: [string, RegExp][] = [
+export const cities: [string, RegExp][] = [
   ["Jakarta Selatan", /jakarta selatan|south jakarta/i],
   ["Jakarta Barat", /jakarta barat|west jakarta/i],
   ["Jakarta Pusat", /jakarta pusat|central jakarta/i],
@@ -248,7 +248,7 @@ export const hasOtherPeriod = (text: string) =>
     "i",
   ).test(text);
 
-const months: [RegExp, number][] = [
+export const months: [RegExp, number][] = [
   [/^jan/i, 1],
   [/^(feb|peb)/i, 2],
   [/^mar/i, 3],
@@ -262,7 +262,7 @@ const months: [RegExp, number][] = [
   [/^nov/i, 11],
   [/^(dec|des)/i, 12],
 ];
-const monthName =
+export const monthName =
   "(jan(?:uari|uary)?|[fp]eb(?:ruari|ruary)?|mar(?:et|ch)?|apr(?:il)?|mei|may|june?|juni|july?|juli|aug(?:ust)?|agu(?:stus)?|ags|sept?(?:ember)?|o[ck]t(?:ober)?|nov(?:ember)?|de[cs](?:ember)?)";
 
 function asDate(day: number, month: number, year: number | null, now: Date) {
@@ -358,7 +358,7 @@ const closingWords =
 const durationPattern =
   /\b(\d{1,2})(?:\s*(?:-|–|to|sampai|hingga|s\/d)\s*(\d{1,2}))?\s*-?\s*(?:bulan|months?)\b/i;
 
-function skillWord(skill: string) {
+export function skillWord(skill: string) {
   const escaped = skill.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
   // “Go” dan “REST” juga kata biasa, jadi hurufnya harus sama persis. “West Java” nama provinsi
   return new RegExp(
@@ -369,7 +369,7 @@ function skillWord(skill: string) {
   );
 }
 
-const skillWords = [
+export const skillWords = [
   "JavaScript",
   "TypeScript",
   "Python",
@@ -447,7 +447,7 @@ const skillWords = [
 export const compact = (value: string) =>
   value.toLowerCase().replace(/[^\p{L}\d+#]/gu, "");
 
-const skillNames = new Map([
+export const skillNames = new Map([
   ...skillWords.map(([skill]) => [compact(skill), skill] as const),
   ["js", "JavaScript"],
   ["ts", "TypeScript"],

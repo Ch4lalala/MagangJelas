@@ -1,7 +1,7 @@
 "use client";
 
 import { IconPlus } from "@tabler/icons-react";
-import { useActionState, useEffect, useRef, useState } from "react";
+import { useActionState, useEffect, useId, useRef, useState } from "react";
 import { isDone } from "@/components/is-done";
 import { useSetMessage } from "@/components/messages";
 import { roleGroupText } from "@/lib/job-text";
@@ -78,17 +78,29 @@ export function AddRole({ chosen }: { chosen: string[] }) {
 }
 
 export function AddSkill({ suggestions }: { suggestions: string[] }) {
+  return (
+    <SkillForm suggestions={suggestions} action={useAddChoice("Keahlian")} />
+  );
+}
+
+export function SkillForm({
+  suggestions,
+  action,
+}: {
+  suggestions: string[];
+  action: (form: FormData) => void;
+}) {
+  const listId = useId();
   const [isAdding, setIsAdding] = useState(false);
   const input = useRef<HTMLInputElement>(null);
   const addButton = useRef<HTMLButtonElement>(null);
-  const formAction = useAddChoice("Keahlian");
 
   useEffect(() => {
     if (isAdding) input.current?.focus();
   }, [isAdding]);
 
   return (
-    <form action={formAction} className="flex items-center gap-2">
+    <form action={action} className="flex items-center gap-2">
       <input type="hidden" name="kind" value="skill" />
       {isAdding && (
         <>
@@ -96,7 +108,7 @@ export function AddSkill({ suggestions }: { suggestions: string[] }) {
             ref={input}
             name="title"
             required
-            list="skill-suggestions"
+            list={listId}
             maxLength={40}
             autoComplete="off"
             enterKeyHint="done"
@@ -107,12 +119,14 @@ export function AddSkill({ suggestions }: { suggestions: string[] }) {
             }}
             onKeyDown={(event) => {
               if (event.key !== "Escape") return;
+              // Panel hasil CV di sekelilingnya tidak ikut tertutup
+              event.preventDefault();
               setIsAdding(false);
               addButton.current?.focus();
             }}
             className="h-8 w-36 rounded-pill border border-stone bg-panel px-3 text-small placeholder:text-ink-muted placeholder:opacity-100"
           />
-          <datalist id="skill-suggestions">
+          <datalist id={listId}>
             {suggestions.map((skill) => (
               <option key={skill} value={skill} />
             ))}

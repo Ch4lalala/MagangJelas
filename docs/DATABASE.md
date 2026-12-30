@@ -103,4 +103,4 @@ CV tidak punya salinan isi. CV dibuat dari profil saat diunduh, jadi perubahan d
 
 ## Menghapus akun
 
-Hapus semua baris milik pengguna dalam satu transaksi, termasuk sesi dan catatan email. Laporan lowongan tidak terhubung ke akun, jadi tetap ada. File CV yang diunggah tidak pernah disimpan ke database atau disk, cukup dibaca di memori.
+Hapus semua baris milik pengguna dalam satu transaksi, termasuk sesi dan catatan email. Laporan lowongan tidak terhubung ke akun, jadi tetap ada. File CV dibaca di browser pengguna dan tidak pernah dikirim ke server. Yang disimpan hanya isian yang sudah diperiksa pengguna.

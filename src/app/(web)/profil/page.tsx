@@ -20,9 +20,11 @@ import {
 } from "@/lib/profile";
 import { dateInWib } from "@/lib/wib";
 import { AddRole, AddSkill, addButtonStyle } from "./choices";
+import { CvPanel } from "./cv-panel";
 import { DeleteButton } from "./delete-button";
 import { EditPanel } from "./edit-panel";
 import { ContactForm, DatedForm, LanguageForm, SummaryForm } from "./forms";
+import { Pill, pillButtonStyle } from "./pill";
 
 export const metadata: Metadata = { title: "Profil" };
 
@@ -77,7 +79,7 @@ function DeleteIcon({ ids, name }: { ids: number[]; name: string }) {
   );
 }
 
-function Pill({
+function ItemPill({
   item,
   name = item.title,
 }: {
@@ -85,17 +87,16 @@ function Pill({
   name?: string;
 }) {
   return (
-    <li className="flex items-center gap-1.5 rounded-pill bg-cream py-[5px] pr-2 pl-3 text-small wrap-anywhere">
-      {name}
+    <Pill name={name}>
       <DeleteButton
         ids={[item.id]}
         name={name}
         aria-label={`Hapus ${name}`}
-        className="relative cursor-pointer rounded-full after:absolute after:-inset-3"
+        className={pillButtonStyle}
       >
         <IconX size={16} aria-hidden />
       </DeleteButton>
-    </li>
+    </Pill>
   );
 }
 
@@ -262,7 +263,7 @@ async function Profile({ user }: { user: User }) {
             ) : (
               <ul className="contents">
                 {roles.map((role) => (
-                  <Pill
+                  <ItemPill
                     key={role.id}
                     item={role}
                     name={
@@ -283,7 +284,7 @@ async function Profile({ user }: { user: User }) {
             ) : (
               <ul className="contents">
                 {skills.map((skill) => (
-                  <Pill key={skill.id} item={skill} />
+                  <ItemPill key={skill.id} item={skill} />
                 ))}
               </ul>
             )}
@@ -292,11 +293,14 @@ async function Profile({ user }: { user: User }) {
         </section>
       </section>
       <section className={cardStyle}>
-        <div>
-          <h2 className="text-title">Isi CV</h2>
-          <p className="mt-0.5 text-ink-muted">
-            Bagian dan urutannya sama dengan halaman CV.
-          </p>
+        <div className="flex items-center gap-3">
+          <div className="flex-1">
+            <h2 className="text-title">Isi CV</h2>
+            <p className="mt-0.5 text-ink-muted">
+              Bagian dan urutannya sama dengan halaman CV.
+            </p>
+          </div>
+          <CvPanel listedSkills={suggestions} thisMonth={thisMonth} />
         </div>
         <section>
           <h3 className="text-subtitle">Kontak</h3>
