@@ -1,0 +1,13 @@
+[Unit]
+Description=Port web hanya menerima Cloudflare
+After=network-online.target ufw.service
+Wants=network-online.target
+# Aturannya sudah ada sebelum Docker membuka portnya
+Before=docker.service
+
+[Service]
+Type=oneshot
+ExecStart=/opt/magangjelas/deploy/cloudflare-only.sh
+
+[Install]
+WantedBy=multi-user.target
