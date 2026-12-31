@@ -302,7 +302,13 @@ test("satu halaman yang menautkan lowongan beberapa perusahaan dicatat atas nama
 test.each([
   ["yang menulis nama", "PT Pemasang", ["PT Pemasang"]],
   ["tanpa nama", "", []],
-  ["yang hanya menulis alamatnya", "www.layanan.example", []],
+  ["yang menulis PT tanpa spasi", "PT.Pemasang", ["PT.Pemasang"]],
+  ["yang namanya memuat titik", "St. Pemasang Tbk.", ["St. Pemasang Tbk."]],
+  ["yang menulis alamatnya", "www.layanan.example", []],
+  ["yang menulis subdomainnya", "Karier.Layanan.example", []],
+  ["yang menulis alamat dengan folder", "layanan.example/karier", []],
+  ["yang menulis alamat lengkap", "https://layanan.example/a?b=c d", []],
+  ["yang menulis alamat situs lain", "pemasang.co.id", []],
 ])(
   "lowongan di situs lain %s tidak memakai nama halaman yang menautkannya",
   async (_, siteName, names) => {

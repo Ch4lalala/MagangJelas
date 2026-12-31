@@ -513,7 +513,7 @@ export async function fetchJobs(
         const page = await open(address.href);
         await checkTerms(page);
         const name = page.siteName ?? nameInTitle(page);
-        if (name && !isAddress(name, url)) return name;
+        if (name && !isAddress(name)) return name;
       } catch (error) {
         if (!(error instanceof SiteError)) throw error;
         if (error.reason === "unreadable") return undefined;
@@ -537,7 +537,7 @@ export async function fetchJobs(
           page.siteName,
           home?.siteName,
           nameInTitle(page),
-        ].find((name) => name && !isAddress(name, page.url)) ?? null,
+        ].find((name) => name && !isAddress(name)) ?? null,
       websiteUrl: homeOf(page.url),
       careersUrl: careers?.url ?? page.url,
     };
@@ -889,10 +889,10 @@ function homeOf(address: string) {
   return new URL(`/${folder}`, address).href;
 }
 
-// Sebagian situs menulis alamatnya sendiri sebagai nama
-const isAddress = (name: string, url: string) =>
-  [fullSiteOf(url), siteOf(url)].includes(
-    name.toLowerCase().replace(/^(https?:\/\/)?(www\.)?|\/$/g, ""),
+// Sebagian situs menulis alamat web sebagai nama. "PT.Maju" bukan alamat
+const isAddress = (name: string) =>
+  /^(?!(pt|cv)\.\p{L}+$)([a-z]+:)?(\/\/)?([\p{L}\d_-]+\.)+\p{L}{2,}\.?(:\d+)?([/?#].*)?$/iu.test(
+    name,
   );
 
 // Judul tab juga memuat kota atau nama bagian, jadi hanya yang sama dengan alamatnya yang dipakai
