@@ -8,6 +8,7 @@ import {
   type ProfileItem,
 } from "@/db/profile";
 import { getSession } from "@/lib/auth";
+import { displayName } from "@/lib/display-name";
 import {
   type DatedKind,
   datedSections,
@@ -285,7 +286,7 @@ export default async function ProfilePage() {
         className={`mt-1.5 text-ink-muted wrap-anywhere ${login ? "mb-7" : "mb-6"}`}
       >
         {login
-          ? [login.user.name, login.user.email].filter(Boolean).join(", ")
+          ? `${displayName(login.user)}, ${login.user.email}`
           : "Keahlianmu untuk mengurutkan lowongan."}
       </p>
       {login ? (

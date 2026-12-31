@@ -9,7 +9,7 @@ export function ProfilePhoto({
 }) {
   return (
     <span className="relative flex size-10 shrink-0 items-center justify-center overflow-clip rounded-full bg-stone-dark font-bold text-panel text-small">
-      <span aria-hidden>{initials(name)}</span>
+      <span aria-hidden>{initials(name) || name[0]}</span>
       {url && (
         // biome-ignore lint/performance/noImgElement: fotonya kecil dan sudah dilayani Google
         <img

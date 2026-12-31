@@ -5,7 +5,13 @@ import Link from "next/link";
 import { unstable_rethrow } from "next/navigation";
 import { useActionState, useEffect, useState } from "react";
 import googleLogo from "../../../design/logo/google.png";
-import { requestLink, resendLink, saveName, startGoogleLogin } from "./actions";
+import {
+  changeName,
+  requestLink,
+  resendLink,
+  saveName,
+  startGoogleLogin,
+} from "./actions";
 
 type LoginState = { status: keyof typeof statusText; email: string } | null;
 type LoginAction = (state: LoginState, form: FormData) => Promise<LoginState>;
@@ -31,6 +37,7 @@ const requestAction = catchOffline(requestLink);
 const resendAction = catchOffline(resendLink);
 const googleAction = catchOffline(startGoogleLogin, "googleFailed");
 const nameAction = catchOffline(saveName, "nameFailed");
+const changeNameAction = catchOffline(changeName, "nameFailed");
 
 const statusText = {
   invalid: "Alamat emailnya belum benar. Contohnya nama@email.com.",
@@ -39,6 +46,7 @@ const statusText = {
   googleFailed: "Belum bisa masuk dengan Google. Coba lagi, atau pakai email.",
   nameless: "Tulis namamu dulu, paling panjang 100 huruf.",
   nameFailed: "Namamu belum tersimpan. Coba lagi.",
+  nameSaved: "Namamu sudah tersimpan.",
 };
 
 function LoginForm({ query }: { query: string }) {
@@ -161,6 +169,44 @@ export function NameForm({ query }: { query: string }) {
       >
         {isSaving ? "Menyimpan…" : "Mulai cari magang"}
       </button>
+    </form>
+  );
+}
+
+export function ChangeNameForm({ name }: { name: string }) {
+  const [state, formAction, isSaving] = useActionState(changeNameAction, null);
+
+  return (
+    <form action={formAction} className="border-line border-b pt-4 pb-5">
+      <input type="hidden" name="query" value="?kembali=/pengaturan" />
+      <label htmlFor="name" className="font-bold text-small">
+        Nama lengkap
+      </label>
+      <div className="mt-1.5 flex gap-3">
+        <input
+          id="name"
+          name="name"
+          required
+          maxLength={100}
+          defaultValue={name}
+          placeholder="Contoh: Budi Santoso"
+          autoComplete="name"
+          className="h-12 w-full min-w-0 rounded-control border-[1.5px] border-field px-3.5 placeholder:text-ink-muted placeholder:opacity-100"
+        />
+        <button
+          type="submit"
+          disabled={isSaving}
+          className="h-12 shrink-0 cursor-pointer rounded-control border-[1.5px] border-ink px-5 font-bold disabled:cursor-default"
+        >
+          {isSaving ? "Menyimpan…" : "Simpan"}
+        </button>
+      </div>
+      <p
+        role="status"
+        className={`mt-2 font-bold empty:hidden ${state?.status === "nameSaved" ? "" : "text-danger"}`}
+      >
+        {state && !isSaving && statusText[state.status]}
+      </p>
     </form>
   );
 }

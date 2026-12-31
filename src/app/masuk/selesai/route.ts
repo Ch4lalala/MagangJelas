@@ -6,7 +6,7 @@ import { getSession } from "@/lib/auth";
 import { logError } from "@/lib/log-error";
 import { loginQuery, readLoginTarget } from "@/lib/login-target";
 
-const JUST_LOGGED_IN_MS = 60_000;
+const JUST_NOW_MS = 60_000;
 
 export async function GET(request: NextRequest) {
   const target = readLoginTarget(
@@ -17,8 +17,7 @@ export async function GET(request: NextRequest) {
   const { user, session } = login;
 
   // Tautan dari situs lain ke alamat ini tidak boleh ikut menyimpan atau menandai lowongan
-  const isJustLoggedIn =
-    Date.now() - session.createdAt.getTime() < JUST_LOGGED_IN_MS;
+  const isJustLoggedIn = Date.now() - session.createdAt.getTime() < JUST_NOW_MS;
   if (target.simpan && isJustLoggedIn) {
     await saveJob(user.id, target.simpan).catch((error) =>
       logError("Lowongan gagal disimpan setelah masuk", error),
@@ -31,7 +30,10 @@ export async function GET(request: NextRequest) {
   }
 
   if (user.role === "admin" && !target.kembali) redirect("/admin");
-  if (!user.name) {
+  // Isi nama boleh dilewati, jadi hanya ditawarkan saat akunnya baru dibuat
+  const isNewAccount =
+    session.createdAt.getTime() - user.createdAt.getTime() < JUST_NOW_MS;
+  if (!user.name && isNewAccount) {
     redirect(`/masuk/nama${loginQuery({ kembali: target.kembali })}`);
   }
   redirect(target.kembali ?? "/");

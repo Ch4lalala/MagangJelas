@@ -2,6 +2,7 @@ import { IconBell, IconLogout } from "@tabler/icons-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { logOut } from "@/app/masuk/actions";
+import { ChangeNameForm } from "@/app/masuk/login-form";
 import { EmptyState } from "@/components/empty-state";
 import { listAlerts } from "@/db/alerts";
 import { countApplications } from "@/db/applications";
@@ -28,7 +29,7 @@ export default async function SettingsPage() {
       </h1>
       <p className="mt-1.5 mb-7 text-ink-muted">Alert email dan akunmu.</p>
       {login ? (
-        <Settings userId={login.user.id} />
+        <Settings userId={login.user.id} name={login.user.name} />
       ) : (
         <EmptyState
           icon={<IconBell size={30} aria-hidden className="text-stone-dark" />}
@@ -55,7 +56,7 @@ export default async function SettingsPage() {
   );
 }
 
-async function Settings({ userId }: { userId: string }) {
+async function Settings({ userId, name }: { userId: string; name: string }) {
   const lastWeek = new Date(Date.now() - WEEK_MS);
   const [alerts, savedJobIds, applicationCount, profileItems] =
     await Promise.all([
@@ -77,6 +78,7 @@ async function Settings({ userId }: { userId: string }) {
     <div className="grid items-start gap-x-8 gap-y-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,460px)]">
       <section className={`${cardStyle} pb-4`}>
         <h2 className="text-title">Akun</h2>
+        <ChangeNameForm name={name} />
         <form action={logOut} className="border-line border-b">
           <button
             type="submit"

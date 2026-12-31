@@ -7,6 +7,7 @@ import {
 } from "@tabler/icons-react";
 import Link from "next/link";
 import { getUser } from "@/lib/auth";
+import { displayName } from "@/lib/display-name";
 import { Logo } from "./logo";
 import { MenuLink } from "./menu-link";
 import { ProfilePhoto } from "./profile-photo";
@@ -57,9 +58,9 @@ export async function SiteMenu() {
       </div>
       {user ? (
         <div className="flex items-center gap-3 lg:rounded-card lg:border lg:border-line lg:p-2.5">
-          <ProfilePhoto name={user.name || user.email} url={user.image} />
+          <ProfilePhoto name={displayName(user)} url={user.image} />
           <div className="hidden min-w-0 flex-1 lg:block">
-            <p className="truncate font-bold">{user.name}</p>
+            <p className="truncate font-bold">{displayName(user)}</p>
             <p className="truncate text-ink-muted text-small">{user.email}</p>
           </div>
         </div>

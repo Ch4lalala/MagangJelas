@@ -132,7 +132,7 @@ function skeletonOf(
     return (
       <Page text={<Bar className="mt-1.5 mb-7 h-6 max-w-sm" />}>
         <div className="grid items-start gap-x-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,460px)]">
-          <Panel className="h-[191px]" />
+          <Panel className="h-[306px]" />
           <Panel className="h-[212px] max-lg:hidden" />
         </div>
       </Page>

@@ -40,7 +40,9 @@ test.afterAll(async () => {
 });
 
 const emailFiles = async () =>
-  (await readdir(".emails").catch(() => [])).toSorted();
+  (await readdir(".emails").catch(() => []))
+    .filter((file) => file.endsWith(".txt"))
+    .toSorted();
 
 async function requestLink(page: Page, email: string) {
   await page.goto("/masuk");
@@ -138,6 +140,38 @@ test("mahasiswa baru mengisi nama, keluar, lalu masuk ke akun yang sama", async 
   await expect(page).toHaveURL("/");
   await expect(menu).toContainText("Budi Santoso");
   expect(await db.$count(users, eq(users.email, email))).toBe(1);
+});
+
+test("isi nama boleh dilewati, lalu diisi di Pengaturan", async ({ page }) => {
+  const email = newEmail();
+  const savedName = async () =>
+    (await db.select().from(users).where(eq(users.email, email)))[0].name;
+  const menu = page.getByRole("banner");
+  await page.goto(await receiveLink(page, email));
+  await expect(page).toHaveURL("/masuk/nama");
+  await page.getByRole("link", { name: "Kembali ke lowongan" }).click();
+  await expect(
+    menu.getByText(email.split("@")[0], { exact: true }),
+  ).toBeVisible();
+  await expect(menu.getByText(email, { exact: true })).toBeVisible();
+  expect(await savedName()).toBe("");
+
+  // Akunnya dibuat lebih dari semenit lalu, jadi bukan akun baru lagi
+  await db
+    .update(users)
+    .set({ createdAt: new Date(Date.now() - 120_000) })
+    .where(eq(users.email, email));
+  await page.context().clearCookies();
+  await page.goto(await receiveLink(page, email));
+  await expect(page).toHaveURL("/");
+
+  await menu.getByRole("link", { name: "Pengaturan" }).click();
+  await page.getByLabel("Nama lengkap").fill(" Budi   Santoso ");
+  await page.getByRole("button", { name: "Simpan", exact: true }).click();
+  await expect(page.getByText("Namamu sudah tersimpan.")).toBeVisible();
+  await expect(menu).toContainText("Budi Santoso");
+  await expect(page.getByLabel("Nama lengkap")).toHaveValue("Budi Santoso");
+  expect(await savedName()).toBe("Budi Santoso");
 });
 
 for (const javaScriptEnabled of [true, false]) {

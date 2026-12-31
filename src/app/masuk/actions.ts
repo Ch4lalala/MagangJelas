@@ -1,6 +1,7 @@
 "use server";
 
 import { eq } from "drizzle-orm";
+import { revalidatePath } from "next/cache";
 import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { z } from "zod";
@@ -81,7 +82,7 @@ export async function startGoogleLogin(_previous: unknown, form: FormData) {
   redirect(url);
 }
 
-export async function saveName(_previous: unknown, form: FormData) {
+async function storeName(form: FormData) {
   const { data: name } = nameField.safeParse(form.get("name"));
   if (!name) return { status: "nameless", email: "" } as const;
 
@@ -96,11 +97,21 @@ export async function saveName(_previous: unknown, form: FormData) {
     logError("Nama gagal disimpan", error);
     return { status: "nameFailed", email: "" } as const;
   }
-  redirect(
-    isSaved
-      ? (readTarget(form).kembali ?? "/")
-      : `/masuk/perlu-masuk-lagi${readQuery(form)}`,
-  );
+  if (!isSaved) redirect(`/masuk/perlu-masuk-lagi${readQuery(form)}`);
+  return { status: "nameSaved", email: "" } as const;
+}
+
+export async function saveName(_previous: unknown, form: FormData) {
+  const result = await storeName(form);
+  if (result.status !== "nameSaved") return result;
+  redirect(readTarget(form).kembali ?? "/");
+}
+
+export async function changeName(_previous: unknown, form: FormData) {
+  const result = await storeName(form);
+  // Menu kiri juga menampilkan namanya
+  revalidatePath("/", "layout");
+  return result;
 }
 
 export async function logOut() {
