@@ -203,7 +203,7 @@ Header tetapnya ada di `next.config.ts`, dan CSP per halaman di `src/proxy.ts`. 
 1. CSP mulai dengan `Content-Security-Policy-Report-Only`: pelanggarannya hanya tampil di konsol browser. Setelah login Google dan semua halaman terbukti jalan di web yang tayang, ganti `POLICY_HEADER` menjadi `Content-Security-Policy`.
 2. HSTS mulai 1 hari (`max-age=86400`). Kalau tidak ada masalah, naikkan ke 1 tahun (`max-age=31536000`), tanpa `preload`. Browser mengingatnya selama itu, jadi HTTPS tidak boleh dimatikan lagi.
 
-Skrip dari situs lain ditolak CSP. Kalau nanti memasang layanan seperti analitik, alamatnya harus ditambahkan dulu.
+Skrip dari situs lain ditolak CSP. Cloudflare menyisipkan skrip Web Analytics (`static.cloudflareinsights.com`) ke halaman yang tayang. Sebelum langkah 1 selesai, pemilik memilih: alamatnya ditambahkan ke CSP, atau Web Analytics dimatikan di Cloudflare.
 
 ## Halaman saat aplikasi mati
 
