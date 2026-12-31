@@ -25,16 +25,24 @@ export function JobCard({
   job,
   now,
   isClosed,
+  ownedSkills = [],
   children,
 }: {
   job: ListedJob;
   now: Date;
   isClosed?: boolean;
+  ownedSkills?: string[];
   children?: ReactNode;
 }) {
   const location = locationText(job);
   const marker = getMarker(job, now);
   const TermsIcon = durationText(job) ? IconCalendar : IconCash;
+  // Yang dimiliki didahulukan, supaya terlihat walaupun hanya dua yang tampil
+  const isOwned = (skill: string) => ownedSkills.includes(skill);
+  const skills = [
+    ...job.skills.filter(isOwned),
+    ...job.skills.filter((skill) => !isOwned(skill)),
+  ];
   const hiddenSkills = job.skills.length - SHOWN_SKILLS;
 
   return (
@@ -79,12 +87,15 @@ export function JobCard({
         </div>
         {job.skills.length > 0 && (
           <ul className="flex flex-wrap items-center gap-2 pt-1 text-ink-muted text-small">
-            {job.skills.slice(0, SHOWN_SKILLS).map((skill) => (
+            {skills.slice(0, SHOWN_SKILLS).map((skill) => (
               <li
                 key={skill}
-                className="rounded-pill border border-stone px-3 py-1"
+                className={`rounded-pill border px-3 py-1 ${isOwned(skill) ? "border-cream bg-cream text-ink" : "border-stone"}`}
               >
                 {skill}
+                {isOwned(skill) && (
+                  <span className="sr-only"> (ada di profilmu)</span>
+                )}
               </li>
             ))}
             {hiddenSkills > 0 && <li>+{hiddenSkills} lagi</li>}

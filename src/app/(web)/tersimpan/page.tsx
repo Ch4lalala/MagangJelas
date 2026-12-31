@@ -4,6 +4,7 @@ import Link from "next/link";
 import { EmptyState } from "@/components/empty-state";
 import { JobCard } from "@/components/job-card";
 import { SaveJob } from "@/components/save-job";
+import { listOwnedSkills } from "@/db/profile";
 import { listSavedJobs } from "@/db/saved-jobs";
 import { getSession } from "@/lib/auth";
 
@@ -11,7 +12,12 @@ export const metadata: Metadata = { title: "Tersimpan" };
 
 export default async function SavedJobsPage() {
   const login = await getSession();
-  const savedJobs = login ? await listSavedJobs(login.user.id) : [];
+  const [savedJobs, ownedSkills] = login
+    ? await Promise.all([
+        listSavedJobs(login.user.id),
+        listOwnedSkills(login.user.id),
+      ])
+    : [[]];
   const groups = [
     { title: null, jobs: savedJobs.filter((job) => job.isOpen) },
     { title: "Sudah tutup", jobs: savedJobs.filter((job) => !job.isOpen) },
@@ -66,7 +72,12 @@ export default async function SavedJobsPage() {
               <ul className="grid gap-x-6 gap-y-4 md:grid-cols-2 xl:grid-cols-3">
                 {jobs.map((job) => (
                   <li key={job.id} className="min-w-0">
-                    <JobCard job={job} now={now} isClosed={!job.isOpen}>
+                    <JobCard
+                      job={job}
+                      now={now}
+                      isClosed={!job.isOpen}
+                      ownedSkills={ownedSkills}
+                    >
                       <SaveJob job={job} />
                     </JobCard>
                   </li>

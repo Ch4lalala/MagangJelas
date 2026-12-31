@@ -10,6 +10,7 @@ import { EmptyState } from "@/components/empty-state";
 import { JobCard } from "@/components/job-card";
 import { SaveJob } from "@/components/save-job";
 import { listOpenJobs } from "@/db/jobs";
+import { listOwnedSkills } from "@/db/profile";
 import { getUser, isGoogleReady } from "@/lib/auth";
 import {
   alertQuery,
@@ -17,11 +18,14 @@ import {
   jobListHref,
   parseJobQuery,
   resetAll,
+  shownSort,
+  sortsFor,
 } from "@/lib/job-query";
 import { logError } from "@/lib/log-error";
 import { AlertButton, AlertPanel } from "./create-alert";
 import { FilterBar } from "./filter-bar";
 import { Pagination } from "./pagination";
+import { SkillInvite } from "./skill-invite";
 
 export const metadata: Metadata = { title: "Lowongan magang IT yang dibayar" };
 
@@ -29,7 +33,18 @@ export default async function JobsPage({ searchParams }: PageProps<"/">) {
   const params = await searchParams;
   const query = parseJobQuery(params);
   const user = await getUser();
-  const list = await listOpenJobs(query).catch((error) => {
+  const ownedSkills = user
+    ? await listOwnedSkills(user.id).catch((error) => {
+        logError("Keahlian di profil gagal dibaca", error);
+        return [];
+      })
+    : undefined;
+  const sortOptions = sortsFor(Boolean(ownedSkills));
+  const list = await listOpenJobs(
+    query,
+    shownSort(query, sortOptions),
+    ownedSkills ?? [],
+  ).catch((error) => {
     logError("Daftar lowongan gagal dimuat", error);
     return null;
   });
@@ -51,6 +66,7 @@ export default async function JobsPage({ searchParams }: PageProps<"/">) {
       </p>
       <FilterBar
         query={query}
+        sortOptions={sortOptions}
         options={list?.options}
         alertLinks={
           <>
@@ -136,15 +152,18 @@ export default async function JobsPage({ searchParams }: PageProps<"/">) {
             )}
           </EmptyState>
         ) : (
-          <ul className="grid gap-x-6 gap-y-4 md:grid-cols-2 xl:grid-cols-3">
-            {list.items.map((job) => (
-              <li key={job.id} className="min-w-0">
-                <JobCard job={job} now={now}>
-                  <SaveJob job={job} />
-                </JobCard>
-              </li>
-            ))}
-          </ul>
+          <>
+            {user && !ownedSkills && <SkillInvite />}
+            <ul className="grid gap-x-6 gap-y-4 md:grid-cols-2 xl:grid-cols-3">
+              {list.items.map((job) => (
+                <li key={job.id} className="min-w-0">
+                  <JobCard job={job} now={now} ownedSkills={ownedSkills}>
+                    <SaveJob job={job} />
+                  </JobCard>
+                </li>
+              ))}
+            </ul>
+          </>
         )}
       </div>
       {list && list.pageCount > 1 && (

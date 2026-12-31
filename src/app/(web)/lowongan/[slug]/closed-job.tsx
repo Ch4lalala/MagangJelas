@@ -4,10 +4,16 @@ import { EmptyState } from "@/components/empty-state";
 import { JobCard } from "@/components/job-card";
 import { SaveJob } from "@/components/save-job";
 import { type JobDetail, listSimilarOpenJobs } from "@/db/jobs";
+import { listOwnedSkills } from "@/db/profile";
+import { getUser } from "@/lib/auth";
 import { closedDateText } from "@/lib/job-text";
 
 export async function ClosedJob({ job }: { job: JobDetail }) {
-  const otherJobs = await listSimilarOpenJobs(job);
+  const user = await getUser();
+  const [otherJobs, ownedSkills] = await Promise.all([
+    listSimilarOpenJobs(job),
+    user ? listOwnedSkills(user.id) : undefined,
+  ]);
   const now = new Date();
   const name = `${job.title} di ${job.companyName}`;
 
@@ -39,7 +45,7 @@ export async function ClosedJob({ job }: { job: JobDetail }) {
           <ul className="grid gap-x-6 gap-y-4 md:grid-cols-2 xl:grid-cols-3">
             {otherJobs.map((otherJob) => (
               <li key={otherJob.id} className="min-w-0">
-                <JobCard job={otherJob} now={now}>
+                <JobCard job={otherJob} now={now} ownedSkills={ownedSkills}>
                   <SaveJob job={otherJob} />
                 </JobCard>
               </li>

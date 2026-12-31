@@ -19,6 +19,7 @@ import {
   type FilterGroup,
   type JobQuery,
   MAX_SEARCH_WORDS,
+  type Sort,
 } from "../lib/job-query.ts";
 import { db } from "./index.ts";
 import { companies, jobs } from "./schema.ts";
@@ -84,8 +85,13 @@ function matches(query: JobQuery, ignored?: FilterGroup) {
 }
 
 const orders = {
-  terbaru: [],
-  tutup: [asc(jobs.closesAt)],
+  cocok: (ownedSkills: string[]) => [
+    desc(
+      sql`(select count(*) from unnest(${jobs.skills}) as skill where skill = any(${sql.param(ownedSkills)}::text[]))`,
+    ),
+  ],
+  terbaru: () => [],
+  tutup: () => [asc(jobs.closesAt)],
 };
 
 const countIf = (condition: SQL | undefined) =>
@@ -158,7 +164,11 @@ export const cardColumns = {
   companyLogoPath: companies.logoPath,
 };
 
-export async function listOpenJobs(query: JobQuery) {
+export async function listOpenJobs(
+  query: JobQuery,
+  sort: Sort,
+  ownedSkills: string[],
+) {
   const [[{ total }], options] = await Promise.all([
     db
       .select({ total: count() })
@@ -176,7 +186,7 @@ export async function listOpenJobs(query: JobQuery) {
     .from(jobs)
     .innerJoin(companies, eq(companies.id, jobs.companyId))
     .where(matches(query))
-    .orderBy(...orders[query.urut], desc(postedAt), desc(jobs.id))
+    .orderBy(...orders[sort](ownedSkills), desc(postedAt), desc(jobs.id))
     .limit(PAGE_SIZE)
     .offset(offset);
 

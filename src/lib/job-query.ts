@@ -1,6 +1,7 @@
 import type { roleGroup, workMode } from "@/db/schema";
 
-export const sorts = ["terbaru", "tutup"] as const;
+export const sorts = ["cocok", "terbaru", "tutup"] as const;
+export type Sort = (typeof sorts)[number];
 
 export const choices = {
   posisi: [
@@ -32,7 +33,8 @@ export type FilterGroup = (typeof groups)[number];
 
 export type JobQuery = Record<FilterGroup, string[]> & {
   cari: string;
-  urut: (typeof sorts)[number];
+  // Tanpa pilihan di alamat, urutannya mengikuti isi profil. Lihat sortsFor
+  urut?: Sort;
   halaman: number;
 };
 
@@ -63,7 +65,7 @@ export function parseJobQuery(params: SearchParams): JobQuery {
     tayang: chosen("tayang").slice(0, 1),
     lama: chosen("lama"),
     loker: chosen("loker"),
-    urut: sorts.find((sort) => sort === params.urut) ?? "terbaru",
+    urut: sorts.find((sort) => sort === params.urut),
     halaman: Number.isInteger(page) && page > 0 ? page : 1,
   };
 }
@@ -71,9 +73,16 @@ export function parseJobQuery(params: SearchParams): JobQuery {
 export const jobQueryParams = ({ cari, urut, halaman, ...rest }: JobQuery) => ({
   ...(cari && { cari }),
   ...Object.fromEntries(groups.map((group) => [group, rest[group]])),
-  ...(urut !== "terbaru" && { urut }),
+  ...(urut && { urut }),
   ...(halaman > 1 && { halaman }),
 });
+
+// Yang pertama dipakai kalau pengguna belum memilih urutan
+export const sortsFor = (hasSkills: boolean): readonly Sort[] =>
+  hasSkills ? sorts : sorts.filter((sort) => sort !== "cocok");
+
+export const shownSort = ({ urut }: JobQuery, options: readonly Sort[]) =>
+  options.find((sort) => sort === urut) ?? options[0];
 
 export function jobListHref(query: JobQuery) {
   const params = new URLSearchParams(
@@ -93,7 +102,7 @@ export const resetAll = ({ urut }: JobQuery) => parseJobQuery({ urut });
 export const alertQuery = (query: JobQuery): JobQuery => ({
   ...query,
   tayang: [],
-  urut: "terbaru",
+  urut: undefined,
   halaman: 1,
 });
 

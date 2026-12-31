@@ -6,6 +6,8 @@ import {
   parseJobQuery,
   reset,
   resetAll,
+  shownSort,
+  sortsFor,
   toggle,
 } from "./job-query";
 
@@ -75,4 +77,14 @@ test("mengubah saringan kembali ke halaman 1, dan reset semua menyimpan urutan",
   expect(toggle(added, "mode", "wfo").mode).toEqual([]);
   expect(reset(added, "posisi")).toMatchObject({ posisi: [], mode: ["wfo"] });
   expect(resetAll(added)).toEqual({ ...empty, urut: "tutup" });
+});
+
+test("Paling cocok hanya untuk yang sudah mengisi keahlian, dan jadi urutan awalnya", () => {
+  const link = parseJobQuery({ urut: "cocok" });
+  expect(shownSort(empty, sortsFor(true))).toBe("cocok");
+  expect(shownSort(empty, sortsFor(false))).toBe("terbaru");
+  expect(shownSort(link, sortsFor(false))).toBe("terbaru");
+  expect(jobListHref(parseJobQuery({ urut: "terbaru" }))).toBe(
+    "/?urut=terbaru",
+  );
 });

@@ -2,6 +2,7 @@ import { and, asc, desc, eq, inArray, isNull, sql } from "drizzle-orm";
 import { type CvEntry, findSaved } from "../lib/match-cv.ts";
 import type { ProfileKind } from "../lib/profile.ts";
 import { languagesIn } from "../lib/read-cv.ts";
+import { compact, skillName } from "../worker/read-text.ts";
 import { db } from "./index.ts";
 import { jobs, profileItems, users } from "./schema.ts";
 
@@ -195,4 +196,20 @@ export async function listSkillSuggestions() {
     .where(eq(jobs.status, "published"))
     .orderBy(sql`1`);
   return rows.flatMap(({ skill }) => (languagesIn(skill) ? [] : skill));
+}
+
+const skillKey = (skill: string) => compact(skillName(skill));
+
+// Hasilnya memakai ejaan di lowongan, atau undefined kalau keahliannya belum diisi
+export async function listOwnedSkills(userId: string) {
+  const [owned, inJobs] = await Promise.all([
+    db
+      .select({ title: profileItems.title })
+      .from(profileItems)
+      .where(and(isShownTo(userId), eq(profileItems.kind, "skill"))),
+    listSkillSuggestions(),
+  ]);
+  if (owned.length === 0) return;
+  const keys = new Set(owned.map(({ title }) => skillKey(title)));
+  return inJobs.filter((skill) => keys.has(skillKey(skill)));
 }

@@ -32,7 +32,8 @@ import {
   jobQueryParams,
   reset,
   resetAll,
-  sorts,
+  type Sort,
+  shownSort,
   toggle,
 } from "@/lib/job-query";
 import { roleGroupText, workModeText } from "@/lib/job-text";
@@ -64,6 +65,7 @@ export const optionLabels: Record<string, Record<string, string>> = {
 };
 
 const sortLabels = {
+  cocok: "Paling cocok",
   terbaru: "Terbaru",
   tutup: "Tanggal tutup",
 };
@@ -78,11 +80,13 @@ const closeMenu = (element: Element) =>
 
 export function FilterBar({
   query: savedQuery,
+  sortOptions,
   options,
   alertLinks,
   children,
 }: {
   query: JobQuery;
+  sortOptions: readonly Sort[];
   options?: FilterOptions;
   alertLinks: ReactNode;
   children: ReactNode;
@@ -193,6 +197,7 @@ export function FilterBar({
     );
   };
 
+  const chosenSort = shownSort(query, sortOptions);
   const isHidingBoards = query.loker.length > 0;
 
   return (
@@ -218,20 +223,24 @@ export function FilterBar({
           id="sort-menu"
           icon={<IconArrowsSort size={20} aria-hidden />}
           label="Urutkan"
-          value={sortLabels[query.urut]}
+          value={sortLabels[chosenSort]}
           isSort
         >
           <ul>
-            {sorts.map((urut) => (
-              <li key={urut}>
+            {sortOptions.map((sort) => (
+              <li key={sort}>
                 <Link
-                  {...link({ ...query, urut, halaman: 1 })}
+                  {...link({
+                    ...query,
+                    urut: sort === sortOptions[0] ? undefined : sort,
+                    halaman: 1,
+                  })}
                   onClick={(event) => closeMenu(event.currentTarget)}
-                  aria-current={urut === query.urut || undefined}
+                  aria-current={sort === chosenSort || undefined}
                   className={optionStyle}
                 >
                   <RadioMark />
-                  {sortLabels[urut]}
+                  {sortLabels[sort]}
                 </Link>
               </li>
             ))}

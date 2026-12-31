@@ -45,7 +45,7 @@ export function alertEmail(
   const greeting = `Halo${firstName && ` ${firstName}`}, hari ini ada ${jobs.length} lowongan baru yang sesuai alertmu.`;
   const reason = `Kamu menerima email ini karena memasang alert “${alert.name}”.`;
   const stopUrl = `${process.env.APP_URL}/matikan-alert/${alert.id}`;
-  const listUrl = `${process.env.APP_URL}${jobListHref(query)}`;
+  const listUrl = `${process.env.APP_URL}${jobListHref({ ...query, urut: "terbaru" })}`;
   const shown = jobs.slice(0, MAX_JOBS);
   const hidden = jobs.length - shown.length;
 
