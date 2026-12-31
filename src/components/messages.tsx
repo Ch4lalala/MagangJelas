@@ -93,7 +93,8 @@ function MessageBox({
   return (
     // biome-ignore lint/a11y/noStaticElementInteractions: hanya menghentikan hitungan
     <div
-      onPointerEnter={() => setIsPointed(true)}
+      // Bukan onPointerEnter: React melewatkannya kalau kursor datang dari kartu yang baru dihapus
+      onPointerOver={() => setIsPointed(true)}
       onPointerLeave={() => setIsPointed(false)}
       onFocus={() => setIsFocused(true)}
       onBlur={() => setIsFocused(false)}
