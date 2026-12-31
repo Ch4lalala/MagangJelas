@@ -15,7 +15,7 @@ export const growingButton = (
       <IconPlus size={18} aria-hidden />
       <span
         aria-hidden
-        className="grid grid-cols-[0fr] font-bold text-small opacity-0 transition-[grid-template-columns,opacity] duration-open ease-smooth can-hover:group-hover:grid-cols-[1fr] can-hover:group-hover:opacity-100 can-hover:group-focus-visible:grid-cols-[1fr] can-hover:group-focus-visible:opacity-100"
+        className="grid grid-cols-[0fr] font-bold text-small opacity-0 transition-[grid-template-columns,opacity] duration-open ease-smooth can-grow:group-hover:grid-cols-[1fr] can-grow:group-hover:opacity-100 can-grow:group-focus-visible:grid-cols-[1fr] can-grow:group-focus-visible:opacity-100"
       >
         <span className="overflow-hidden whitespace-nowrap">
           <span className="pr-1.5 pl-1">{text}</span>

@@ -103,11 +103,11 @@ Waktu dan easing ada di `design/tokens.css`. Pakai tokennya, jangan menulis angk
 | `animate-pulse` | 1,4 detik | Kerangka berdenyut |
 | `--skeleton-delay` | 200 ms | Lama memuat sebelum kerangka tampil |
 
-- **Tombol:** aturannya berlaku untuk semua `button` dan tautan yang bersudut bulat, jadi tidak perlu ditulis lagi di komponen.
+- **Tombol:** aturannya berlaku untuk semua `button`, tautan yang bersudut bulat, dan pilihan berlabel, jadi tidak perlu ditulis lagi di komponen. `public/offline.html` dan `deploy/503.html` tidak memuat token, jadi aturannya ditulis di filenya.
 - **Angka:** pakai `Count`. Saat pertama tampil angkanya langsung benar, dan pembaca layar hanya membaca angka akhirnya. Angka di atas 999 berganti tanpa berjalan.
-- **Tombol tambah:** pakai `growingButton`. Tulisannya melayang, jadi tidak mendorong isi lain. Di layar sentuh tetap +.
-- **Menu pilihan:** pakai `dropdown` di elemen `popover` dan `dropdown-arrow` di panahnya. Jangan memakai `interpolate-size`.
-- **Kerangka:** ukurannya mengikuti isi asli. Kalau tata letak halaman berubah, sesuaikan `page-skeleton.tsx`. Jangan menambah jeda buatan.
+- **Tombol tambah:** pakai `growingButton`. Tulisannya melayang, jadi tidak mendorong isi lain. Di layar sentuh dan jendela di bawah 480 px tetap +, karena tulisannya bisa menutupi judul.
+- **Menu pilihan:** pakai `dropdown` di elemen `popover` yang letaknya tepat setelah tombolnya, dan `dropdown-arrow` di panahnya. Jangan memakai `interpolate-size`.
+- **Kerangka:** menutupi halaman lama sampai isi baru datang. Yang digambar hanya bagian yang letaknya sudah pasti, supaya tidak ada yang bergeser. Kalau tata letak halaman berubah, sesuaikan `page-skeleton.tsx`. Jangan menambah jeda buatan.
 - **Kurangi gerakan:** semuanya mati saat `prefers-reduced-motion` aktif, lewat satu aturan di `design/tokens.css`.
 
 ## Aksesibilitas

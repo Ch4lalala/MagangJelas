@@ -47,7 +47,7 @@ export function SkillForm({
 
   return (
     // Ruang di kanan disediakan untuk tombolnya yang memanjang
-    <form action={action} className="flex items-center gap-2 can-hover:pr-31">
+    <form action={action} className="flex items-center gap-2 can-grow:pr-31">
       {isAdding && (
         <>
           <input

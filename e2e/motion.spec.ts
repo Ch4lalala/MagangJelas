@@ -7,7 +7,7 @@ import { signInAs } from "./sign-in";
 
 const email = `gerakan.${randomInt(1e9)}@example.com`;
 
-const skeleton = "main[aria-hidden], [data-loading]";
+const skeleton = "[inert] main, [data-loading]";
 
 test.afterAll(async () => {
   await db.delete(users).where(eq(users.email, email));
@@ -95,7 +95,9 @@ test("tombol tambah memanjang tanpa mendorong isi lain", async ({
   expect(await positions()).toEqual(before);
 });
 
-test("kerangka baru tampil setelah memuat 200 ms", async ({ page }) => {
+test("kerangka baru tampil setelah memuat 200 ms, dan tombol kembali memulihkan posisi gulir", async ({
+  page,
+}) => {
   await page.clock.install();
   await page.goto("/");
   let release = () => {};
@@ -109,8 +111,11 @@ test("kerangka baru tampil setelah memuat 200 ms", async ({ page }) => {
   await page.clock.pauseAt(Date.now() + 60_000);
 
   const requested = page.waitForRequest("**/lowongan/**");
-  await page.getByRole("article").first().getByRole("heading").click();
+  await page.getByRole("article").last().getByRole("heading").click();
   await requested;
+  const scrollY = () => page.evaluate(() => window.scrollY);
+  const position = await scrollY();
+  expect(position).toBeGreaterThan(0);
   await page.clock.runFor(150);
   await expect(page.locator(skeleton)).toHaveCount(0);
   await page.clock.runFor(100);
@@ -119,6 +124,11 @@ test("kerangka baru tampil setelah memuat 200 ms", async ({ page }) => {
   release();
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
   await expect(page.locator(skeleton)).toHaveCount(0);
+  expect(await scrollY()).toBe(0);
+
+  await page.clock.resume();
+  await page.goBack();
+  await expect.poll(scrollY).toBe(position);
 });
 
 test("semua gerakan mati saat pengguna meminta gerakan dikurangi", async ({

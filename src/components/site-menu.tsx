@@ -15,7 +15,7 @@ export async function SiteMenu() {
   const user = await getUser();
 
   return (
-    <header className="flex shrink-0 items-center justify-between gap-3 border-line border-b bg-panel px-4 py-2 lg:sticky lg:top-0 lg:h-dvh lg:w-62 lg:flex-col lg:items-stretch lg:border-r lg:border-b-0 lg:pt-[22px] lg:pb-7">
+    <header className="flex shrink-0 items-center justify-between gap-3 border-line border-b bg-panel px-4 py-2 max-lg:relative max-lg:z-10 lg:sticky lg:top-0 lg:h-dvh lg:w-62 lg:flex-col lg:items-stretch lg:border-r lg:border-b-0 lg:pt-[22px] lg:pb-7">
       <div>
         <Link
           href="/"

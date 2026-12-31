@@ -2,7 +2,7 @@
 
 import { usePathname, useSearchParams } from "next/navigation";
 import { type ReactNode, useEffect, useState } from "react";
-import { skeletonOf } from "./page-skeleton";
+import { type NextPage, PageSkeleton } from "./page-skeleton";
 
 export type NavigationStart = {
   url: string;
@@ -12,20 +12,23 @@ export type NavigationStart = {
 // Tidak memakai loading.tsx: isinya baru datang lewat JavaScript, dan lowongan
 // yang tidak ada dijawab 200, bukan 404
 export function PageArea({
-  isLoggedIn,
+  account,
+  invite,
   children,
 }: {
-  isLoggedIn: boolean;
+  account?: string;
+  invite: ReactNode;
   children: ReactNode;
 }) {
   const path = usePathname();
   const here = `${path}?${useSearchParams()}`;
-  const [loadingPath, setLoadingPath] = useState<string>();
+  const [next, setNext] = useState<NextPage>();
 
   useEffect(() => {
-    const { documentElement } = document;
     const delay = Number(
-      getComputedStyle(documentElement).getPropertyValue("--skeleton-delay"),
+      getComputedStyle(document.documentElement).getPropertyValue(
+        "--skeleton-delay",
+      ),
     );
     let timer: ReturnType<typeof setTimeout>;
 
@@ -33,14 +36,12 @@ export function PageArea({
       const { url, type } = (event as CustomEvent<NavigationStart>).detail;
       const { pathname, searchParams } = new URL(url, location.href);
       clearTimeout(timer);
-      if (`${pathname}?${searchParams}` === here) setLoadingPath(undefined);
+      if (`${pathname}?${searchParams}` === here) setNext(undefined);
       // Saat kembali ke halaman lain, browser memulihkan posisi gulirnya sendiri
       else if (type !== "traverse" || pathname === path) {
         timer = setTimeout(() => {
-          if (pathname !== path && skeletonOf(pathname, isLoggedIn)) {
-            window.scrollTo(0, 0);
-          }
-          setLoadingPath(pathname);
+          const link = document.querySelector(`main a[href="${pathname}"]`);
+          setNext({ path: pathname, linkText: link?.textContent });
         }, delay);
       }
     }
@@ -49,23 +50,18 @@ export function PageArea({
     return () => {
       window.removeEventListener("navigation-start", start);
       clearTimeout(timer);
-      setLoadingPath(undefined);
+      setNext(undefined);
     };
-  }, [here, path, isLoggedIn]);
-
-  const skeleton =
-    loadingPath && loadingPath !== path && skeletonOf(loadingPath, isLoggedIn);
+  }, [here, path]);
 
   return (
     <>
-      <div
-        className="contents"
-        hidden={Boolean(skeleton)}
-        data-loading={loadingPath === path || undefined}
-      >
+      <div className="contents" data-loading={next?.path === path || undefined}>
         {children}
       </div>
-      {skeleton}
+      {next && next.path !== path && (
+        <PageSkeleton next={next} account={account} invite={invite} />
+      )}
     </>
   );
 }

@@ -74,15 +74,17 @@
   outline-offset: 2px;
 }
 
-@custom-variant can-hover (@media (hover: hover));
+/* Di jendela sempit, tombol tambah yang memanjang menutupi judul di sebelahnya */
+@custom-variant can-grow (@media (hover: hover) and (width >= 30rem));
 
 @layer base {
-  /* Tautan yang bersudut bulat tampil sebagai tombol */
+  /* Tautan bersudut bulat dan pilihan berlabel tampil sebagai tombol */
   button,
-  a[class*="rounded-"] {
+  a[class*="rounded-"],
+  label:has(> input.sr-only) {
     transition: scale var(--transition-duration-press) ease-out;
 
-    &:active:not(:disabled) {
+    &:active:not(:disabled, :has(:disabled)) {
       scale: 0.97;
     }
   }
@@ -104,36 +106,45 @@
   }
 }
 
+/* Menu yang menutup lepas dari tombolnya di Safari, jadi jangkarnya ditulis sendiri */
+:has(> .dropdown) {
+  anchor-scope: --menu;
+}
+:has(+ .dropdown) {
+  anchor-name: --menu;
+}
+
 /* Isinya satu elemen. Baris kedua mengisi sisa tingginya, supaya browser sejak
    awal tahu tinggi akhirnya dan menunya tidak pindah ke atas tombol di tengah jalan */
 @utility dropdown {
+  position-anchor: --menu;
+  z-index: 1;
+  display: grid;
   overflow: visible;
+  pointer-events: none;
   border: 0;
   background: none;
   padding: 0;
-  pointer-events: none;
   grid-template-rows: minmax(0, 0fr) minmax(0, 1fr);
+  visibility: hidden;
   opacity: 0;
   transition:
     grid-template-rows var(--transition-duration-open) var(--ease-smooth),
     opacity var(--transition-duration-open) ease-out,
-    display var(--transition-duration-open) allow-discrete,
-    overlay var(--transition-duration-open) allow-discrete;
+    overlay var(--transition-duration-open) allow-discrete,
+    visibility var(--transition-duration-open);
 
   & > * {
     overflow-y: auto;
   }
 
   &:popover-open {
-    display: grid;
-    pointer-events: auto;
     grid-template-rows: minmax(0, 1fr) minmax(0, 0fr);
+    visibility: visible;
+    pointer-events: auto;
     opacity: 1;
-
-    @starting-style {
-      grid-template-rows: minmax(0, 0fr) minmax(0, 1fr);
-      opacity: 0;
-    }
+    /* Tanpa jeda, supaya isinya langsung bisa menerima fokus keyboard */
+    transition-property: grid-template-rows, opacity, overlay;
   }
 }
 
