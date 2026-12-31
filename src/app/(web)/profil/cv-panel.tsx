@@ -20,8 +20,24 @@ type Check = typeof cvItemErrors;
 type ReadCv = { result: CvResult; check: Check };
 
 const MAX_BYTES = 5 * 1024 * 1024;
+const MAX_MS = 20_000;
 const MESSAGE_ID = "isi-dari-cv";
 const DRAFT_TEXT = "Baru tersimpan setelah kamu menekan Simpan profil.";
+
+function readInWorker(file: File, listedSkills: string[]) {
+  const worker = new Worker(new URL("@/lib/cv-worker.ts", import.meta.url));
+  return new Promise<{ result?: CvResult | false; error?: string }>(
+    (resolve, reject) => {
+      // pdf.js juga mengirim pesannya sendiri dari sana
+      worker.onmessage = ({ data }) => {
+        if ("result" in data || "error" in data) resolve(data);
+      };
+      worker.onerror = reject;
+      setTimeout(resolve, MAX_MS, { error: "TimeoutError" });
+      worker.postMessage({ file, listedSkills });
+    },
+  ).finally(() => worker.terminate());
+}
 
 // Dibaca di browser, jadi filenya tidak pernah sampai ke server
 async function readFile(
@@ -35,31 +51,32 @@ async function readFile(
     if (!(await file.slice(0, 1024).text()).includes("%PDF-")) {
       return "File ini bukan PDF. Simpan CV-mu sebagai PDF, lalu coba lagi.";
     }
-    const [{ readPdfLines }, { readCv }, { cvItemErrors }] = await Promise.all([
-      import("@/lib/read-pdf"),
-      import("@/lib/read-cv"),
+    const [{ cvItemErrors }, { result, error: name }] = await Promise.all([
       import("@/lib/profile-form"),
+      readInWorker(file, listedSkills),
     ]);
-    const lines = await readPdfLines(file);
-    if (lines.length === 0) {
+    if (result === false) {
       return "CV ini berupa gambar, jadi tulisannya tidak bisa dibaca. Coba CV lain, atau isi sendiri.";
     }
-    const result = readCv(lines, listedSkills);
-    return result.skills.length > 0 || result.items.length > 0
-      ? { result, check: cvItemErrors }
-      : "Tidak ada isi profil yang ditemukan di file ini. Coba CV lain, atau isi sendiri.";
-  } catch (error) {
-    const name = error instanceof Error ? error.name : "";
+    if (result) {
+      return result.skills.length > 0 || result.items.length > 0
+        ? { result, check: cvItemErrors }
+        : "Tidak ada isi profil yang ditemukan di file ini. Coba CV lain, atau isi sendiri.";
+    }
     if (name === "PasswordException") {
       return "CV ini dikunci kata sandi. Buka dulu kuncinya, lalu coba lagi.";
     }
     if (name === "QuotaExceededError") {
       return "CV ini lebih dari 10 halaman. Pakai versi yang lebih pendek, lalu coba lagi.";
     }
-    return name === "InvalidPDFException"
-      ? "File PDF ini rusak. Coba unduh atau simpan ulang CV-mu."
-      : "CV-mu gagal dibaca. Periksa internetmu dan coba lagi, atau isi sendiri.";
-  }
+    if (name === "TimeoutError") {
+      return "CV ini terlalu lama dibaca. Coba lagi, pakai versi yang lebih sederhana, atau isi sendiri.";
+    }
+    if (name === "InvalidPDFException") {
+      return "File PDF ini rusak. Coba unduh atau simpan ulang CV-mu.";
+    }
+  } catch {}
+  return "CV-mu gagal dibaca. Periksa internetmu dan coba lagi, atau isi sendiri.";
 }
 
 function UploadForm({

@@ -453,6 +453,19 @@ test("file yang tidak bisa dibaca dijelaskan, lalu file lain bisa dicoba", async
     await upload(page, { ...file, name, buffer });
     await expect(panel(page).getByRole("status")).toHaveText(message);
   }
+  // File yang tidak pernah sampai ke pembacanya meniru bacaan yang macet
+  await page.clock.install();
+  await page.evaluate(() => {
+    const { postMessage } = Worker.prototype;
+    Worker.prototype.postMessage = () => {
+      Object.assign(Worker.prototype, { postMessage });
+    };
+  });
+  await upload(page, file);
+  await page.clock.fastForward(19_000);
+  await expect(panel(page).getByText(/terlalu lama/)).toHaveCount(0);
+  await page.clock.fastForward(1_000);
+  await expect(panel(page).getByRole("status")).toHaveText(/terlalu lama/);
   await upload(page, file);
   await expect(panel(page).getByText("4 keahlian ditemukan")).toBeVisible();
   await page.keyboard.press("Escape");
