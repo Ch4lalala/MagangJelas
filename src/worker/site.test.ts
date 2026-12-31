@@ -25,6 +25,10 @@ const server = createServer(({ url = "", headers }, response) => {
     response.writeHead(302, { location: "https://www.linkedin.com/jobs" });
     return response.end();
   }
+  if (url === "/ke-dalam") {
+    response.writeHead(302, { location: `http://127.0.0.1:${port}/karier` });
+    return response.end();
+  }
   if (url === "/besar.png") return response.end(Buffer.alloc(2_000_001));
   if (url === "/hilang") response.statusCode = 404;
   response.setHeader("content-type", "text/html");
@@ -57,6 +61,7 @@ test.each([
   ["/pindah", "lumbung.example", "forbidden"],
   ["/hilang", "lumbung.example", "gone"],
   ["/ke-linkedin", "lumbung.example", "skipped"],
+  ["/ke-dalam", "lumbung.example", "skipped"],
   ["/karier", "diblokir.example", "skipped"],
   ["/karier", "rusak.example", "unreadable"],
 ])("%s di %s ditolak: %s", async (path, host, reason) => {

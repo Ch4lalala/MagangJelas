@@ -397,7 +397,6 @@ test("logo diambil dari situs resmi, dan dicari sekali saja", async () => {
 });
 
 test("satu situs yang rusak tidak menghentikan pencarian logo berikutnya", async () => {
-  const errors = vi.spyOn(console, "error").mockImplementation(() => {});
   vi.mocked(intake.listCompanies).mockResolvedValue([]);
   vi.mocked(intake.listCompaniesWithoutLogo).mockResolvedValue([
     company(1, "watched", "rusak"),
@@ -410,10 +409,8 @@ test("satu situs yang rusak tidak menghentikan pencarian logo berikutnya", async
     2,
   ]);
   expect(vi.mocked(intake.skipPosting).mock.calls).toEqual([
+    ["Logo:Perusahaan 1", "dilewati karena susunan halamannya tidak wajar"],
     ["Logo:Perusahaan 2", "ketemu"],
-  ]);
-  expect(errors.mock.calls.map(([context]) => context)).toEqual([
-    "Perusahaan 1: logo gagal dicari:",
   ]);
 });
 

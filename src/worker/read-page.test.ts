@@ -170,3 +170,8 @@ test.each([
   ).asSinglePosting();
   expect(posting).toMatchObject({ publishedOn, companyName: "PT Uji" });
 });
+
+test("halaman yang tagnya bertumpuk ribuan lapis ditolak sebelum dibaca", () => {
+  expect(() => page("<div></b>".repeat(50_000))).toThrow("tidak wajar");
+  expect(() => page("<div><br><p>isi</div>".repeat(50_000))).not.toThrow();
+});

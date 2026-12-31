@@ -10,10 +10,11 @@ import {
   roleGroupsIn,
   workModeIn,
 } from "./read-text.ts";
-import type { Page } from "./site.ts";
+import { type Page, SiteError } from "./site.ts";
 
 const MAX_TEXT = 20_000;
 const MIN_TEXT = 200;
+const MAX_DEPTH = 5_000;
 
 export type Posting = {
   url: string;
@@ -39,6 +40,30 @@ export function cleanAddress(address: string) {
     }
   }
   return url.href;
+}
+
+const flatTags = new Set(
+  "area base br col embed hr img input link meta source track wbr p li option td th tr dt dd".split(
+    " ",
+  ),
+);
+
+// cheerio bisa macet bermenit-menit di halaman yang tagnya bertumpuk ribuan
+// lapis, jadi tumpukannya dihitung kasar dulu
+function load(html: string) {
+  const open = new Map<string, number>();
+  let depth = 0;
+  for (const [, slash, tag] of html.matchAll(/<(\/?)([a-z][^\s/>]*)/gi)) {
+    const name = tag.toLowerCase();
+    const count = open.get(name) ?? 0;
+    if (flatTags.has(name) || (slash && count === 0)) continue;
+    open.set(name, count + (slash ? -1 : 1));
+    depth += slash ? -1 : 1;
+    if (depth > MAX_DEPTH) {
+      throw new SiteError("unreadable", "susunan halamannya tidak wajar");
+    }
+  }
+  return cheerio.load(html);
 }
 
 const hiddenTags = new Set(
@@ -104,8 +129,7 @@ function writeText(
     .trim();
 }
 
-export const htmlToText = (html: string) =>
-  writeText(cheerio.load(html, null, true), "body");
+export const htmlToText = (html: string) => writeText(load(html), "body");
 
 type Json = Record<string, unknown>;
 const isObject = (value: unknown): value is Json =>
@@ -319,7 +343,7 @@ const modeLabels =
   /^(- )?(on-?site|wfo|hybrid|remote|wfh)\s*([•·|,(–-].{0,40})?$/gim;
 
 export function readPage(page: Page) {
-  const $ = cheerio.load(page.html);
+  const $ = load(page.html);
   const siteName = cleanLine(
     $('meta[property="og:site_name"]').attr("content") ?? "",
   ).slice(0, 100);
