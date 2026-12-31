@@ -53,6 +53,9 @@ async function readFile(
     if (name === "PasswordException") {
       return "CV ini dikunci kata sandi. Buka dulu kuncinya, lalu coba lagi.";
     }
+    if (name === "QuotaExceededError") {
+      return "CV ini lebih dari 10 halaman. Pakai versi yang lebih pendek, lalu coba lagi.";
+    }
     return name === "InvalidPDFException"
       ? "File PDF ini rusak. Coba unduh atau simpan ulang CV-mu."
       : "CV-mu gagal dibaca. Periksa internetmu dan coba lagi, atau isi sendiri.";

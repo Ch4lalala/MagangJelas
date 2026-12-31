@@ -437,8 +437,14 @@ test("file yang tidak bisa dibaca dijelaskan, lalu file lain bisa dicoba", async
     `<img src="data:image/png;base64,${drawing.toString("base64")}">`,
   );
 
+  const long = await pdfOf(
+    page,
+    '<p style="break-after: page">Git</p>'.repeat(11),
+  );
+
   await openPanel(page);
   for (const [name, buffer, message] of [
+    ["panjang.pdf", long.buffer, /lebih dari 10 halaman/],
     ["gambar.pdf", image.buffer, /berupa gambar/],
     ["rusak.pdf", Buffer.from("%PDF-1.7\nbukan isi PDF"), /PDF ini rusak/],
     ["foto.png", drawing, /bukan PDF/],

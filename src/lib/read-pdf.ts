@@ -3,6 +3,7 @@ import { cleanLine } from "./job-input.ts";
 import { bullet, type CvLine } from "./read-cv.ts";
 
 const MAX_PAGES = 10;
+const MAX_MS = 20_000;
 
 type Piece = {
   text: string;
@@ -145,9 +146,14 @@ export async function readPdfLines(file: File): Promise<CvLine[]> {
   } as typeof Iterator;
   const { getDocumentProxy } = await import("unpdf");
   const pdf = await getDocumentProxy(file, { verbosity: 0 });
+  // Pekerjaan yang belum selesai ikut dibatalkan oleh destroy
+  const timer = setTimeout(() => pdf.loadingTask.destroy(), MAX_MS);
   try {
+    if (pdf.numPages > MAX_PAGES) {
+      throw new DOMException("Halamannya terlalu banyak", "QuotaExceededError");
+    }
     const pages: Piece[][] = [];
-    for (let page = 1; page <= Math.min(pdf.numPages, MAX_PAGES); page++) {
+    for (let page = 1; page <= pdf.numPages; page++) {
       const { items } = await (await pdf.getPage(page)).getTextContent();
       pages.push(
         items.flatMap((item) => {
@@ -166,6 +172,7 @@ export async function readPdfLines(file: File): Promise<CvLine[]> {
     }
     return arrange(pages);
   } finally {
+    clearTimeout(timer);
     await pdf.loadingTask.destroy();
   }
 }
