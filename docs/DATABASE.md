@@ -94,8 +94,7 @@ Dibuat oleh Better Auth. Tambahkan `role` (`student`, `admin`) di tabel pengguna
 
 ## Tahap 4 dan 5
 
-- **profiles:** `user_id`, `contact` (jsonb). Tidak dipakai lagi sejak Kontak dihapus dari Profil, dan menunggu persetujuan pemilik untuk dihapus.
-- **profile_items:** `id`, `user_id`, `kind` (`target_role`, `skill`, `summary`, `education`, `experience`, `project`, `organization`, `language`, `custom`), `section` (nama bagian buatan sendiri, misalnya Sertifikat), `title`, `subtitle` (jurusan, tempat, atau kemampuan bahasa), `location`, `url`, `gpa`, `start_month`, `end_month`, `is_current`, `bullets`, `deleted_at`. Keahlian dan ringkasan (di `title`) juga disimpan di sini, supaya semuanya bisa diurungkan ke tempat semula. Keahlian yang sama hanya satu per pengguna, begitu juga ringkasan. `start_month` dan `end_month` boleh kosong. `target_role` tidak dipakai lagi dan menunggu persetujuan pemilik untuk dihapus.
+- **profile_items:** `id`, `user_id`, `kind` (`skill`, `summary`, `education`, `experience`, `project`, `organization`, `language`, `custom`), `section` (nama bagian buatan sendiri, misalnya Sertifikat), `title`, `subtitle` (jurusan, tempat, atau kemampuan bahasa), `location`, `url`, `gpa`, `start_month`, `end_month`, `is_current`, `bullets`, `deleted_at`. Keahlian dan ringkasan (di `title`) juga disimpan di sini, supaya semuanya bisa diurungkan ke tempat semula. Keahlian yang sama hanya satu per pengguna, begitu juga ringkasan. `start_month` dan `end_month` boleh kosong.
 - **profile_sections** (langkah 5.1): urutan bagian, tampil atau tidaknya di CV, dan nama Inggris bagian buatan sendiri.
 - **cover_letters:** `id`, `user_id`, `job_id`, `job_snapshot`, `language`, `recipient_name`, `opening`, `why_company`, `why_me`, `closing`, `updated_at`, `deleted_at`.
 

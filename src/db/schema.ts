@@ -355,13 +355,7 @@ export const activityEvents = pgTable(
   (event) => [index().on(event.userId, event.jobId)],
 );
 
-export const profiles = pgTable("profiles", {
-  userId: userId().primaryKey(),
-  contact: jsonb().notNull(),
-});
-
 export const profileKind = pgEnum("profile_kind", [
-  "target_role",
   "skill",
   "summary",
   "education",
@@ -395,7 +389,7 @@ export const profileItems = pgTable(
     index().on(item.userId),
     uniqueIndex("profile_items_choice_unique")
       .on(item.userId, item.kind, sql`lower(${item.title})`)
-      .where(sql`${item.kind} in ('target_role', 'skill')`),
+      .where(sql`${item.kind} = 'skill'`),
     uniqueIndex("profile_items_summary_unique")
       .on(item.userId)
       .where(sql`${item.kind} = 'summary'`),
