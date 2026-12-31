@@ -3,6 +3,7 @@
 import {
   IconAlertTriangle,
   IconArrowBackUp,
+  IconInfoCircle,
   IconRefresh,
   IconX,
 } from "@tabler/icons-react";
@@ -19,11 +20,12 @@ import {
 const UNDO_SECONDS = 10;
 
 type Message = {
-  kind: "undo" | "failed";
   text: string;
-  onAction: () => void;
   takesFocus?: boolean;
-};
+} & (
+  | { kind: "undo" | "failed"; onAction: () => void }
+  | { kind: "info"; onAction?: undefined }
+);
 
 // Pesan lama dengan id yang sama diganti, atau ditutup kalau tidak ada gantinya
 type SetMessage = (id: string, message?: Message) => void;
@@ -97,23 +99,27 @@ function MessageBox({
       onBlur={() => setIsFocused(false)}
       className="pointer-events-auto flex max-w-full flex-wrap items-center justify-end gap-x-3.5 gap-y-2 rounded-card bg-ink py-2 pr-2 pl-4 text-panel sm:flex-nowrap"
     >
-      {isUndo ? (
-        <Countdown secondsLeft={secondsLeft} />
-      ) : (
+      {isUndo && <Countdown secondsLeft={secondsLeft} />}
+      {kind === "failed" && (
         <IconAlertTriangle size={20} aria-hidden className="shrink-0" />
+      )}
+      {kind === "info" && (
+        <IconInfoCircle size={20} aria-hidden className="shrink-0" />
       )}
       <p className="min-w-0 flex-1 basis-3/4 wrap-anywhere sm:basis-auto">
         {text}
       </p>
-      <button
-        ref={actionButton}
-        type="button"
-        onClick={onAction}
-        className="flex h-11 shrink-0 cursor-pointer items-center gap-2 rounded-control border border-panel pr-4 pl-3.5 font-bold outline-panel!"
-      >
-        <ActionIcon size={20} aria-hidden />
-        {isUndo ? "Urungkan" : "Coba lagi"}
-      </button>
+      {onAction && (
+        <button
+          ref={actionButton}
+          type="button"
+          onClick={onAction}
+          className="flex h-11 shrink-0 cursor-pointer items-center gap-2 rounded-control border border-panel pr-4 pl-3.5 font-bold outline-panel!"
+        >
+          <ActionIcon size={20} aria-hidden />
+          {isUndo ? "Urungkan" : "Coba lagi"}
+        </button>
+      )}
       <button
         type="button"
         aria-label="Tutup pesan"

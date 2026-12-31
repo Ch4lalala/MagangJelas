@@ -72,6 +72,8 @@ export function datedForm<Kind extends DatedKind>(
         : notAsked,
       url: hasUrl ? webAddress("github.com/namamu/proyekmu") : notAsked,
       ...period,
+      // Hanya untuk mengenali isi yang sudah ada, tidak disimpan
+      writtenPeriod: isFromCv ? z.string().max(100).catch("") : notAsked,
       bullets: points,
     })
     .refine(

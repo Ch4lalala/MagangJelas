@@ -1,7 +1,7 @@
 import { and, asc, desc, eq, inArray, isNull, sql } from "drizzle-orm";
+import { type CvEntry, findSaved } from "../lib/match-cv.ts";
 import type { ProfileKind } from "../lib/profile.ts";
 import { languagesIn } from "../lib/read-cv.ts";
-import { skillName } from "../worker/read-text.ts";
 import { db } from "./index.ts";
 import { jobs, profileItems, users } from "./schema.ts";
 
@@ -133,25 +133,10 @@ export async function saveLanguages(
   return true;
 }
 
-type CvItem = Pick<ItemValues, "kind" | "title"> &
-  Partial<Pick<ItemValues, "section" | "subtitle" | "startMonth">>;
-
-// Asisten di tempat yang sama pada semester lain tetap pengalaman yang berbeda.
-// Bahasa yang sama tidak ditulis dua kali, walaupun kemampuannya berbeda
-const cvKey = ({ kind, section, title, subtitle, startMonth }: CvItem) =>
-  JSON.stringify([
-    kind,
-    (kind === "skill" ? skillName(title) : title).toLowerCase(),
-    ...(kind === "language"
-      ? []
-      : [section?.toLowerCase() ?? "", subtitle?.toLowerCase() ?? ""]),
-    kind === "education" ? "" : (startMonth ?? ""),
-  ]);
-
 export async function addFromCv(
   userId: string,
   skills: string[],
-  items: (ItemValues & CvItem)[],
+  items: (ItemValues & CvEntry)[],
 ) {
   return db.transaction(async (tx) => {
     // Dua kiriman bersamaan bergantian, supaya yang sama tidak ditambahkan dua kali
@@ -161,23 +146,8 @@ export async function addFromCv(
       .where(eq(users.id, userId))
       .for("update");
     const saved = await tx.select().from(profileItems).where(isShownTo(userId));
-    // CV yang tidak menulis bulannya tidak menggandakan isi yang bulannya sudah dilengkapi
-    const savedKeys = new Set(
-      saved.flatMap((item) => [
-        cvKey(item),
-        cvKey({ ...item, startMonth: null }),
-      ]),
-    );
-    const isNew = (item: CvItem) => {
-      // Ringkasan hanya satu, dan yang sudah ada tidak ditimpa
-      const key = item.kind === "summary" ? "summary" : cvKey(item);
-      if (savedKeys.has(key)) return false;
-      savedKeys.add(key);
-      return true;
-    };
-    if (saved.some(({ kind }) => kind === "summary")) savedKeys.add("summary");
-    const added = [
-      ...skills.flatMap<ItemValues>(
+    const written = [
+      ...skills.flatMap<ItemValues & CvEntry>(
         (title) =>
           languagesIn(title)?.map(({ kind, title, subtitle }) => ({
             kind,
@@ -186,20 +156,23 @@ export async function addFromCv(
           })) ?? { kind: "skill", title },
       ),
       ...items,
-    ].filter(isNew);
+    ];
+    const skipped = findSaved(saved, written);
+    const added = written.filter((item) => !skipped.has(item));
 
     const counts = Map.groupBy([...saved, ...added], ({ kind }) => kind);
     if ([...counts.values()].some(({ length }) => length > MAX_ITEMS)) {
       return false;
     }
-    for (const item of added) {
+    for (const { writtenPeriod, ...item } of added) {
       if (item.kind === "skill" || item.kind === "summary") {
         await writeUniqueItem(tx, userId, item.kind, item.title);
       } else {
         await tx.insert(profileItems).values({ ...item, userId });
       }
     }
-    return true;
+    // Keahlian yang sama tidak kehilangan apa pun, jadi tidak perlu diberitahukan
+    return [...skipped].filter(({ kind }) => kind !== "skill");
   });
 }
 

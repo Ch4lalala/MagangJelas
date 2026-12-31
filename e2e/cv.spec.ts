@@ -256,6 +256,11 @@ test("proyek tanpa bulan lengkap tersimpan, dan keahlian yang sama digabung", as
   await expect(panel(page)).toBeHidden();
 
   // “Peta Kampus” sudah ada dengan bulannya, jadi tidak digandakan
+  await expect(
+    page.getByText(
+      "Sudah ada di Profil, jadi tidak ditambahkan lagi: Peta Kampus.",
+    ),
+  ).toBeVisible();
   expect(await itemsOf(userId)).toMatchObject([
     { title: "Peta Kampus", startMonth: "2024-02-01" },
     { kind: "skill", title: "Vue.js" },
@@ -269,6 +274,73 @@ test("proyek tanpa bulan lengkap tersimpan, dan keahlian yang sama digabung", as
     { title: "Bot Jadwal", startMonth: "2026-01-01", isCurrent: true },
     { kind: "language", title: "Indonesia", subtitle: "Aktif" },
   ]);
+});
+
+test("isi yang namanya sama di satu CV tersimpan semua, dan scan ulang tidak menggandakan", async ({
+  page,
+  context,
+}) => {
+  const twice = (heading: string, name: string, place: string) =>
+    `<h2>${heading}</h2>${["2023", "2024"]
+      .map(
+        (year) =>
+          `<p><b>${name}</b> | ${year}</p>${place && `<p>${place}</p>`}<ul><li>Tugas tahun ${year}</li></ul>`,
+      )
+      .join("")}`;
+  const file = await pdfOf(
+    page,
+    twice("Pengalaman Kerja", "IT Support Intern", "PT Contoh Rekaan") +
+      twice("Organisasi", "Staf Divisi Acara", "Himpunan Rekaan") +
+      `<h2>Proyek</h2>${[
+        "Versi web untuk mahasiswa baru",
+        "Versi ponsel untuk tamu kampus",
+      ]
+        .map((text) => `<p><b>Peta Kampus</b></p><ul><li>${text}</li></ul>`)
+        .join("")}`,
+  );
+  const userId = await signIn(context);
+  await db.insert(profileItems).values({
+    userId,
+    kind: "organization",
+    title: "Staf Divisi Acara",
+    subtitle: "Himpunan Rekaan",
+    startMonth: "2023-01-01",
+    endMonth: "2023-12-01",
+  });
+  await page.goto("/profil", { waitUntil: "networkidle" });
+  const scan = async () => {
+    await openPanel(page);
+    await upload(page, file);
+    await press(page, "Simpan profil");
+    await expect(panel(page)).toBeHidden();
+  };
+  const message = page.getByText(/^Sudah ada di Profil/);
+
+  await scan();
+  await expect(message).toHaveText(
+    "Sudah ada di Profil, jadi tidak ditambahkan lagi: Staf Divisi Acara (2023).",
+  );
+  const items = await itemsOf(userId);
+  expect(items.map(({ title, bullets }) => [title, ...bullets])).toEqual([
+    ["Staf Divisi Acara"],
+    ["IT Support Intern", "Tugas tahun 2023"],
+    ["IT Support Intern", "Tugas tahun 2024"],
+    ["Staf Divisi Acara", "Tugas tahun 2024"],
+    ["Peta Kampus", "Versi web untuk mahasiswa baru"],
+    ["Peta Kampus", "Versi ponsel untuk tamu kampus"],
+  ]);
+
+  await db
+    .update(profileItems)
+    .set({ startMonth: "2024-02-01" })
+    .where(eq(profileItems.id, items[2].id));
+  await page.reload({ waitUntil: "networkidle" });
+  await expect(message).toBeHidden();
+  await scan();
+  await expect(message).toContainText(
+    "IT Support Intern (2023), IT Support Intern (2024),",
+  );
+  expect(await itemsOf(userId)).toHaveLength(items.length);
 });
 
 test("ringkasan yang sudah ada tidak ditimpa", async ({ page, context }) => {

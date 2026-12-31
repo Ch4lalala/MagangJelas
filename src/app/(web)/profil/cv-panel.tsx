@@ -4,6 +4,7 @@ import { IconPlus, IconTrash, IconUpload, IconX } from "@tabler/icons-react";
 import { useEffect, useRef, useState } from "react";
 import { buttonStyle, TextField } from "@/app/admin/fields";
 import type { FormState } from "@/app/admin/use-admin-form";
+import { useSetMessage } from "@/components/messages";
 import { datedSections, emptyCvItem, itemText, joinNames } from "@/lib/profile";
 import type { cvItemErrors } from "@/lib/profile-form";
 import type { CvItem, CvResult } from "@/lib/read-cv";
@@ -18,6 +19,7 @@ type Check = typeof cvItemErrors;
 type ReadCv = { result: CvResult; check: Check };
 
 const MAX_BYTES = 5 * 1024 * 1024;
+const MESSAGE_ID = "isi-dari-cv";
 const DRAFT_TEXT = "Baru tersimpan setelah kamu menekan Simpan profil.";
 
 // Dibaca di browser, jadi filenya tidak pernah sampai ke server
@@ -235,6 +237,7 @@ function ReviewForm({
   thisMonth: string;
   hasSummary: boolean;
 }) {
+  const setMessage = useSetMessage();
   const [skills, setSkills] = useState(result.skills);
   // Ringkasan yang sudah ada di profil tidak ditimpa
   const [items, setItems] = useState<Draft[]>(() =>
@@ -283,7 +286,15 @@ function ReviewForm({
         ?.focus();
       return { message: "Ada isian yang perlu diperbaiki." };
     }
-    return saveCv({ skills, items });
+    setMessage(MESSAGE_ID);
+    const answer = await saveCv({ skills, items });
+    if (answer?.skipped?.length) {
+      setMessage(MESSAGE_ID, {
+        kind: "info",
+        text: `Sudah ada di Profil, jadi tidak ditambahkan lagi: ${joinNames(answer.skipped)}.`,
+      });
+    }
+    return answer;
   }
 
   return (

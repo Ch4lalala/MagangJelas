@@ -14,7 +14,8 @@ import {
 import { getSession } from "@/lib/auth";
 import { asFields, id, line } from "@/lib/form-input";
 import { logError } from "@/lib/log-error";
-import { type DatedKind, datedSections } from "@/lib/profile";
+import type { CvEntry } from "@/lib/match-cv";
+import { type DatedKind, datedSections, periodText } from "@/lib/profile";
 import { cvForm, datedForm, newSkill, summary } from "@/lib/profile-form";
 import { type CvItem, languagesIn } from "@/lib/read-cv";
 
@@ -144,18 +145,30 @@ const skillForm = z.object({ title: newSkill });
 export async function addSkill(_previous: unknown, form: FormData) {
   const skill = skillForm.safeParse(Object.fromEntries(form));
   if (!skill.success) return "failed";
-  const isSaved = await change((userId) =>
-    languagesIn(skill.data.title)
-      ? addFromCv(userId, [skill.data.title], [])
-      : saveUniqueItem(userId, "skill", skill.data.title),
+  const { title } = skill.data;
+  const isSaved = await change(async (userId) =>
+    languagesIn(title)
+      ? (await addFromCv(userId, [title], [])) !== false
+      : saveUniqueItem(userId, "skill", title),
   );
   return isSaved ? "done" : "failed";
+}
+
+// Waktunya ikut disebut, karena dua isi bisa bernama sama
+function entryText(item: CvEntry & { isCurrent?: boolean }) {
+  if (item.kind === "summary") return "Ringkasan";
+  const { startMonth = null, endMonth = null, isCurrent = false } = item;
+  const detail =
+    item.kind === "language"
+      ? item.subtitle
+      : periodText(startMonth, endMonth, isCurrent) || item.writtenPeriod;
+  return detail ? `${item.title} (${detail})` : item.title;
 }
 
 export async function saveCv(cv: {
   skills: string[];
   items: CvItem[];
-}): Promise<FormState> {
+}): Promise<FormState & { skipped?: string[] }> {
   const form = cvForm.safeParse(cv);
   if (!form.success) {
     return {
@@ -163,14 +176,18 @@ export async function saveCv(cv: {
     };
   }
   const { skills, items } = form.data;
-  const isSaved = await change((userId) =>
-    addFromCv(
+  let skipped: string[] = [];
+  const isSaved = await change(async (userId) => {
+    const found = await addFromCv(
       userId,
       skills,
       items.map((item) => ("bullets" in item ? asSaved(item) : item)),
-    ),
-  );
-  return isSaved ? {} : notSaved;
+    );
+    if (!found) return false;
+    skipped = found.map(entryText);
+    return true;
+  });
+  return isSaved ? { skipped } : notSaved;
 }
 
 const deletionForm = z.object({
