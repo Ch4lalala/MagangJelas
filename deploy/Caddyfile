@@ -20,6 +20,10 @@ www.{$DOMAIN} {
 
 {$DOMAIN} {
 	encode
+	# Sama dengan batas aksi di Next.js. Kiriman besar bersamaan bisa menghabiskan memori web
+	request_body {
+		max_size 1MiB
+	}
 	reverse_proxy web:3000 {
 		# Aplikasi membaca alamat paling kanan, yang tanpa ini berisi alamat Cloudflare
 		header_up X-Forwarded-For {client_ip}

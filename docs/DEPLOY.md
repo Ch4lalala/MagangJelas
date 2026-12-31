@@ -161,13 +161,22 @@ Urutan ini dijalankan sekali. Setiap bagian menunggu pemilik setuju.
    ```sh
    cd /opt/magangjelas/deploy
    sudo docker compose pull
+   sudo docker compose run --rm --no-deps --user 0 --cap-add CHOWN caddy chown -R 1000:1000 /data
    sudo docker compose run --rm worker node src/db/migrate.ts
    sudo docker compose up -d
    sudo docker compose ps
    curl -sI https://magangjelas.web.id | head -3
    ```
 
-9. Setelah sertifikatnya terbit, pemilik mengatur SSL/TLS Cloudflare ke **Full (strict)**, lalu menyalakan proxy.
+9. Setelah sertifikatnya terbit, pemilik mengatur SSL/TLS Cloudflare ke **Full (strict)**, lalu menyalakan proxy. Baru setelah itu port web dibatasi untuk Cloudflare:
+
+   ```sh
+   sudo cp /opt/magangjelas/deploy/cloudflare-only.service /etc/systemd/system/
+   sudo systemctl daemon-reload
+   sudo systemctl enable --now cloudflare-only
+   ```
+
+   Dari laptop, `curl -m 5 -k https://<alamat server>` harus gagal, dan webnya tetap terbuka. Kalau web mati: `sudo iptables -F DOCKER-USER && sudo systemctl disable cloudflare-only`.
 
 10. Buat cadangan pertama, lalu kembalikan ke database kosong seperti di bagian Cadangan.
 
@@ -189,9 +198,10 @@ Urutan ini dijalankan sekali. Setiap bagian menunggu pemilik setuju.
 ## Keamanan server
 
 - Login SSH hanya dengan kunci. Kata sandi dan login root dimatikan setelah kuncinya terbukti bekerja di jendela kedua.
-- Yang terbuka ke internet hanya port 22, 80, dan 443.
+- Yang terbuka ke internet hanya port 22, 80, dan 443. Port 80 dan 443 hanya menerima Cloudflare, lewat `deploy/cloudflare-only.sh`. Kalau daftar alamat di `Caddyfile` berubah, jalankan `sudo systemctl restart cloudflare-only`.
 - Jangan menulis `ports:` untuk postgres. Docker melewati aturan UFW, jadi portnya bisa terbuka walaupun UFW aktif.
-- Aplikasi berjalan sebagai pengguna biasa di dalam container.
+- Semua container berjalan sebagai pengguna biasa, tanpa hak tambahan, dan dengan batas memori dan jumlah proses. Isi volume `caddy` harus milik pengguna 1000.
+- Caddy menolak kiriman di atas 1 MiB.
 - Pembaruan keamanan Ubuntu otomatis.
 - `.env` hanya bisa dibaca pemiliknya, dan tidak pernah masuk image.
 - Log tidak memuat isi data. Postgres tidak mencatat kueri yang ditolak, aplikasi mencatatnya hanya dengan kode dan nama aturannya, dan Caddy tidak mencatat alamat pengunjung.

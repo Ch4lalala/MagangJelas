@@ -4,6 +4,9 @@ name: magangjelas-server
 # Menyala lagi setelah berhenti sendiri maupun setelah server dinyalakan ulang
 x-service: &service
   restart: always
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  pids_limit: 200
   logging:
     driver: json-file
     options:
@@ -22,10 +25,12 @@ services:
   caddy:
     <<: *service
     image: caddy:2.11
+    user: "1000:1000"
     mem_limit: 128m
     ports:
-      - "80:80"
-      - "443:443"
+      # Tanpa alamat ini Docker juga membuka IPv6, yang tidak dijaga cloudflare-only.sh
+      - "0.0.0.0:80:80"
+      - "0.0.0.0:443:443"
     environment:
       DOMAIN: ${DOMAIN:-magangjelas.web.id}
     volumes:
@@ -79,6 +84,7 @@ services:
   postgres:
     <<: *service
     image: postgres:18
+    user: postgres
     # Galat kueri mengutip isi yang ditolak. Aplikasi sudah mencatatnya tanpa isinya
     command: postgres -c log_min_messages=log
     mem_limit: 1g
