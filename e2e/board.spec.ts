@@ -431,12 +431,17 @@ test("gagal diubah kembali ke kolomnya dan bisa dicoba lagi", async ({
   await expect(page.getByText("Status gagal diubah")).toBeVisible();
   await expect(cardIn(page, "Sudah melamar")).toBeVisible();
   await context.setOffline(false);
+  const answer = page.waitForResponse(
+    (response) => response.request().method() === "POST",
+  );
   await page.getByRole("button", { name: "Coba lagi" }).click();
   await expect(cardIn(page, "Offer")).toBeVisible();
   await expect
     .poll(async () => (await savedApplication(userId)).status)
     .toBe("offer");
 
+  // Halaman balasannya digambar setelah status tersimpan, dan masih butuh sesinya
+  await (await answer).finished();
   await db.delete(sessions).where(and(eq(sessions.userId, userId)));
   await drag(page, "Offer", "Ditolak");
   await expect(
