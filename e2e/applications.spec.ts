@@ -5,8 +5,6 @@ import { db } from "../src/db";
 import { markApplied } from "../src/db/applications";
 import { saveJob } from "../src/db/saved-jobs";
 import { applications, savedJobs, sessions, users } from "../src/db/schema";
-import { dateText } from "../src/lib/job-text";
-import { dateInWib } from "../src/lib/wib";
 import { signInAs } from "./sign-in";
 
 const slug = "frontend-developer-intern-lumbung-kode";
@@ -33,10 +31,11 @@ const signIn = (context: BrowserContext) =>
 const appliedCount = (userId: string) =>
   db.$count(applications, eq(applications.userId, userId));
 
-const appliedText = (page: Page) =>
-  page.getByText(
-    `Kamu melamar pada ${dateText(dateInWib(new Date()), "numeric")}.`,
-  );
+const appliedLabel = (page: Page) =>
+  page.getByText("Sudah melamar", { exact: true });
+
+const markButton = (page: Page) =>
+  page.getByRole("button", { name: "Tandai sudah melamar" });
 
 // Alamat yang sama dengan yang dibuka tautan di email dan jawaban Google
 async function finishLogin(page: Page, linkName: string) {
@@ -73,19 +72,15 @@ test("lamar tanpa akun, masuk, melamar, lalu ditandai", async ({
   await expect(question).toBeInViewport();
   await page.getByRole("button", { name: "Belum" }).click();
   await expect(question).toBeHidden();
-  await expect(
-    page.getByRole("button", { name: "Tandai sudah melamar" }),
-  ).toBeFocused();
+  await expect(markButton(page)).toBeFocused();
   expect(await appliedCount(userId)).toBe(0);
 
   await Promise.all([context.waitForEvent("page"), apply.click()]);
   await page.getByRole("button", { name: "Sudah", exact: true }).click();
-  await expect(appliedText(page)).toBeVisible();
+  await expect(appliedLabel(page)).toBeVisible();
   await page.reload();
-  await expect(appliedText(page)).toBeVisible();
-  await expect(
-    page.getByRole("link", { name: "Buka halaman lamaran" }),
-  ).toHaveAttribute("href", applyUrl);
+  await expect(appliedLabel(page)).toBeVisible();
+  await expect(apply).toHaveAttribute("href", applyUrl);
 
   const [application] = await db
     .select()
@@ -126,7 +121,7 @@ test("tandai tanpa akun langsung tercatat setelah masuk, tidak lewat tautan lama
   await signIn(context);
   await page.goto(loginDone);
   await expect(page).toHaveURL(jobPage);
-  await expect(appliedText(page)).toBeVisible();
+  await expect(appliedLabel(page)).toBeVisible();
 });
 
 test("lowongan tutup hanya bisa dibaca yang pernah melamar", async ({
@@ -141,10 +136,10 @@ test("lowongan tutup hanya bisa dibaca yang pernah melamar", async ({
   expect((await page.goto(path))?.status()).toBe(200);
   await expect(page.getByText("Sudah tutup", { exact: true })).toBeVisible();
   await expect(page.getByText(/^Ditutup /)).toBeVisible();
-  await expect(appliedText(page)).toBeVisible();
-  await expect(
-    page.getByRole("link", { name: "Buka halaman lamaran" }),
-  ).toHaveCount(0);
+  await expect(appliedLabel(page)).toBeVisible();
+  await expect(page.getByRole("link", { name: "Lamar sekarang" })).toHaveCount(
+    0,
+  );
 
   expect((await request.get(path)).status()).toBe(410);
   await context.clearCookies();
@@ -161,9 +156,8 @@ test("gagal ditandai bisa dicoba lagi, dan sesi habis diminta masuk", async ({
 }) => {
   const userId = await signIn(context);
   await page.goto(jobPage);
-  const markButton = page.getByRole("button", { name: "Tandai sudah melamar" });
   await context.setOffline(true);
-  await markButton.click();
+  await markButton(page).click();
   await expect(page.getByText("Lamaran gagal ditandai")).toBeVisible();
   await context.setOffline(false);
 
@@ -182,7 +176,7 @@ test("tanpa JavaScript lamaran tetap bisa ditandai", async ({ browser }) => {
   await signIn(context);
   const page = await context.newPage();
   await page.goto(jobPage);
-  await page.getByRole("button", { name: "Tandai sudah melamar" }).click();
-  await expect(appliedText(page)).toBeVisible();
+  await markButton(page).click();
+  await expect(appliedLabel(page)).toBeVisible();
   await context.close();
 });

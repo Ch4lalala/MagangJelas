@@ -18,6 +18,7 @@ import {
   NO_NEWS_DAYS,
   splitStage,
 } from "@/lib/application-stage";
+import { shortDateText } from "@/lib/job-text";
 import { findStatusButton, StatusLabel, StatusMenu } from "./status-menu";
 import {
   type MarkedJob,
@@ -30,6 +31,7 @@ export type BoardApplication = MarkedJob & {
   companyLogoPath: string | null;
   isPublished: boolean;
   note: string | null;
+  appliedOn: string;
   changedOn: string;
   daysAgo: number;
 };
@@ -43,6 +45,7 @@ function CardContent({
     isPublished,
     note,
     stage,
+    appliedOn,
     changedOn,
     daysAgo,
   },
@@ -81,6 +84,9 @@ function CardContent({
         </div>
         {!isPublished && (
           <p className="text-ink-muted">Lowongannya sudah tidak ditampilkan</p>
+        )}
+        {stage !== "applied" && (
+          <p className="text-ink-muted">Melamar {shortDateText(appliedOn)}</p>
         )}
         {stage === "applied" && daysAgo >= NO_NEWS_DAYS && (
           <p className="font-bold">{daysAgo} hari belum ada kabar</p>

@@ -1,5 +1,5 @@
 import { type NextRequest, NextResponse } from "next/server";
-import { getApplication } from "./db/applications";
+import { hasApplied } from "./db/applications";
 import { getPublishedJob } from "./db/jobs";
 import { auth } from "./lib/auth";
 import { logError } from "./lib/log-error";
@@ -31,7 +31,7 @@ async function respond(request: NextRequest, userId?: string) {
   try {
     const job = await getPublishedJob(slug);
     const isGone =
-      job && !job.isOpen && !(userId && (await getApplication(userId, job.id)));
+      job && !job.isOpen && !(userId && (await hasApplied(userId, job.id)));
     if (isGone) return NextResponse.rewrite(request.url, { status: 410 });
   } catch {}
   return NextResponse.next();

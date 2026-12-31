@@ -247,6 +247,7 @@ Mulai langkah ini, "Lamar sekarang" butuh akun.
 **Buktikan:**
 - Tekan lamar tanpa akun, masuk, kembali ke lowongan yang sama, lalu halaman perusahaannya bisa dibuka.
 - Kembali dari halaman perusahaan, pertanyaan "Sudah melamar?" muncul.
+- Setelah ditandai, labelnya "Sudah melamar" dan tinggi kotaknya tetap, juga setelah kartunya dipindah ke Interview. Hapus lamarannya di Lamaran saya, tombol "Tandai sudah melamar" muncul lagi.
 - Tutup lowongannya, pelamarnya masih bisa membuka detail, orang lain mendapat 410.
 
 ### 3.2 Papan

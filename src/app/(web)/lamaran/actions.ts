@@ -16,7 +16,6 @@ import {
 } from "@/lib/application-stage";
 import { getSession } from "@/lib/auth";
 import { logError } from "@/lib/log-error";
-import { loginQuery, readLoginTarget } from "@/lib/login-target";
 
 const stages = Object.keys(stageText) as Stage[];
 
@@ -57,10 +56,7 @@ export async function changeApplication(_previous: unknown, form: FormData) {
     logError("Lamaran gagal diubah", error);
     return "failed";
   }
-  if (!isLoggedIn) {
-    const target = readLoginTarget({ kembali: String(form.get("kembali")) });
-    redirect(`/masuk/perlu-masuk-lagi${loginQuery(target)}`);
-  }
+  if (!isLoggedIn) redirect("/masuk/perlu-masuk-lagi?kembali=/lamaran");
   revalidatePath("/", "layout");
   return "done";
 }

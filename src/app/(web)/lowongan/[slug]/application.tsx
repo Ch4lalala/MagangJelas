@@ -76,7 +76,7 @@ export function MarkApplied({
           {isAsked ? `Sudah melamar di ${companyName}?` : "Status lamaran"}
         </p>
         {isAsked && (
-          <p className="mt-0.5">
+          <p>
             Kalau sudah, lamarannya masuk ke Lamaran saya supaya bisa kamu
             pantau.
           </p>

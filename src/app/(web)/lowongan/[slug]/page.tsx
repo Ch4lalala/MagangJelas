@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { cache } from "react";
-import { getApplication } from "@/db/applications";
+import { hasApplied } from "@/db/applications";
 import { getPublishedJob } from "@/db/jobs";
 import { getUser } from "@/lib/auth";
 import { dateText, locationText, termsText } from "@/lib/job-text";
@@ -38,8 +38,8 @@ export default async function JobPage({
   const job = await getJob(slug);
   if (!job) notFound();
   const user = await getUser();
-  const application = user ? await getApplication(user.id, job.id) : undefined;
-  if (!job.isOpen && !application) return <ClosedJob job={job} />;
+  const isApplied = Boolean(user && (await hasApplied(user.id, job.id)));
+  if (!job.isOpen && !isApplied) return <ClosedJob job={job} />;
 
   const { teks } = await searchParams;
   return (
@@ -48,7 +48,7 @@ export default async function JobPage({
         job={job}
         showOriginal={teks === "asli"}
         isLoggedIn={Boolean(user)}
-        application={application}
+        isApplied={isApplied}
       />
     </ApplicationProvider>
   );

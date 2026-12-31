@@ -102,7 +102,7 @@ Letak: `/lowongan/[slug]`
 | 1.5 | [detail-laporkan](https://www.figma.com/design/JaJdVP2POYghJX4Z9OGVMG?node-id=27-1600) | Panel kanan |
 | 3.1 | [masuk-kotak-lamar](https://www.figma.com/design/JaJdVP2POYghJX4Z9OGVMG?node-id=102-7576) | Menekan Lamar tanpa akun |
 | 3.1 | [detail-sepulang-melamar](https://www.figma.com/design/JaJdVP2POYghJX4Z9OGVMG?node-id=22-1280) | Pertanyaan Sudah melamar? |
-| 3.1 | [detail-sudah-melamar](https://www.figma.com/design/JaJdVP2POYghJX4Z9OGVMG?node-id=46-4077) |  |
+| 3.1 | [detail-sudah-melamar](https://www.figma.com/design/JaJdVP2POYghJX4Z9OGVMG?node-id=46-4077) | Label Sudah melamar, bukan tombol |
 | 3.1 | [detail-tutup-pernah-melamar](https://www.figma.com/design/JaJdVP2POYghJX4Z9OGVMG?node-id=127-12750) | Hanya untuk yang pernah melamar |
 
 ### Halaman aturan

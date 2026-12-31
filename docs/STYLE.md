@@ -69,6 +69,7 @@ Plus Jakarta Sans, dimuat lewat `next/font/google`. Ketebalan yang dipakai hanya
 | Kolom cari | Tinggi 52, sudut 10 | Ikon kaca pembesar di kiri |
 | Pil saringan | Tinggi 44, sudut penuh | Terisi memakai latar `cream` |
 | Pil keahlian | Tinggi 30 | Terisi `cream` kalau dimiliki pengguna |
+| Pil Sudah melamar | Tinggi 48, sudut penuh | Latar `stone-dark`, teks `panel`, ikon centang 20 px. Label, bukan tombol |
 | Pil bisa dihapus | Tinggi 30, tanda silang di kanan | Keahlian dan posisi di Profil |
 | Kartu lowongan | Sudut 12, garis 1 `line` | Bagian bawah dipisah garis. Kalau lama magang tidak ada, "Dibayar" memakai ikon uang, bukan kalender |
 | Kartu papan | Lebar mengikuti kolom, sudut 12 | Status dipilih di bagian bawah kartu |

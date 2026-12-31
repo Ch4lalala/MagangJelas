@@ -1,5 +1,11 @@
 import { randomInt } from "node:crypto";
-import { type BrowserContext, expect, type Page, test } from "@playwright/test";
+import {
+  type BrowserContext,
+  expect,
+  type Locator,
+  type Page,
+  test,
+} from "@playwright/test";
 import { and, eq, inArray, like } from "drizzle-orm";
 import { db } from "../src/db";
 import { listApplications, markApplied } from "../src/db/applications";
@@ -115,6 +121,7 @@ test("tahap interview dipilih di kartunya, dan tanggalnya ikut berubah", async (
   await page.reload();
   await expect(statusButton(page, "Interview 5")).toBeVisible();
   await expect(cardIn(page, "Interview")).toContainText(today);
+  await expect(cardIn(page, "Interview")).toContainText(`Melamar ${appliedOn}`);
   await expect(page.getByText("belum ada kabar")).toHaveCount(0);
 
   await drag(page, "Interview", "Ditolak");
@@ -314,28 +321,48 @@ test("yang dihapus lalu ditandai lagi menjadi lamaran baru", async ({
     .where(eq(applications.userId, userId));
   await page.goto(`/lowongan/${slug}`);
   await page.getByRole("button", { name: "Tandai sudah melamar" }).click();
-  await page.getByRole("link", { name: "Lihat di Lamaran saya" }).click();
+  await expect(page.getByText("Sudah melamar", { exact: true })).toBeVisible();
+  await page.goto("/lamaran");
   await expect(cardIn(page, "Sudah melamar")).toBeVisible();
   const application = await savedApplication(userId);
   expect(application).toMatchObject({ status: "applied", note: null });
   expect(application.appliedAt.getTime()).toBeGreaterThan(daysAgo(1).getTime());
 });
 
-test("salah menandai bisa dihapus dari halaman lowongan", async ({
+test("label di halaman lowongan sama untuk semua status, sampai lamarannya dihapus", async ({
   page,
   context,
 }) => {
-  await signInWithApplication(context);
+  const userId = await signIn(context);
+  const markButton = page.getByRole("button", { name: "Tandai sudah melamar" });
+  const label = page.getByText("Sudah melamar", { exact: true });
+  const boxHeight = async (part: Locator) =>
+    (await part.locator("..").boundingBox())?.height;
+
   await page.goto(`/lowongan/${slug}`);
-  await choose(page, "Sudah melamar", "Hapus lamaran");
-  await expect(
-    page.getByRole("button", { name: "Tandai sudah melamar" }),
-  ).toBeVisible();
+  const height = await boxHeight(markButton);
+  await markButton.click();
+  await expect(label).toBeVisible();
+  expect(await boxHeight(label)).toBe(height);
+
+  await page.goto("/lamaran");
+  await drag(page, "Sudah melamar", "Interview");
+  await reloadWhenSaved(page, userId, "interview");
+  const jobLink = cardIn(page, "Interview").getByRole("link", { name: title });
+  await jobLink.click();
+  await expect(page).toHaveURL(`/lowongan/${slug}`);
+  await expect(label).toBeVisible();
+  await expect(statusButton(page, "Interview")).toHaveCount(0);
   await expect(
     page.getByRole("link", { name: "Lamar sekarang" }),
   ).toBeVisible();
-  await page.getByRole("button", { name: "Urungkan" }).click();
-  await expect(statusButton(page, "Sudah melamar")).toBeVisible();
+
+  await page.goBack();
+  await choose(page, "Interview", "Hapus lamaran");
+  await expect(page.getByText("dihapus dari lamaran")).toBeVisible();
+  await page.goto(`/lowongan/${slug}`);
+  await expect(markButton).toBeVisible();
+  await expect(label).toHaveCount(0);
 });
 
 test("lowongan yang ditarik admin tetap ada di papan tanpa tautan", async ({

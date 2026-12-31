@@ -1,7 +1,6 @@
 "use client";
 
 import { IconCheck, IconChevronDown } from "@tabler/icons-react";
-import { usePathname } from "next/navigation";
 import { type ReactNode, useActionState, useRef } from "react";
 import {
   interviewStepText,
@@ -64,13 +63,12 @@ export function StatusMenu({
   children,
 }: {
   application: MarkedJob;
-  moveCard?: MoveCard;
-  onEditNote?: () => void;
-  noteLabel?: string;
+  moveCard: MoveCard;
+  onEditNote: () => void;
+  noteLabel: string;
   className: string;
   children: ReactNode;
 }) {
-  const pathname = usePathname();
   const change = useChangeApplication(moveCard);
   const menu = useRef<HTMLDivElement>(null);
   const { id, title, stage } = application;
@@ -111,7 +109,6 @@ export function StatusMenu({
       >
         <form action={formAction}>
           <input type="hidden" name="id" value={id} />
-          <input type="hidden" name="kembali" value={pathname} />
           {status === "interview" && (
             <>
               <p className="px-3 pt-2 pb-1 text-ink-muted text-small">
@@ -133,18 +130,16 @@ export function StatusMenu({
               <hr className="my-1.5 border-line" />
             </>
           )}
-          {onEditNote && (
-            <button
-              type="button"
-              onClick={() => {
-                menu.current?.hidePopover();
-                onEditNote();
-              }}
-              className={menuItem}
-            >
-              {noteLabel}
-            </button>
-          )}
+          <button
+            type="button"
+            onClick={() => {
+              menu.current?.hidePopover();
+              onEditNote();
+            }}
+            className={menuItem}
+          >
+            {noteLabel}
+          </button>
           <button
             type="submit"
             name="change"

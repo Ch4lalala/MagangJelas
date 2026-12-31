@@ -3,7 +3,7 @@ import {
   IconBuilding,
   IconCalendar,
   IconCash,
-  IconChevronDown,
+  IconCheck,
   IconClock,
   IconExternalLink,
   IconMail,
@@ -14,10 +14,8 @@ import { CompanyLogo } from "@/components/company-logo";
 import { Description } from "@/components/description";
 import { LoginLink } from "@/components/login-dialog";
 import { SaveJob } from "@/components/save-job";
-import type { getApplication } from "@/db/applications";
 import type { JobDetail } from "@/db/jobs";
 import { reportReason } from "@/db/schema";
-import { stageOf, stageText } from "@/lib/application-stage";
 import { isGoogleReady } from "@/lib/auth";
 import {
   closedDateText,
@@ -32,12 +30,9 @@ import {
 } from "@/lib/job-text";
 import { MAX_NOTE_LENGTH } from "@/lib/report-limit";
 import { dateInWib, daysBetween } from "@/lib/wib";
-import { StatusMenu } from "../../lamaran/status-menu";
 import { ApplyLink, MarkApplied } from "./application";
 import { CopyAddress } from "./copy-address";
 import { Report } from "./report";
-
-type Application = NonNullable<Awaited<ReturnType<typeof getApplication>>>;
 
 const applyButton =
   "h-12 items-center gap-2.5 rounded-control bg-ink pr-[22px] pl-5 font-bold text-panel";
@@ -134,16 +129,10 @@ function ApplyButton({
       href={job.applyUrl}
       target="_blank"
       rel="noopener"
-      className={`${isApplied ? appliedButton : applyButton} inline-flex`}
+      className={`${applyButton} inline-flex`}
     >
-      {isApplied ? (
-        "Buka halaman lamaran"
-      ) : (
-        <>
-          <IconExternalLink size={20} aria-hidden />
-          Lamar sekarang
-        </>
-      )}
+      <IconExternalLink size={20} aria-hidden />
+      Lamar sekarang
       <span className="sr-only">(terbuka di tab baru)</span>
     </ApplyLink>
   );
@@ -152,44 +141,29 @@ function ApplyButton({
 function ApplicationStatus({
   job,
   isLoggedIn,
-  application,
+  isApplied,
 }: {
   job: JobDetail;
   isLoggedIn: boolean;
-  application?: Application;
+  isApplied: boolean;
 }) {
-  if (isLoggedIn && !application) {
+  if (isLoggedIn && !isApplied) {
     return <MarkApplied slug={job.slug} companyName={job.companyName} />;
   }
   return (
     <div className="flex flex-wrap items-center gap-3 rounded-card border border-stone py-4 pr-4 pl-5">
-      <div className="min-w-0 flex-1 basis-60">
-        <p className="font-bold">Status lamaran</p>
-        {application && (
-          <p className="mt-0.5 text-ink-muted">
-            Kamu melamar pada{" "}
-            {dateText(dateInWib(application.appliedAt), "numeric")}.
-          </p>
-        )}
-      </div>
-      {application ? (
-        <>
-          <Link href="/lamaran" className="-my-3 py-3 font-bold underline">
-            Lihat di Lamaran saya
-          </Link>
-          <StatusMenu
-            application={{
-              id: application.id,
-              slug: job.slug,
-              title: job.title,
-              stage: stageOf(application),
-            }}
-            className="flex h-[38px] cursor-pointer items-center gap-2 rounded-control bg-cream px-[15px] font-bold text-small pointer-coarse:h-11"
-          >
-            {stageText[stageOf(application)]}
-            <IconChevronDown size={18} aria-hidden />
-          </StatusMenu>
-        </>
+      {/* Labelnya 29 px lebih sempit dari tombolnya, tetapi harus turun baris di
+      lebar layar yang sama supaya tinggi kotaknya tidak berubah */}
+      <p
+        className={`min-w-0 flex-1 font-bold ${isApplied ? "basis-[269px]" : "basis-60"}`}
+      >
+        Status lamaran
+      </p>
+      {isApplied ? (
+        <p className="flex h-12 items-center gap-2 rounded-pill bg-stone-dark pr-5 pl-4 font-bold text-panel">
+          <IconCheck size={20} aria-hidden />
+          Sudah melamar
+        </p>
       ) : (
         <LoginLink
           title="Masuk untuk menandai lamaran"
@@ -209,12 +183,12 @@ export function JobArticle({
   job,
   showOriginal,
   isLoggedIn,
-  application,
+  isApplied,
 }: {
   job: JobDetail;
   showOriginal: boolean;
   isLoggedIn: boolean;
-  application?: Application;
+  isApplied: boolean;
 }) {
   const now = new Date();
   const marker = getMarker(job, now);
@@ -288,7 +262,7 @@ export function JobArticle({
                 <ApplyButton
                   job={job}
                   isLoggedIn={isLoggedIn}
-                  isApplied={Boolean(application)}
+                  isApplied={isApplied}
                 />
               </div>
             ) : (
@@ -322,7 +296,7 @@ export function JobArticle({
         <ApplicationStatus
           job={job}
           isLoggedIn={isLoggedIn}
-          application={application}
+          isApplied={isApplied}
         />
 
         <div className="flex flex-col gap-7">

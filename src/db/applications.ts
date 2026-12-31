@@ -32,18 +32,11 @@ const boardColumns = {
   isPublished: sql<boolean>`${jobs.status} = 'published'`,
 };
 
-export async function getApplication(userId: string, jobId: number) {
-  const [application] = await db
-    .select({
-      id: applications.id,
-      status: applications.status,
-      interviewStep: applications.interviewStep,
-      appliedAt: applications.appliedAt,
-    })
-    .from(applications)
-    .where(and(isAppliedBy(userId), eq(applications.jobId, jobId)));
-  return application;
-}
+export const hasApplied = async (userId: string, jobId: number) =>
+  (await db.$count(
+    applications,
+    and(isAppliedBy(userId), eq(applications.jobId, jobId)),
+  )) > 0;
 
 export function listApplications(userId: string) {
   const changedAt = sql`case

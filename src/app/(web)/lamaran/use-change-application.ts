@@ -1,6 +1,5 @@
 "use client";
 
-import { usePathname } from "next/navigation";
 import { startTransition } from "react";
 import { isDone } from "@/components/is-done";
 import { useSetMessage } from "@/components/messages";
@@ -26,7 +25,6 @@ const isStage = (change: ApplicationChange): change is Stage =>
   change in stageText;
 
 export function useChangeApplication(moveCard?: MoveCard) {
-  const pathname = usePathname();
   const setMessage = useSetMessage();
 
   return async function change(
@@ -40,7 +38,6 @@ export function useChangeApplication(moveCard?: MoveCard) {
     const form = new FormData();
     form.set("id", String(id));
     form.set("change", kind);
-    form.set("kembali", pathname);
     if (note !== undefined) form.set("note", note);
 
     setMessage(slug);
