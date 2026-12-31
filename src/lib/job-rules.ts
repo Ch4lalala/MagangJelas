@@ -254,7 +254,7 @@ export function checkRules(job: Job, now: Date): Rule[] {
         (pay
           ? `Tertulis ${pay}.`
           : paid
-            ? `${paid} Tampil sebagai Paid.`
+            ? `${paid} Tampil sebagai “Dibayar”.`
             : job.evidence?.pay
               ? "Kalimatnya bisa berarti peserta yang membayar."
               : "Tidak ada kalimat yang menyebut dibayar.") +

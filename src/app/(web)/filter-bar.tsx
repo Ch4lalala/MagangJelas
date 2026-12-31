@@ -1,7 +1,6 @@
 "use client";
 
 import {
-  IconApps,
   IconArrowsSort,
   IconBuilding,
   IconCalendar,
@@ -12,6 +11,7 @@ import {
   IconSearch,
   IconX,
 } from "@tabler/icons-react";
+import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -23,6 +23,7 @@ import {
   useRef,
   useState,
 } from "react";
+import linkedInLogo from "@/../design/logo/linkedin.png";
 import type { FilterOptions } from "@/db/jobs";
 import {
   choices,
@@ -129,6 +130,12 @@ export function FilterBar({
     const missing = chosen
       .filter((value) => !listed.some((option) => option.value === value))
       .map((value) => ({ value, count: options && 0 }));
+    const all = [...listed, ...missing].map((option) => ({
+      ...option,
+      label: labelOf(option.value),
+      isHidden: option.count === 0 && !chosen.includes(option.value),
+    }));
+    const shownCount = all.filter(({ isHidden }) => !isHidden).length;
 
     return (
       <FilterMenu
@@ -154,18 +161,13 @@ export function FilterBar({
         }
       >
         <OptionList
-          options={[...listed, ...missing].map((option) => ({
-            ...option,
-            label: labelOf(option.value),
-          }))}
+          options={all}
           searchLabel={
-            group === "kota" && listed.length >= CITY_SEARCH_FROM
+            group === "kota" && shownCount >= CITY_SEARCH_FROM
               ? "Cari kota"
               : undefined
           }
-          className={
-            group === "posisi" ? "sm:grid sm:grid-flow-col sm:grid-rows-6" : ""
-          }
+          className={group === "posisi" ? "sm:columns-2" : ""}
         >
           {({ value, label, count }) => (
             <Link
@@ -188,6 +190,11 @@ export function FilterBar({
             </Link>
           )}
         </OptionList>
+        {shownCount === 0 && group !== "kota" && (
+          <p className="px-3 py-2.5 text-ink-muted text-small in-data-semua:hidden">
+            Belum ada lowongan untuk pilihan ini.
+          </p>
+        )}
         {group === "kota" && (
           <p className="border-line border-t px-3 py-2.5 text-ink-muted text-small">
             Hanya kota yang sedang punya lowongan.
@@ -198,10 +205,10 @@ export function FilterBar({
   };
 
   const chosenSort = shownSort(query, sortOptions);
-  const isHidingBoards = query.loker.length > 0;
+  const isHidingLinkedIn = query.loker.length > 0;
 
   return (
-    <div className="mt-6 flex flex-col gap-3">
+    <div id="saringan" className="mt-6 flex flex-col gap-3">
       <div className="flex flex-wrap items-center gap-x-7 max-sm:justify-between max-sm:gap-x-2">
         <SearchBox query={query} onSearch={show} clearLink={link} />
         {alertLinks}
@@ -257,14 +264,19 @@ export function FilterBar({
           <Link
             {...link(toggle(query, "loker", "sembunyi"))}
             role="switch"
-            aria-checked={isHidingBoards}
-            className={`flex h-11 shrink-0 items-center gap-2.5 rounded-pill border pr-3 pl-4 ${isHidingBoards ? "border-cream bg-cream" : "border-stone bg-panel"}`}
+            aria-checked={isHidingLinkedIn}
+            className={`flex h-11 shrink-0 items-center gap-2.5 rounded-pill border pr-3 pl-4 ${isHidingLinkedIn ? "border-cream bg-cream" : "border-stone bg-panel"}`}
           >
-            <IconApps size={20} aria-hidden className="text-ink-muted" />
-            Tanpa aplikasi loker
+            <Image
+              src={linkedInLogo}
+              alt=""
+              height={20}
+              className="h-5 w-auto"
+            />
+            Tanpa LinkedIn
             <span
               aria-hidden
-              className={`flex w-[42px] rounded-pill p-[3px] ${isHidingBoards ? "justify-end bg-ink" : "bg-stone-dark"}`}
+              className={`flex w-[42px] rounded-pill p-[3px] ${isHidingLinkedIn ? "justify-end bg-ink" : "bg-stone-dark"}`}
             >
               <span className="size-[18px] rounded-full bg-panel" />
             </span>
@@ -303,7 +315,7 @@ function SearchBox({
           const cari = input.current?.value.trim() ?? "";
           onSearch({ ...query, cari, halaman: 1 });
         }}
-        className="flex h-13 items-center rounded-[10px] border-[1.5px] border-field bg-panel focus-within:border-ink"
+        className="flex h-13 items-center rounded-[10px] border-[1.5px] border-field bg-panel has-[input:focus]:border-ink has-[input:focus]:outline-1 has-[input:focus]:outline-ink"
       >
         <button
           type="submit"
@@ -321,7 +333,7 @@ function SearchBox({
           enterKeyHint="search"
           aria-label="Cari posisi atau perusahaan"
           placeholder="Cari posisi atau perusahaan"
-          className="h-full min-w-0 flex-1 outline-none placeholder:text-ink-muted placeholder:opacity-100"
+          className="h-full min-w-0 flex-1 outline-none! placeholder:text-ink-muted placeholder:opacity-100"
         />
         {Object.entries(otherParams).flatMap(([name, value]) =>
           [value]
@@ -349,7 +361,12 @@ function SearchBox({
   );
 }
 
-type Option = { value: string; label: string; count?: number };
+type Option = {
+  value: string;
+  label: string;
+  count?: number;
+  isHidden: boolean;
+};
 
 function OptionList({
   options,
@@ -380,7 +397,14 @@ function OptionList({
         {options
           .filter(({ label }) => label.toLowerCase().includes(needle))
           .map((option) => (
-            <li key={option.value}>{children(option)}</li>
+            <li
+              key={option.value}
+              className={
+                option.isHidden ? "hidden in-data-semua:list-item" : ""
+              }
+            >
+              {children(option)}
+            </li>
           ))}
       </ul>
     </>

@@ -14,8 +14,9 @@ Token siap pakai ada di `design/tokens.css`. Pakai token, jangan menulis kode wa
 | `panel` | Latar/panel | `#FFFFFF` | Kartu, menu kiri, panel samping |
 | `line` | Garis | `#EBE3D5` | Garis pemisah dan garis kartu |
 | `cream` | Batu/krem | `#EBE3D5` | Menu aktif, pil terisi, latar kolom papan |
-| `stone` | Batu/sedang | `#B0A695` | Titik status, sakelar mati |
+| `stone` | Batu/sedang | `#B0A695` | Garis pil saringan dan kotak melayang |
 | `stone-dark` | Batu/tua, Garis kolom isian | `#776B5D` | Garis kolom isian dan pil saringan |
+| `ongoing` | Status/berjalan | `#E3AE0C` | Titik Sudah melamar dan Interview |
 | `ok` | Status/lolos | `#3E6B4B` | Lolos, Offer |
 | `danger` | Status/perlu dicek | `#9E3B2C` | Ditolak, hapus, segera tutup |
 
@@ -69,7 +70,7 @@ Plus Jakarta Sans, dimuat lewat `next/font/google`. Ketebalan yang dipakai hanya
 | Pil saringan | Tinggi 44, sudut penuh | Terisi memakai latar `cream` |
 | Pil keahlian | Tinggi 30 | Terisi `cream` kalau dimiliki pengguna |
 | Pil bisa dihapus | Tinggi 30, tanda silang di kanan | Keahlian dan posisi di Profil |
-| Kartu lowongan | Sudut 12, garis 1 `line` | Bagian bawah dipisah garis. Kalau lama magang tidak ada, "Paid" memakai ikon uang, bukan kalender |
+| Kartu lowongan | Sudut 12, garis 1 `line` | Bagian bawah dipisah garis. Kalau lama magang tidak ada, "Dibayar" memakai ikon uang, bukan kalender |
 | Kartu papan | Lebar mengikuti kolom, sudut 12 | Status dipilih di bagian bawah kartu |
 | Kotak centang | 24 px, area tekan 44 px | |
 | Pesan singkat | Tinggi 60, latar `ink`, sudut 12 | Di tengah bawah, sekitar 100 px dari tepi |
@@ -78,14 +79,14 @@ Plus Jakarta Sans, dimuat lewat `next/font/google`. Ketebalan yang dipakai hanya
 
 Ikonnya dari Tabler (`@tabler/icons-react`), 20 px dengan garis 2. Bayangan hanya untuk menu pilihan yang melayang.
 
-Logo Google di tombol masuk memakai file resmi dari pedoman merek Google. Jangan digambar ulang atau diubah warnanya.
+Logo Google di tombol masuk memakai file resmi dari pedoman merek Google. Jangan digambar ulang atau diubah warnanya. Begitu juga logo LinkedIn di sakelar "Tanpa LinkedIn", dari https://brand.linkedin.com/downloads.
 
 ## Perilaku
 
 - **Urungkan:** setelah menghapus, tampilkan pesan singkat dengan hitungan mundur 10 detik dan tombol "Urungkan". Hitungan berhenti saat kursor atau fokus ada di pesan. Tidak perlu dialog konfirmasi, kecuali hapus akun.
 - **Kosong:** setiap halaman kosong menyebut langkah pertama dan punya tombol ke sana.
 - **Poin:** isian penjelasan berbentuk poin. Enter membuat poin baru, dan selalu ada poin kosong bertulisan "Tulis poin berikutnya".
-- **Papan lamaran:** kartu bisa digeser, dan hal yang sama bisa dilakukan lewat pilihan status. Setiap kolom digulir sendiri.
+- **Papan lamaran:** kartu dipindah dengan digeser, atau dengan keyboard lewat pegangannya: spasi, panah, lalu spasi lagi. Setiap kolom digulir sendiri.
 
 ## Aksesibilitas
 

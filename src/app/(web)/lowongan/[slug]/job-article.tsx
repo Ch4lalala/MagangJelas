@@ -245,7 +245,7 @@ export function JobArticle({
     },
     {
       Icon: IconCash,
-      text: payText(job, "long") ?? "Paid",
+      text: payText(job, "long") ?? "Dibayar",
     },
     {
       Icon: IconClock,

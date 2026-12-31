@@ -1,4 +1,8 @@
 import { expect, type Page, test } from "@playwright/test";
+import { and, eq, ne } from "drizzle-orm";
+import { db } from "../src/db";
+import { isOpen } from "../src/db/jobs";
+import { jobs } from "../src/db/schema";
 
 const cards = (page: Page) => page.getByRole("article");
 const results = (page: Page) => page.getByRole("main").getByRole("status");
@@ -87,7 +91,7 @@ test("saringan bekerja tanpa JavaScript", async ({ browser }) => {
   await page.getByLabel("Cari posisi atau perusahaan").fill("intern");
   await page.keyboard.press("Enter");
   await expect(page).toHaveURL("/?cari=intern&mode=wfo");
-  await page.getByRole("switch", { name: "Tanpa aplikasi loker" }).click();
+  await page.getByRole("switch", { name: "Tanpa LinkedIn" }).click();
   await expect(page).toHaveURL("/?cari=intern&mode=wfo&loker=sembunyi");
   await page.getByRole("button", { name: /^Mode kerja/ }).click();
   await page.getByRole("link", { name: "Reset Mode kerja" }).click();
@@ -116,7 +120,8 @@ test("semua saringan bisa dipakai dengan keyboard", async ({ page }) => {
     [/^Tayang/, /^30 hari/, "tayang=30"],
     [/^Lama magang/, /^4–6/, "lama=4-6"],
   ] as const) {
-    await page.goto("/");
+    // Sebelum JavaScript siap, spasi belum memilih apa pun
+    await page.goto("/", { waitUntil: "networkidle" });
     await focusOn(menu);
     await page.keyboard.press("Enter");
     await focusOn(option);
@@ -126,7 +131,74 @@ test("semua saringan bisa dipakai dengan keyboard", async ({ page }) => {
     await expect(page.locator(":focus")).toHaveAccessibleName(menu);
   }
 
-  await focusOn(/^Tanpa aplikasi loker/);
+  await focusOn(/^Tanpa LinkedIn/);
   await page.keyboard.press("Space");
   await expect(page).toHaveURL("/?lama=4-6&loker=sembunyi");
+});
+
+test("Tanpa LinkedIn hanya menyembunyikan yang dilamar lewat LinkedIn", async ({
+  page,
+}) => {
+  const others = await db
+    .select({ title: jobs.title })
+    .from(jobs)
+    .where(and(isOpen, ne(jobs.sourceName, "LinkedIn")));
+  const boards = await db
+    .select({ title: jobs.title })
+    .from(jobs)
+    .where(
+      and(
+        isOpen,
+        eq(jobs.applyVia, "job_board"),
+        eq(jobs.sourceName, "Glints"),
+      ),
+    );
+  expect(boards.length).toBeGreaterThan(0);
+  await page.goto("/");
+  const all = Number.parseInt(await results(page).innerText(), 10);
+  expect(all).toBeGreaterThan(others.length);
+  await page.getByRole("switch", { name: "Tanpa LinkedIn" }).click();
+  await expect(results(page)).toHaveText(`${others.length} hasil`);
+  await page.goto(
+    `/?cari=${encodeURIComponent(boards[0].title)}&loker=sembunyi`,
+  );
+  await expect(cards(page).filter({ hasText: boards[0].title })).toHaveCount(1);
+  await page.getByRole("switch", { name: "Tanpa LinkedIn" }).click();
+  await expect(page).not.toHaveURL(/loker/);
+});
+
+test("pilihan tanpa lowongan tidak tampil sampai lowongannya ada", async ({
+  page,
+}) => {
+  const options = page.locator("#filter-posisi").getByRole("checkbox");
+  await page.goto("/");
+  await page.getByRole("button", { name: "Posisi" }).click();
+  await expect(options).toHaveCount(11);
+  await page.goto("/?cari=game");
+  await page.getByRole("button", { name: "Posisi" }).click();
+  await expect(options.first()).toBeVisible();
+  expect(await options.count()).toBeLessThan(11);
+  for (const option of await options.all()) {
+    await expect(option).not.toHaveText(/\D0$/);
+  }
+  // Yang sedang dipilih tetap ada, supaya bisa dimatikan
+  await page.goto("/?cari=game&posisi=cyber_security");
+  await page.getByRole("button", { name: /^Posisi/ }).click();
+  await expect(
+    options.and(page.getByRole("checkbox", { checked: true })),
+  ).toHaveText("Cyber Security0");
+});
+
+test("kolom cari punya satu garis fokus di kotak luarnya", async ({ page }) => {
+  await page.goto("/");
+  const input = page.getByLabel("Cari posisi atau perusahaan");
+  const outlineOf = (selector: string) =>
+    page
+      .locator(selector)
+      .evaluate((element) => getComputedStyle(element).outlineStyle);
+  const box = "form:has([name=cari])";
+  expect(await outlineOf(box)).toBe("none");
+  await input.click();
+  expect(await outlineOf("[name=cari]")).toBe("none");
+  expect(await outlineOf(box)).toBe("solid");
 });

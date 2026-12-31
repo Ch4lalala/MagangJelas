@@ -9,7 +9,6 @@ import {
   type Status,
   splitStage,
   stageText,
-  statusText,
 } from "@/lib/application-stage";
 import { type ApplicationChange, changeApplication } from "./actions";
 import {
@@ -19,8 +18,8 @@ import {
 } from "./use-change-application";
 
 const dotColor: Record<Status, string> = {
-  applied: "bg-stone",
-  interview: "bg-ink",
+  applied: "bg-ongoing",
+  interview: "bg-ongoing",
   offer: "bg-ok",
   rejected: "bg-danger",
 };
@@ -113,39 +112,27 @@ export function StatusMenu({
         <form action={formAction}>
           <input type="hidden" name="id" value={id} />
           <input type="hidden" name="kembali" value={pathname} />
-          <p className="px-3 pt-2 pb-1 text-ink-muted text-small">
-            Tahap interview
-          </p>
-          {Object.entries(interviewStepText).map(([step, label]) => (
-            <button
-              key={step}
-              type="submit"
-              name="change"
-              value={step}
-              aria-current={step === stage || undefined}
-              className={`${menuItem} justify-between aria-[current]:bg-cream aria-[current]:font-bold`}
-            >
-              {label}
-              {step === stage && <IconCheck size={20} aria-hidden />}
-            </button>
-          ))}
-          <hr className="my-1.5 border-line" />
-          <p className="px-3 pt-2 pb-1 text-ink-muted text-small">Pindah ke</p>
-          {(["applied", "offer", "rejected"] as const)
-            .filter((other) => other !== status)
-            .map((other) => (
-              <button
-                key={other}
-                type="submit"
-                name="change"
-                value={other}
-                className={menuItem}
-              >
-                <StatusDot status={other} />
-                {statusText[other]}
-              </button>
-            ))}
-          <hr className="my-1.5 border-line" />
+          {status === "interview" && (
+            <>
+              <p className="px-3 pt-2 pb-1 text-ink-muted text-small">
+                Tahap interview
+              </p>
+              {Object.entries(interviewStepText).map(([step, label]) => (
+                <button
+                  key={step}
+                  type="submit"
+                  name="change"
+                  value={step}
+                  aria-current={step === stage || undefined}
+                  className={`${menuItem} justify-between aria-[current]:bg-cream aria-[current]:font-bold`}
+                >
+                  {label}
+                  {step === stage && <IconCheck size={20} aria-hidden />}
+                </button>
+              ))}
+              <hr className="my-1.5 border-line" />
+            </>
+          )}
           {onEditNote && (
             <button
               type="button"

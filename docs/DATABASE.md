@@ -31,13 +31,13 @@ Ini rancangan awal dari bagian "Data" di PRD. Nama tabel dan kolom boleh disesua
 | `role_groups` | Daftar dari 11 kelompok di PRD, boleh kosong |
 | `city`, `work_mode` | Mode: `wfo`, `hybrid`, `wfh_id`, `wfh_global`, `unknown`. Jabodetabek dihitung dari kota |
 | `duration_min_months`, `duration_max_months` | Boleh kosong |
-| `pay_min`, `pay_max`, `pay_currency`, `pay_period` | Angkanya boleh kosong. Tanpa angka, tampil "Paid" |
+| `pay_min`, `pay_max`, `pay_currency`, `pay_period` | Angkanya boleh kosong. Tanpa angka, tampil "Dibayar" |
 | `source_language` | `id` atau `en` |
 | `description` | Tanggung jawab, syarat, dan nilai tambah yang tampil di halaman. Kosong untuk lowongan yang hanya ada di LinkedIn |
 | `description_original` | Teks asli bahasa Inggris. Terisi hanya kalau `description` hasil terjemahan, dan itulah yang memunculkan tombol "Lihat teks asli" |
 | `skills` | Diisi AI, 3 sampai 8 nama keahlian. Penulisannya diseragamkan, tetapi yang tidak dikenal tetap disimpan |
 | `source_name`, `source_url`, `source_job_id` | Selalu terisi. Pasangan nama sumber dan nomornya unik. Yang dibuang dicatat di `skipped_postings` |
-| `apply_url`, `apply_via` | `company`, `job_board`, atau `email`. Sakelar "Tanpa aplikasi loker" hanya menyembunyikan `job_board` |
+| `apply_url`, `apply_via` | `company`, `job_board`, atau `email`. Sakelar "Tanpa LinkedIn" hanya menyembunyikan `job_board` yang `source_name`-nya LinkedIn |
 | `apply_email`, `apply_subject` | Wajib terisi kalau `apply_via` berisi `email`, selain itu kosong. Diisi admin, dan tidak ditimpa worker |
 | `status` | `pending`, `published`, `rejected`, `hidden`, `removed` |
 | `reject_reason` | Wajib kalau ditolak |
@@ -87,7 +87,7 @@ Dibuat oleh Better Auth. Tambahkan `role` (`student`, `admin`) di tabel pengguna
 
 ## Tahap 3
 
-- **applications:** `id`, `user_id`, `job_id`, `job_snapshot` (jsonb), `status` (`applied`, `interview`, `offer`, `rejected`), `interview_step` (`online_test`, `interview_1`, `interview_2`, `interview_3`), `note`, `applied_at`, `deleted_at`. Unik per pengguna dan lowongan.
+- **applications:** `id`, `user_id`, `job_id`, `job_snapshot` (jsonb), `status` (`applied`, `interview`, `offer`, `rejected`), `interview_step` (`online_test`, `interview_1` sampai `interview_5`), `note`, `applied_at`, `deleted_at`. Unik per pengguna dan lowongan.
 - **activity_events:** `id`, `user_id`, `job_id`, `kind` (`saved`, `applied`, `status_changed`), `from_status`, `to_status`, `created_at`. Sumber untuk kotak aktivitas, tanggal perubahan, dan rata-rata lama dibalas. Kegiatan melamar tidak ditulis di sini, karena tanggalnya sudah ada di `applications.applied_at`.
 
 `job_snapshot` membuat lamaran tetap bisa dibaca setelah lowongannya hilang. Satu hari di kotak aktivitas dihitung menurut WIB. Mengurungkan hapus mengembalikan catatan dan tanggalnya.

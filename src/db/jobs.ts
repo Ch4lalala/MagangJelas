@@ -58,7 +58,8 @@ const filters: Record<
       "4-6": sql`${shortest} <= 6 and ${longest} >= 4`,
       "lebih-6": sql`${longest} > 6`,
     })[value],
-  loker: () => ne(jobs.applyVia, "job_board"),
+  loker: () =>
+    or(ne(jobs.applyVia, "job_board"), ne(jobs.sourceName, "LinkedIn")),
 };
 
 const search = (text: string) =>

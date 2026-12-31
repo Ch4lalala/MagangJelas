@@ -116,7 +116,7 @@ export function AlertPanel({
       groups[group].label,
       chosen[index].join(", ") || "Semua",
     ]),
-    ["Aplikasi loker", query.loker.length > 0 ? "Tidak termasuk" : "Termasuk"],
+    ["LinkedIn", query.loker.length > 0 ? "Tidak termasuk" : "Termasuk"],
   ];
 
   return (
@@ -169,6 +169,12 @@ export function AlertPanel({
           <form method="dialog">
             <button
               type="submit"
+              // Alert juga dibuat untuk pilihan yang belum punya lowongan
+              onClick={() =>
+                document
+                  .getElementById("saringan")
+                  ?.setAttribute("data-semua", "")
+              }
               className="-my-3 cursor-pointer py-3 font-bold underline"
             >
               Ubah saringan

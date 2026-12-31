@@ -65,19 +65,22 @@ const reloadWhenSaved = async (page: Page, userId: string, status: string) => {
   await page.reload();
 };
 
-test("status diubah dengan menggeser kartu", async ({ page, context }) => {
-  const userId = await signInWithApplication(context);
-  await page.goto("/lamaran");
-  const from = await cardIn(page, "Sudah melamar")
+async function drag(page: Page, fromColumn: string, toColumn: string) {
+  const from = await cardIn(page, fromColumn)
     .getByRole("link", { name: title })
     .boundingBox();
-  const to = await column(page, "Offer").boundingBox();
+  const to = await column(page, toColumn).boundingBox();
   if (!from || !to) throw new Error("Papan tidak tampil");
-
   await page.mouse.move(from.x + 20, from.y + 10);
   await page.mouse.down();
   await page.mouse.move(to.x + 60, to.y + 120, { steps: 10 });
   await page.mouse.up();
+}
+
+test("status diubah dengan menggeser kartu", async ({ page, context }) => {
+  const userId = await signInWithApplication(context);
+  await page.goto("/lamaran");
+  await drag(page, "Sudah melamar", "Offer");
   await expect(cardIn(page, "Offer")).toBeVisible();
   await expect(page).toHaveURL("/lamaran");
 
@@ -86,7 +89,7 @@ test("status diubah dengan menggeser kartu", async ({ page, context }) => {
   await expect(cardIn(page, "Sudah melamar")).toHaveCount(0);
 });
 
-test("status diubah lewat pilihan, dan tanggalnya ikut berubah", async ({
+test("tahap interview dipilih di kartunya, dan tanggalnya ikut berubah", async ({
   page,
   context,
 }) => {
@@ -103,14 +106,18 @@ test("status diubah lewat pilihan, dan tanggalnya ikut berubah", async ({
   await expect(cardIn(page, "Sudah melamar")).toContainText(appliedOn);
   await expect(page.getByText("20 hari belum ada kabar")).toBeVisible();
 
-  await choose(page, "Sudah melamar", "Interview 2");
-  await expect(statusButton(page, "Interview 2")).toBeVisible();
-  await reloadWhenSaved(page, userId, "interview");
-  await expect(statusButton(page, "Interview 2")).toBeVisible();
+  await drag(page, "Sudah melamar", "Interview");
+  await choose(page, "Interview", "Interview 5");
+  await expect(statusButton(page, "Interview 5")).toBeVisible();
+  await expect
+    .poll(async () => (await savedApplication(userId)).interviewStep)
+    .toBe("interview_5");
+  await page.reload();
+  await expect(statusButton(page, "Interview 5")).toBeVisible();
   await expect(cardIn(page, "Interview")).toContainText(today);
   await expect(page.getByText("belum ada kabar")).toHaveCount(0);
 
-  await choose(page, "Interview 2", "Ditolak");
+  await drag(page, "Interview", "Ditolak");
   await reloadWhenSaved(page, userId, "rejected");
   await expect(cardIn(page, "Ditolak")).toBeVisible();
   expect((await savedApplication(userId)).interviewStep).toBeNull();
@@ -120,8 +127,9 @@ test("status diubah lewat pilihan, dan tanggalnya ikut berubah", async ({
     .where(eq(activityEvents.userId, userId))
     .orderBy(activityEvents.id);
   expect(events.map((event) => [event.fromStatus, event.toStatus])).toEqual([
-    ["applied", "interview_2"],
-    ["interview_2", "rejected"],
+    ["applied", "interview"],
+    ["interview", "interview_5"],
+    ["interview_5", "rejected"],
   ]);
 });
 
@@ -157,15 +165,39 @@ test("semuanya bisa dengan keyboard, dan fokusnya ikut kartunya", async ({
   await page.keyboard.press("Enter");
   await page.keyboard.press("Tab");
   await expect(page.getByRole("button", { name: "Tes online" })).toBeFocused();
-  for (let i = 0; i < 5; i++) await page.keyboard.press("Tab");
-  await expect(
-    page.getByRole("button", { name: "Offer", exact: true }),
-  ).toBeFocused();
+  for (let i = 0; i < 4; i++) await page.keyboard.press("Tab");
+  await expect(page.getByRole("button", { name: "Interview 4" })).toBeFocused();
   await page.keyboard.press("Enter");
-  await expect(cardIn(page, "Offer")).toBeVisible();
-  await expect(statusButton(page, "Offer")).toBeFocused();
-  await reloadWhenSaved(page, userId, "offer");
-  await expect(cardIn(page, "Offer")).toBeVisible();
+  await expect(statusButton(page, "Interview 4")).toBeFocused();
+  await expect
+    .poll(async () => (await savedApplication(userId)).interviewStep)
+    .toBe("interview_4");
+  await page.reload();
+  await expect(statusButton(page, "Interview 4")).toBeVisible();
+});
+
+test("pilihan di bawah kartu mengikuti kolomnya", async ({ page, context }) => {
+  const userId = await signInWithApplication(context);
+  const steps = [
+    "Tes online",
+    ...[1, 2, 3, 4, 5].map((step) => `Interview ${step}`),
+  ];
+  for (const [status, name, stages] of [
+    ["applied", "Sudah melamar", []],
+    ["interview", "Interview", steps],
+    ["offer", "Offer", []],
+    ["rejected", "Ditolak", []],
+  ] as const) {
+    await db
+      .update(applications)
+      .set({ status })
+      .where(eq(applications.userId, userId));
+    await page.goto("/lamaran");
+    await statusButton(page, name).click();
+    await expect(
+      page.locator("[popover]:popover-open").getByRole("button"),
+    ).toHaveText([...stages, "Tulis catatan", "Hapus lamaran"]);
+  }
 });
 
 test("lima belas lamaran digulir di dalam kolomnya", async ({
@@ -214,11 +246,12 @@ test("lamaran dihapus lalu diurungkan, catatan dan tanggalnya kembali", async ({
 }) => {
   const userId = await signInWithApplication(context);
   await page.goto("/lamaran");
-  await choose(page, "Sudah melamar", "Interview 1");
+  await drag(page, "Sudah melamar", "Interview");
+  await choose(page, "Interview", "Interview 1");
   await expect(statusButton(page, "Interview 1")).toBeVisible();
   await expect
-    .poll(async () => (await savedApplication(userId)).status)
-    .toBe("interview");
+    .poll(async () => (await savedApplication(userId)).interviewStep)
+    .toBe("interview_1");
   await db
     .update(activityEvents)
     .set({ createdAt: daysAgo(3) })
@@ -294,9 +327,7 @@ test("salah menandai bisa dihapus dari halaman lowongan", async ({
 }) => {
   await signInWithApplication(context);
   await page.goto(`/lowongan/${slug}`);
-  await choose(page, "Sudah melamar", "Offer");
-  await expect(statusButton(page, "Offer")).toBeVisible();
-  await choose(page, "Offer", "Hapus lamaran");
+  await choose(page, "Sudah melamar", "Hapus lamaran");
   await expect(
     page.getByRole("button", { name: "Tandai sudah melamar" }),
   ).toBeVisible();
@@ -304,7 +335,7 @@ test("salah menandai bisa dihapus dari halaman lowongan", async ({
     page.getByRole("link", { name: "Lamar sekarang" }),
   ).toBeVisible();
   await page.getByRole("button", { name: "Urungkan" }).click();
-  await expect(statusButton(page, "Offer")).toBeVisible();
+  await expect(statusButton(page, "Sudah melamar")).toBeVisible();
 });
 
 test("lowongan yang ditarik admin tetap ada di papan tanpa tautan", async ({
@@ -340,10 +371,13 @@ test("lamaran akun lain tidak terlihat dan tidak bisa diubah", async ({
   await page.goto("/lamaran");
   await expect(page.getByRole("button", { name: /^Status/ })).toHaveCount(1);
 
-  for (const [choice, message] of [
-    ["Offer", "Status gagal diubah"],
-    ["Hapus lamaran", "Lamaran gagal dihapus"],
-  ]) {
+  for (const [change, message] of [
+    [() => drag(page, "Sudah melamar", "Offer"), "Status gagal diubah"],
+    [
+      () => choose(page, "Sudah melamar", "Hapus lamaran"),
+      "Lamaran gagal dihapus",
+    ],
+  ] as const) {
     await page.route("**/lamaran", async (route) => {
       const body = route.request().postData();
       if (!body) return route.fallback();
@@ -351,7 +385,7 @@ test("lamaran akun lain tidak terlihat dan tidak bisa diubah", async ({
         postData: body.replace(/(name="[^"]*id"\r\n\r\n)\d+/, `$1${other.id}`),
       });
     });
-    await choose(page, "Sudah melamar", choice);
+    await change();
     await expect(page.getByText(message)).toBeVisible();
     await expect(cardIn(page, "Sudah melamar")).toBeVisible();
     await page.unroute("**/lamaran");
@@ -366,7 +400,7 @@ test("gagal diubah kembali ke kolomnya dan bisa dicoba lagi", async ({
   const userId = await signInWithApplication(context);
   await page.goto("/lamaran");
   await context.setOffline(true);
-  await choose(page, "Sudah melamar", "Offer");
+  await drag(page, "Sudah melamar", "Offer");
   await expect(page.getByText("Status gagal diubah")).toBeVisible();
   await expect(cardIn(page, "Sudah melamar")).toBeVisible();
   await context.setOffline(false);
@@ -377,7 +411,7 @@ test("gagal diubah kembali ke kolomnya dan bisa dicoba lagi", async ({
     .toBe("offer");
 
   await db.delete(sessions).where(and(eq(sessions.userId, userId)));
-  await choose(page, "Offer", "Ditolak");
+  await drag(page, "Offer", "Ditolak");
   await expect(
     page.getByRole("heading", { name: "Kamu perlu masuk lagi" }),
   ).toBeVisible();

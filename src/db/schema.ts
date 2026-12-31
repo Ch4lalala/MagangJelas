@@ -311,6 +311,8 @@ export const interviewStep = pgEnum("interview_step", [
   "interview_1",
   "interview_2",
   "interview_3",
+  "interview_4",
+  "interview_5",
 ]);
 
 export const applications = pgTable(

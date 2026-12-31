@@ -20,6 +20,8 @@ export const interviewStepText: Record<InterviewStep, string> = {
   interview_1: "Interview 1",
   interview_2: "Interview 2",
   interview_3: "Interview 3",
+  interview_4: "Interview 4",
+  interview_5: "Interview 5",
 };
 
 export const stageText: Record<Stage, string> = {

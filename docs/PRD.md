@@ -43,7 +43,7 @@ Lowongan tampil hanya kalau memenuhi semua aturan ini, dari sumber mana pun asal
 | --- | --- | --- |
 | A1 | Biaya | Peserta tidak membayar apa pun: tidak ada uang pendaftaran, deposit, atau biaya program |
 | A2 | Bidang | Semua magang yang berhubungan dengan IT, dari software, data, dan game sampai jaringan dan desain produk digital |
-| A3 | Bayaran | Harus dibayar. Kalau angkanya tidak ditulis, lowongan tampil dengan label “Paid” |
+| A3 | Bayaran | Harus dibayar. Kalau angkanya tidak ditulis, lowongan tampil dengan label “Dibayar” |
 | A4 | Unpaid | Ditolak kalau judul atau isinya menyebut *unpaid*, walaupun kolom gajinya terisi angka |
 | A5 | Mode kerja | WFO, hybrid, WFH Indonesia, atau WFH global. Kalau sumbernya tidak menulis, diberi label “belum ditulis” |
 | A6 | WFH luar negeri | Hanya yang jelas menerima pelamar dari Indonesia atau dari seluruh dunia |
@@ -62,7 +62,7 @@ Lowongan tampil hanya kalau memenuhi semua aturan ini, dari sumber mana pun asal
 | Kode | Fitur | Tahap | Selesai kalau |
 | --- | --- | --- | --- |
 | M1 | Daftar lowongan | 1 | Lowongan tampil sebagai kartu, 12 per halaman dengan nomor halaman, dan bisa dibaca tanpa login |
-| M2 | Cari dan saring | 1 | Bisa disaring menurut posisi, mode kerja, kota, waktu tayang (24 jam, 7 hari, atau 30 hari terakhir), lama magang (sampai 3 bulan, 4–6 bulan, atau lebih dari 6 bulan), dan sakelar “Tanpa aplikasi loker”, lalu diurutkan menurut terbaru atau tanggal tutup. Setiap saringan bisa direset sendiri atau sekaligus |
+| M2 | Cari dan saring | 1 | Bisa disaring menurut posisi, mode kerja, kota, waktu tayang (24 jam, 7 hari, atau 30 hari terakhir), lama magang (sampai 3 bulan, 4–6 bulan, atau lebih dari 6 bulan), dan sakelar “Tanpa LinkedIn”, lalu diurutkan menurut terbaru atau tanggal tutup. Setiap saringan bisa direset sendiri atau sekaligus |
 | M3 | Halaman detail | 1 | Setiap lowongan punya alamat sendiri yang bisa dibagikan, lengkap dengan syarat, keahlian, penjelasan singkat perusahaan, sumber, dan kapan terakhir dicek. Lowongan yang hanya ada di LinkedIn menampilkan datanya dan tautan untuk membaca penjelasan lengkapnya |
 | M4 | Melamar | 1 | Tombolnya membuka halaman apply perusahaan, atau sumber aslinya kalau perusahaan tidak punya halaman sendiri. Kalau lamarannya lewat email, tombolnya menjadi “Lamar lewat email” dan membuka email baru yang sudah berisi alamat dan subjek: Gmail di laptop, aplikasi email di HP. Di bawahnya ada “Salin alamat” dan “Pakai aplikasi lain”. Mulai tahap 3, tombol ini butuh akun |
 | M5 | Login dan simpan | 2 | Mahasiswa masuk atau daftar di halaman yang sama dengan akun Google atau email. Lewat email, tautan masuk dikirim dan berlaku 15 menit, tanpa kata sandi. Akun dibuat otomatis saat pertama kali masuk, dan lowongan yang disimpan muncul di halaman Tersimpan dari perangkat mana pun |
@@ -85,7 +85,7 @@ Setiap kartu cukup lengkap untuk memutuskan apakah lowongannya perlu dibuka.
 | --- | --- |
 | Atas | Logo perusahaan, posisi, nama perusahaan, dan ikon simpan (mulai tahap 2) |
 | Lokasi | Kota dan mode kerja, misalnya “Bandung (WFH Indonesia)”. Kalau WFH tanpa kota, tertulis “Dari rumah” |
-| Periode dan bayaran | Lama magang dan bayaran per bulan. Tanpa angka, tertulis “3 bulan (Paid)”. Mata uang asing ditulis apa adanya |
+| Periode dan bayaran | Lama magang dan bayaran per bulan. Tanpa angka, tertulis “3 bulan (Dibayar)”. Mata uang asing ditulis apa adanya |
 | Keahlian | Dua atau tiga keahlian, sisanya “+2 lagi”. Yang dimiliki pengguna diberi warna mulai tahap 4 |
 | Bawah | Waktu tayang di kiri. Di kanan “Baru”, “Tutup 3 hari lagi”, atau tanggal tutupnya. Yang tutup dalam 7 hari selalu didahulukan, lalu “Baru” untuk yang tayang paling lama 2 hari, lalu tanggal tutup (usulan) |
 
@@ -93,13 +93,15 @@ Setiap kartu cukup lengkap untuk memutuskan apakah lowongannya perlu dibuka.
 
 Pilihannya kelompok besar, bukan nama jabatan: Software Engineer (termasuk frontend, backend, fullstack, dan web), Mobile, Game, AI/ML, Data, DevOps/Cloud, Cyber Security, UI/UX, QA, IT Support, dan Product. Pengguna bisa memilih lebih dari satu, dan yang lebih khusus dicari lewat kolom cari. Lowongan IT yang tidak cocok dengan satu pun tetap tampil selama saringan ini tidak dipakai. Daftar yang sama dipakai untuk alert.
 
+Di semua saringan, pilihan yang sedang tidak punya lowongan disembunyikan, dan muncul lagi sendiri saat lowongannya ada. Pilihan yang sedang dipakai tetap terlihat supaya bisa dimatikan. Alert dibuat untuk lowongan yang akan datang, jadi setelah menekan “Ubah saringan” di formulir alert, semua pilihan tampil.
+
 ### Filter Kota
 
 Daftarnya hanya berisi kota yang sedang punya lowongan, diurutkan dari yang terbanyak. Jakarta, Bogor, Depok, Tangerang, dan Bekasi digabung menjadi Jabodetabek. Kalau kotanya lebih dari 8, ada kolom cari di dalam daftarnya. Lowongan WFH yang menyebut kota ikut masuk ke kota itu. Yang tidak menyebut kota tertulis “Dari rumah” dan hanya disaring lewat Mode kerja.
 
-### Sakelar “Tanpa aplikasi loker”
+### Sakelar “Tanpa LinkedIn”
 
-Kalau dinyalakan, hanya lowongan yang dilamar lewat web perusahaan atau email yang tampil. Aplikasi loker berarti pelamar diarahkan ke situs seperti LinkedIn, Glints, atau JobStreet. Papan Greenhouse, Lever, dan Ashby dihitung sebagai web perusahaan.
+Kalau dinyalakan, hanya lowongan yang dilamar lewat LinkedIn yang disembunyikan. Yang dilamar lewat web perusahaan, email, atau aplikasi loker lain tetap tampil.
 
 ### Alert email
 
@@ -109,7 +111,7 @@ Kalau dinyalakan, hanya lowongan yang dilamar lewat web perusahaan atau email ya
 
 ### Lamaran saya
 
-Halaman ini khusus untuk lowongan yang sudah dilamar. Lowongan yang baru disimpan ada di halaman Tersimpan, lalu pindah ke sini setelah ditandai sudah melamar. Statusnya Sudah melamar, Interview, Offer, dan Ditolak. Di dalam Interview, pengguna bisa memilih tahapnya: Tes online, Interview 1, Interview 2, atau Interview 3. Pengguna mengaturnya sendiri dan boleh melompati tahap, karena proses tiap perusahaan berbeda.
+Halaman ini khusus untuk lowongan yang sudah dilamar. Lowongan yang baru disimpan ada di halaman Tersimpan, lalu pindah ke sini setelah ditandai sudah melamar. Statusnya Sudah melamar, Interview, Offer, dan Ditolak. Di dalam Interview, pengguna bisa memilih tahapnya: Tes online atau Interview 1 sampai Interview 5. Pengguna mengaturnya sendiri dan boleh melompati tahap, karena proses tiap perusahaan berbeda.
 
 - Saat pengguna kembali dari halaman apply, web bertanya “Sudah melamar?”. Web tidak bisa mengetahuinya sendiri, karena lamaran dikirim di situs lain. Tombol yang sama ada di halaman detail. Setelah ditandai, “Lamar sekarang” berubah menjadi “Buka halaman lamaran”.
 - Lowongan yang sudah tutup tetap ada di sini, walaupun hilang dari daftar umum. Pengguna yang sudah melamar juga tetap bisa membuka halaman detailnya, dengan label “Sudah tutup”, supaya bisa dibaca lagi sebelum interview.
@@ -117,7 +119,7 @@ Halaman ini khusus untuk lowongan yang sudah dilamar. Lowongan yang baru disimpa
 - Dibalas berarti statusnya sudah berubah menjadi Interview, Offer, atau Ditolak.
 - Lamaran tanpa kabar selama 14 hari (usulan) diberi tanda supaya pengguna tahu kapan perlu bertanya.
 
-Lamaran tampil sebagai papan dengan kolom Sudah melamar, Interview, Offer, dan Ditolak. Status diubah dengan menggeser kartu atau lewat pilihan yang muncul di bawah kartunya. Catatan ditulis langsung di kartu, dan mengeklik judulnya membuka lowongan aslinya. Tinggi papan tetap dan setiap kolom digulir sendiri, dengan lamaran yang mendesak di atas.
+Lamaran tampil sebagai papan dengan kolom Sudah melamar, Interview, Offer, dan Ditolak. Kartu pindah kolom dengan digeser, juga lewat keyboard. Pilihan di bawah kartunya berisi catatan dan hapus lamaran, ditambah tahap interview untuk kartu di kolom Interview. Catatan ditulis langsung di kartu, dan mengeklik judulnya membuka lowongan aslinya. Tinggi papan tetap dan setiap kolom digulir sendiri, dengan lamaran yang mendesak di atas.
 
 Di bawah papan ada aktivitas harian selama setahun terakhir, satu kotak per hari seperti di GitHub. Yang dihitung adalah menyimpan lowongan, melamar, dan mengubah status. Makin banyak aktivitasnya, makin gelap kotaknya. Saat diarahkan mouse, kotak menampilkan jumlah aktivitas dan tanggalnya. Saat diklik, rincian hari itu muncul di bawahnya: lowongan yang disimpan, yang dilamar, dan status yang berubah.
 
@@ -202,6 +204,8 @@ Cara web membaca halaman karier:
 - Data lowongan yang sudah disediakan situsnya untuk Google (JobPosting) dipakai lebih dulu, karena isinya rapi: posisi, kota, tanggal tutup, dan kadang bayaran.
 - Kalau tidak ada, web mencari tautan yang berisi kata seperti “magang”, “intern”, atau “internship”, lalu membaca isinya.
 - Hanya lowongan yang belum pernah terlihat yang masuk antrean. Kolomnya terisi sebisanya, dan yang tetap kosong tidak wajib diisi admin. Yang jelas bukan IT, unpaid, atau memungut biaya langsung dibuang. Begitu juga yang tanpa tanggal tutup dan sudah tayang lebih dari 90 hari (usulan).
+- Alamat web tidak dipakai sebagai nama perusahaan. Kalau halamannya tidak menulis nama, namanya dicari di situs utamanya. Kalau tetap tidak ketemu, lowongannya dilewati.
+- Kode seperti “(A02279)” dan kota yang sudah tertulis di kartu dibuang dari judul.
 - Lowongan yang hilang dari halaman aslinya masuk antrean sebagai “mungkin sudah tutup”.
 - Kalau satu halaman gagal dibaca tiga hari berturut-turut, perusahaannya diubah menjadi “Manual, tidak terbaca” dan admin diberi tahu lewat email.
 - Waktu “Tayang” dan tanda “Baru” memakai tanggal di halaman aslinya, bukan tanggal masuk ke web ini.

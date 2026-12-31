@@ -54,7 +54,7 @@ Kartu, menu kiri, kaki halaman, urutan, dan 12 per halaman. Menu yang belum masu
 - Layar: [lowongan-hasil-pencarian](https://www.figma.com/design/JaJdVP2POYghJX4Z9OGVMG?node-id=32-2058), [lowongan-filter-posisi](https://www.figma.com/design/JaJdVP2POYghJX4Z9OGVMG?node-id=40-3455), [lowongan-filter-mode-kerja](https://www.figma.com/design/JaJdVP2POYghJX4Z9OGVMG?node-id=30-1640), [lowongan-filter-kota](https://www.figma.com/design/JaJdVP2POYghJX4Z9OGVMG?node-id=33-2304), [lowongan-filter-tayang](https://www.figma.com/design/JaJdVP2POYghJX4Z9OGVMG?node-id=31-1849), [lowongan-filter-lama-magang](https://www.figma.com/design/JaJdVP2POYghJX4Z9OGVMG?node-id=84-6919), [lowongan-tanpa-hasil](https://www.figma.com/design/JaJdVP2POYghJX4Z9OGVMG?node-id=89-7433)
 - Bagian: [Kepala halaman dan saringan](https://www.figma.com/design/JaJdVP2POYghJX4Z9OGVMG?node-id=16-248), [Kolom cari](https://www.figma.com/design/JaJdVP2POYghJX4Z9OGVMG?node-id=29-1799), [Pil saringan](https://www.figma.com/design/JaJdVP2POYghJX4Z9OGVMG?node-id=29-1777), [Pil sakelar](https://www.figma.com/design/JaJdVP2POYghJX4Z9OGVMG?node-id=29-1798), [Tautan ikon](https://www.figma.com/design/JaJdVP2POYghJX4Z9OGVMG?node-id=29-1804), [Menu pilihan yang melayang](https://www.figma.com/design/JaJdVP2POYghJX4Z9OGVMG?node-id=33-2408), [Keadaan kosong](https://www.figma.com/design/JaJdVP2POYghJX4Z9OGVMG?node-id=89-7867)
 
-Lima saringan, sakelar "Tanpa aplikasi loker", reset satu per satu dan sekaligus.
+Lima saringan, sakelar "Tanpa LinkedIn", reset satu per satu dan sekaligus.
 
 **Buktikan:**
 - Pasang tiga saringan, salin alamatnya ke jendela lain, hasilnya sama.
@@ -256,7 +256,7 @@ Mulai langkah ini, "Lamar sekarang" butuh akun.
 - Layar: [lamaran-papan](https://www.figma.com/design/JaJdVP2POYghJX4Z9OGVMG?node-id=36-2591), [lamaran-papan-penuh](https://www.figma.com/design/JaJdVP2POYghJX4Z9OGVMG?node-id=61-4666), [lamaran-geser-kartu](https://www.figma.com/design/JaJdVP2POYghJX4Z9OGVMG?node-id=36-3776), [lamaran-pilih-status](https://www.figma.com/design/JaJdVP2POYghJX4Z9OGVMG?node-id=36-4457), [lamaran-tulis-catatan](https://www.figma.com/design/JaJdVP2POYghJX4Z9OGVMG?node-id=69-5926), [kosong-lamaran](https://www.figma.com/design/JaJdVP2POYghJX4Z9OGVMG?node-id=89-7877), [belum-masuk-lamaran](https://www.figma.com/design/JaJdVP2POYghJX4Z9OGVMG?node-id=87-8120), [urungkan-lamaran](https://www.figma.com/design/JaJdVP2POYghJX4Z9OGVMG?node-id=95-7355)
 - Bagian: [Papan lamaran](https://www.figma.com/design/JaJdVP2POYghJX4Z9OGVMG?node-id=36-2703), [Kartu papan lamaran](https://www.figma.com/design/JaJdVP2POYghJX4Z9OGVMG?node-id=35-2669), [Pilihan status lamaran](https://www.figma.com/design/JaJdVP2POYghJX4Z9OGVMG?node-id=69-6426)
 
-**Buktikan:** ubah status dengan menggeser, lewat pilihan status, dan dengan keyboard. Muat ulang setiap kali. Isi 15 lamaran di satu kolom, kolomnya bergulir sendiri. Hapus dan urungkan, catatan dan tanggalnya kembali.
+**Buktikan:** pindahkan kartu dengan menggeser dan dengan keyboard, lalu ubah tahap interview lewat pilihannya. Muat ulang setiap kali. Isi 15 lamaran di satu kolom, kolomnya bergulir sendiri. Hapus dan urungkan, catatan dan tanggalnya kembali.
 
 ### 3.3 Aktivitas dan ringkasan
 

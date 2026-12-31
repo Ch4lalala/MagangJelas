@@ -422,3 +422,30 @@ test("hapus akun menghapus semua baris miliknya", async ({ page, context }) => {
     page.getByRole("heading", { name: "Masuk untuk mengatur alert dan akun" }),
   ).toBeVisible();
 });
+
+test("dari alert, pilihan yang belum punya lowongan tetap bisa dipilih", async ({
+  page,
+  context,
+}) => {
+  await signIn(context);
+  await page.goto("/?cari=game");
+  const position = page.getByRole("button", { name: /^Posisi/ });
+  const options = page.locator("#filter-posisi").getByRole("checkbox");
+  await position.click();
+  await expect(options.first()).toBeVisible();
+  expect(await options.count()).toBeLessThan(11);
+  await page.keyboard.press("Escape");
+
+  await page.getByRole("button", { name: "Buat alert" }).first().click();
+  await page.getByRole("button", { name: "Ubah saringan" }).click();
+  await position.click();
+  await expect(options).toHaveCount(11);
+  await options.filter({ hasText: "Cyber Security" }).click();
+  await expect(page).toHaveURL("/?cari=game&posisi=cyber_security");
+  await page.keyboard.press("Escape");
+  await page.getByRole("button", { name: "Buat alert" }).first().click();
+  const panel = page.getByRole("dialog");
+  await expect(panel).toContainText("Cyber Security");
+  await expect(panel).toContainText("LinkedIn");
+  await expect(panel).toContainText("Termasuk");
+});

@@ -65,8 +65,8 @@ test.each([
     { payMin: 25_000, payMax: 25_000, payPeriod: "hour" as const },
     "3 bulan, Rp25 ribu/jam",
   ],
-  [noPay, "3 bulan (Paid)"],
-  [{ ...noPay, ...noDuration }, "Paid"],
+  [noPay, "3 bulan (Dibayar)"],
+  [{ ...noPay, ...noDuration }, "Dibayar"],
 ])("lama dan bayaran %j", (change, text) => {
   const job = { ...terms, ...change };
   expect(termsText(job)).toBe(text);

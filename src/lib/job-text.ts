@@ -173,8 +173,8 @@ export function termsText(
   const duration = durationText(job);
   const pay = payText(job);
 
-  if (!duration) return pay ?? "Paid";
-  return pay ? `${duration}, ${pay}` : `${duration} (Paid)`;
+  if (!duration) return pay ?? "Dibayar";
+  return pay ? `${duration}, ${pay}` : `${duration} (Dibayar)`;
 }
 
 export const gmailLink = (address: string, subject: string) =>

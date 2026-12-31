@@ -14,7 +14,7 @@ const lists = [
     icon: <IconCheck size={22} aria-hidden className="shrink-0 text-ok" />,
     items: [
       "Semua magang yang berhubungan dengan IT.",
-      "Magang yang dibayar. Kalau perusahaan tidak menulis angkanya, kami tulis “Paid”.",
+      "Magang yang dibayar. Kalau perusahaan tidak menulis angkanya, kami tulis “Dibayar”.",
       "WFO, hybrid, atau WFH dari Indonesia.",
       "WFH dari luar negeri, kalau jelas menerima pelamar dari Indonesia atau dari seluruh dunia.",
     ],

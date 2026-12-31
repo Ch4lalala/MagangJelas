@@ -178,7 +178,8 @@ Letak: `/lamaran`
 | 3.2 | [lamaran-papan](https://www.figma.com/design/JaJdVP2POYghJX4Z9OGVMG?node-id=36-2591) |  |
 | 3.2 | [lamaran-papan-penuh](https://www.figma.com/design/JaJdVP2POYghJX4Z9OGVMG?node-id=61-4666) | Kolom digulir sendiri |
 | 3.2 | [lamaran-geser-kartu](https://www.figma.com/design/JaJdVP2POYghJX4Z9OGVMG?node-id=36-3776) |  |
-| 3.2 | [lamaran-pilih-status](https://www.figma.com/design/JaJdVP2POYghJX4Z9OGVMG?node-id=36-4457) |  |
+| 3.2 | [lamaran-pilih-status](https://www.figma.com/design/JaJdVP2POYghJX4Z9OGVMG?node-id=36-4457) | Kolom Interview |
+| 3.2 | [lamaran-pilihan-kartu](https://www.figma.com/design/JaJdVP2POYghJX4Z9OGVMG?node-id=173-10299) | Sudah melamar, Offer, dan Ditolak |
 | 3.2 | [lamaran-tulis-catatan](https://www.figma.com/design/JaJdVP2POYghJX4Z9OGVMG?node-id=69-5926) |  |
 | 3.3 | [lamaran-aktivitas-hover](https://www.figma.com/design/JaJdVP2POYghJX4Z9OGVMG?node-id=76-6246) |  |
 | 3.3 | [lamaran-aktivitas-rincian](https://www.figma.com/design/JaJdVP2POYghJX4Z9OGVMG?node-id=76-6814) | Setelah kotak diklik |
