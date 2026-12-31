@@ -1,6 +1,7 @@
 import { expect, test } from "vitest";
 import {
   cityIn,
+  cleanTitle,
   datesIn,
   figuresOnly,
   isOtherField,
@@ -13,6 +14,26 @@ import {
 } from "./read-text.ts";
 
 const now = new Date("2026-12-28T03:00:00Z");
+
+test.each([
+  [
+    "Solutions Consultant Intern(A02279)",
+    "Jakarta",
+    "Solutions Consultant Intern",
+  ],
+  ["IT Internship - Jakarta", "Jakarta", "IT Internship"],
+  ["Data Intern (REQ-12345) (Bandung)", "Bandung", "Data Intern"],
+  ["IT Internship - Jakarta", "Bandung", "IT Internship - Jakarta"],
+  ["Data Intern (Batch 2027)", null, "Data Intern (Batch 2027)"],
+  [
+    "Product Designer (UI/UX) Intern",
+    "Jakarta",
+    "Product Designer (UI/UX) Intern",
+  ],
+  ["Digitalization Intern #2", "Jakarta", "Digitalization Intern #2"],
+])("judul %s di kota %s menjadi %s", (title, city, cleaned) => {
+  expect(cleanTitle(title, city)).toBe(cleaned);
+});
 
 test.each([
   ["Uang saku Rp2.500.000 per bulan", 2_500_000, 2_500_000, "IDR", "month"],

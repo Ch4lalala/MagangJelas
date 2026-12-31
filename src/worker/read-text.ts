@@ -172,6 +172,17 @@ export function remoteTitle(title: string) {
     .replace(/[^\p{L}\d]/gu, "");
 }
 
+// Kode seperti “(A02279)” dan kota yang sudah tertulis di kartunya
+export function cleanTitle(title: string, city?: string | null) {
+  const text = title
+    .replace(/\s*[([]([A-Z]{1,4}[-_]?\d{4,}|\d{5,})[)\]]/g, "")
+    .trim();
+  const ending = [" - ", " – ", " | ", ", ", " ("]
+    .map((mark) => `${mark}${city}${mark === " (" ? ")" : ""}`)
+    .find((end) => text.toLowerCase().endsWith(end.toLowerCase()));
+  return ending ? text.slice(0, -ending.length) : text;
+}
+
 export function cityIn(text: string) {
   const found = citiesIn(text);
   return found.length === 1 ? found[0] : null;

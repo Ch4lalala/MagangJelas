@@ -291,8 +291,11 @@ async function findOrAddCompany(
     known.find(
       (company) =>
         isSameSite(company, websiteUrl) &&
-        (company.status !== "watched" ||
-          isSameCompany(company.name, found.name)),
+        (company.status === "blocked" ||
+          isSameCompany(company.name, found.name) ||
+          // Situs yang melarang bot dicatat dengan alamatnya, bukan nama perusahaannya
+          (company.status === "new" &&
+            company.name !== fullSiteOf(company.websiteUrl ?? websiteUrl))),
     );
   if (bySite) return bySite;
 

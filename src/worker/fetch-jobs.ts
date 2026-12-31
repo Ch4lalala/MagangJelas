@@ -207,10 +207,11 @@ export async function fetchJobs(
       sourceJobId?: string;
       company: (aiName: string | null) => {
         id?: number;
-        name: string;
+        name: string | null;
         websiteUrl: string | null;
         careersUrl: string | null;
       };
+      mainSiteName?: () => Promise<string | null>;
       isLinkedInOnly?: boolean;
       findOfficial?: (linkedIn: FoundJob["linkedIn"]) => Promise<string | null>;
       replaces?: number;
@@ -235,6 +236,10 @@ export async function fetchJobs(
     if (read.unclear !== undefined) return read.unclear;
     if (read.refused !== undefined) return skip(source, read.refused);
 
+    const company = origin.company(read.companyName);
+    const name = company.name ?? (await origin.mainSiteName?.());
+    if (!name) return skip(source, "nama perusahaannya tidak ketemu");
+
     // Sesudah saringan, supaya jatah pencarian tidak terbuang
     const official = await origin.findOfficial?.(read.job);
     if (official && official !== "tidak ketemu") {
@@ -245,7 +250,7 @@ export async function fetchJobs(
     const outcome = await addFoundJob(
       {
         ...read.job,
-        company: origin.company(read.companyName),
+        company: { ...company, name },
         sourceJobId,
         foundVia: origin.foundVia,
         needsOfficialSearch: official === null,
@@ -474,6 +479,7 @@ export async function fetchJobs(
           sourceJobId,
           company: (aiName) =>
             ownerOf(isOthers ? source : page, sourceHome, posting, aiName),
+          mainSiteName: () => nameOnMainSite(isOthers ? source : page),
         }),
       );
     }
@@ -494,6 +500,21 @@ export async function fetchJobs(
     await addForbiddenCompany(site, homeOf(address));
   }
 
+  // Halaman karier di alamat seperti partner.dot.co.id kadang tidak menulis nama perusahaannya
+  async function nameOnMainSite({ url }: ReadPage) {
+    const address = new URL("/", url);
+    if (!careersSubdomain.test(address.hostname)) return null;
+    address.hostname = siteOf(url);
+    try {
+      const page = await open(address.href);
+      await checkTerms(page);
+      return page.siteName ?? nameInTitle(page) ?? null;
+    } catch (error) {
+      if (error instanceof SiteError) return null;
+      throw error;
+    }
+  }
+
   function ownerOf(
     page: ReadPage,
     home: ReadPage | null,
@@ -508,7 +529,7 @@ export async function fetchJobs(
         page.siteName ??
         home?.siteName ??
         nameInTitle(page) ??
-        fullSiteOf(page.url),
+        null,
       websiteUrl: homeOf(page.url),
       careersUrl: careers?.url ?? page.url,
     };
@@ -839,6 +860,9 @@ const nameWords = (companyName: string) =>
   words(companyName).filter(
     (word) => word.length > 3 && !commonWords.test(word),
   );
+// Subdomain lain bisa milik penyewa di layanan bersama, bukan milik situs utamanya
+const careersSubdomain =
+  /^(careers?|jobs?|karir|karier|magang|internships?|recruitment|rekrutmen|partner)\./;
 const siteLetters = (address: string) =>
   siteOf(address).replace(/[^a-z\d]/g, "");
 

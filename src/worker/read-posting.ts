@@ -9,6 +9,7 @@ import {
 import { dateInWib } from "../lib/wib.ts";
 import type { Posting } from "./read-page.ts";
 import {
+  cleanTitle,
   isOtherField,
   isWrittenSkill,
   noPay,
@@ -113,6 +114,7 @@ export async function readPosting(
   return {
     job: {
       ...job,
+      title: cleanTitle(title, job.city),
       publishedOn,
       evidence: {
         ...job.evidence,
