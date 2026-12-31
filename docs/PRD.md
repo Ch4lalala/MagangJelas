@@ -121,7 +121,7 @@ Halaman ini khusus untuk lowongan yang sudah dilamar. Lowongan yang baru disimpa
 
 Lamaran tampil sebagai papan dengan kolom Sudah melamar, Interview, Offer, dan Ditolak. Kartu pindah kolom dengan digeser, juga lewat keyboard. Pilihan di bawah kartunya berisi catatan dan hapus lamaran, ditambah tahap interview untuk kartu di kolom Interview. Catatan ditulis langsung di kartu, dan mengeklik judulnya membuka lowongan aslinya. Tanggal di bawah kartu adalah tanggal status terakhir, jadi kartu yang sudah pindah dari kolom Sudah melamar juga menampilkan tanggal melamarnya. Tinggi papan tetap dan setiap kolom digulir sendiri, dengan lamaran yang mendesak di atas.
 
-Di bawah papan ada aktivitas harian selama setahun terakhir, satu kotak per hari seperti di GitHub. Yang dihitung adalah menyimpan lowongan, melamar, dan mengubah status. Makin banyak aktivitasnya, makin gelap kotaknya. Saat diarahkan mouse, kotak menampilkan jumlah aktivitas dan tanggalnya. Saat diklik, rincian hari itu muncul di bawahnya: lowongan yang disimpan, yang dilamar, dan status yang berubah.
+Di bawah papan ada aktivitas harian selama setahun terakhir, satu kotak per hari seperti di GitHub. Yang dihitung adalah menyimpan lowongan, melamar, dan mengubah status. Makin banyak aktivitasnya, makin gelap kotaknya. Kotaknya selalu memenuhi lebar kartu. Di layar sempit, kotaknya digeser di dalam kartu, dimulai dari tanggal terbaru. Saat diarahkan mouse, kotak menampilkan jumlah aktivitas dan tanggalnya. Saat diklik, rincian hari itu muncul di bawahnya: lowongan yang disimpan, yang dilamar, dan status yang berubah.
 
 ### Profil dan kecocokan
 
@@ -258,7 +258,7 @@ ya
 
 Kedua sumber melewati pemeriksaan yang sama, jadi aturannya cukup dijaga di satu tempat.
 
-Pada desktop, menunya di kiri dan dikelompokkan: Magang (Lowongan, Tersimpan, Lamaran saya) dan Akun (Profil, Pengaturan). Dokumen (CV, Cover letter) baru ditambahkan di tahap 5. Di paling bawah menu ada foto, nama, dan email pengguna, atau tombol “Masuk atau daftar” kalau belum login. Fotonya dari akun Google, dan diganti inisial kalau tidak ada. Pada HP, menunya di bawah layar: Lowongan, Lamaran saya, dan Profil. Letak Tersimpan dan Pengaturan di HP ditentukan saat layar HP digambar. Lowongan selalu menjadi halaman pertama dan tidak meminta login. Menu lain tetap bisa dibuka, tetapi isinya penjelasan singkat dan tombol “Masuk atau daftar”.
+Pada desktop, menunya di kiri dan dikelompokkan: Magang (Lowongan, Tersimpan, Lamaran saya) dan Akun (Profil, Pengaturan). Dokumen (CV, Cover letter) baru ditambahkan di tahap 5. Di paling bawah menu ada foto, nama, dan email pengguna, atau tombol “Masuk atau daftar” kalau belum login. Fotonya dari akun Google, dan diganti inisial kalau tidak ada. Akun Google memakai nama dari Google. Akun lewat email boleh melewati halaman isi nama: selama namanya kosong, yang tampil adalah bagian email sebelum “@”, tanpa disimpan. Nama bisa diisi dan diubah kapan saja di Pengaturan. Pada HP, menunya di bawah layar: Lowongan, Lamaran saya, dan Profil. Letak Tersimpan dan Pengaturan di HP ditentukan saat layar HP digambar. Lowongan selalu menjadi halaman pertama dan tidak meminta login. Menu lain tetap bisa dibuka, tetapi isinya penjelasan singkat dan tombol “Masuk atau daftar”.
 
 Menu kiri tidak tampil di halaman masuk, cek email, isi nama akun baru, dan error saat masuk. Bagian atasnya hanya nama MagangJelas dan tautan “Kembali ke lowongan”. Halaman 500, 503, dan internet terputus juga tanpa menu, tetapi memakai tombolnya sendiri.
 
@@ -285,7 +285,7 @@ Pembatasan ini diperiksa di server, bukan hanya disembunyikan di tampilan. Di ta
 | Antrean pemeriksaan, laporan, dan perusahaan pantauan | Halaman admin terpisah | Ya | 1 |
 | Masuk | Muncul saat dibutuhkan | Tidak | 2 |
 | Lowongan yang disimpan | Tersimpan | Ya | 2 |
-| Alert, keluar, dan hapus akun | Pengaturan | Ya | 2 |
+| Alert, ubah nama, keluar, dan hapus akun | Pengaturan | Ya | 2 |
 | Status lamaran dan ringkasan | Lamaran saya | Ya | 3 |
 | Keahlian, pendidikan, pengalaman, dan scan CV | Profil | Ya | 4 |
 | CV | Dokumen | Ya | 5 |

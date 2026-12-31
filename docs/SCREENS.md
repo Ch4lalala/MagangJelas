@@ -136,7 +136,7 @@ Letak: `/masuk`
 | --- | --- | --- |
 | 1.6, 2.1 | [masuk](https://www.figma.com/design/JaJdVP2POYghJX4Z9OGVMG?node-id=27-2008) | Tahap 1 hanya untuk admin, tanpa Google |
 | 1.6 | [masuk-cek-email](https://www.figma.com/design/JaJdVP2POYghJX4Z9OGVMG?node-id=53-3945) |  |
-| 2.1 | [masuk-isi-nama](https://www.figma.com/design/JaJdVP2POYghJX4Z9OGVMG?node-id=53-3965) | Akun baru lewat email |
+| 2.1 | [masuk-isi-nama](https://www.figma.com/design/JaJdVP2POYghJX4Z9OGVMG?node-id=53-3965) | Akun baru lewat email, boleh dilewati |
 
 ### Tersimpan
 
@@ -155,7 +155,7 @@ Letak: `/pengaturan`
 
 | Langkah | Layar | Catatan |
 | --- | --- | --- |
-| 2.3 | [pengaturan](https://www.figma.com/design/JaJdVP2POYghJX4Z9OGVMG?node-id=56-4623) |  |
+| 2.3 | [pengaturan](https://www.figma.com/design/JaJdVP2POYghJX4Z9OGVMG?node-id=56-4623) | Ditambah isian nama, tidak ada di Figma |
 | 2.3 | [pengaturan-hapus-akun](https://www.figma.com/design/JaJdVP2POYghJX4Z9OGVMG?node-id=78-7256) | Ketik "hapus" |
 | 2.3 | [kosong-pengaturan](https://www.figma.com/design/JaJdVP2POYghJX4Z9OGVMG?node-id=89-9145) |  |
 | 2.3 | [belum-masuk-pengaturan](https://www.figma.com/design/JaJdVP2POYghJX4Z9OGVMG?node-id=87-8858) | Bahasa tetap bisa diganti |
@@ -163,10 +163,11 @@ Letak: `/pengaturan`
 
 ### Email
 
-Letak: Email alert harian
+Letak: Email masuk dan email alert harian
 
 | Langkah | Layar | Catatan |
 | --- | --- | --- |
+| 1.6 | [email-masuk](https://www.figma.com/design/JaJdVP2POYghJX4Z9OGVMG?node-id=181-14819) | Logonya `apple-icon.png` dari magangjelas.web.id |
 | 2.3 | [alert-email](https://www.figma.com/design/JaJdVP2POYghJX4Z9OGVMG?node-id=17-718) |  |
 
 ### Lamaran saya
