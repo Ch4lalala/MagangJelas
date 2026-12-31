@@ -2,11 +2,6 @@ import type { profileKind } from "../db/schema.ts";
 
 export type ProfileKind = (typeof profileKind.enumValues)[number];
 
-export type Contact = Record<
-  "name" | "email" | "city" | "phone" | "linkedin" | "github" | "portfolio",
-  string
->;
-
 // Tanpa `missing`, isiannya boleh kosong
 type Field = { label: string; missing?: string };
 
@@ -19,7 +14,6 @@ type DatedSection = {
   hasGpa?: boolean;
   hasUrl?: boolean;
   hasPoints?: boolean;
-  isPeriodOptional?: boolean;
   current: string;
 };
 
@@ -71,7 +65,6 @@ export const datedSections: Record<DatedKind, DatedSection> = {
     title: { label: "Judul", missing: "Isi judulnya." },
     subtitle: { label: "Penyelenggara" },
     hasPoints: true,
-    isPeriodOptional: true,
     current: "Masih berlangsung",
   },
 };
@@ -107,9 +100,16 @@ export const monthText = (month: string, year?: "numeric") =>
     timeZone: "UTC",
   });
 
-export function periodText(start: string, end: string | null) {
-  const endText = end && monthText(end, "numeric");
-  if (!endText) return `sejak ${monthText(start, "numeric")}`;
+export function periodText(
+  startMonth: string | null,
+  endMonth: string | null,
+  isCurrent: boolean,
+) {
+  const start = startMonth || endMonth;
+  const end = endMonth || startMonth;
+  if (!start || !end) return "";
+  const endText = monthText(end, "numeric");
+  if (isCurrent) return `sejak ${endText}`;
   if (start === end) return endText;
   const isSameYear = start.slice(0, 4) === end.slice(0, 4);
   return `${monthText(start, isSameYear ? undefined : "numeric")} sampai ${endText}`;
@@ -128,34 +128,6 @@ export const itemText = ({
   endMonth: string | null;
   isCurrent: boolean;
 }) =>
-  [
-    subtitle,
-    gpa && `IPK ${gpa}`,
-    startMonth &&
-      periodText(startMonth, isCurrent ? null : endMonth || startMonth),
-  ]
+  [subtitle, gpa && `IPK ${gpa}`, periodText(startMonth, endMonth, isCurrent)]
     .filter(Boolean)
     .join(", ");
-
-export function contactText(contact: Contact) {
-  const parts = [
-    { name: "kota", value: contact.city, shown: contact.city },
-    { name: "LinkedIn", value: contact.linkedin, shown: "LinkedIn" },
-    { name: "GitHub", value: contact.github, shown: "GitHub" },
-    { name: "nomor HP", value: contact.phone, shown: contact.phone },
-  ];
-  const filled = [
-    ...parts.filter(({ value }) => value).map(({ shown }) => shown),
-    ...(contact.portfolio ? ["portofolio"] : []),
-  ];
-  const missing = joinNames(
-    parts.filter(({ value }) => !value).map(({ name }) => name),
-  );
-  return [
-    filled.join(", "),
-    missing &&
-      `${missing.charAt(0).toUpperCase()}${missing.slice(1)} belum diisi.`,
-  ]
-    .filter(Boolean)
-    .join(". ");
-}

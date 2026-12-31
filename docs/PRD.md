@@ -6,7 +6,7 @@ Salinan tanggal 28 Desember 2026. Versi terbarunya ada di [Claude Docs](https://
 
 MagangJelas adalah papan magang IT untuk mahasiswa Indonesia yang hanya menampilkan magang yang membayar pesertanya.
 
-Selain mencari lowongan, mahasiswa bisa melacak lamaran serta membuat CV dan cover letter di tempat yang sama, jadi tidak perlu spreadsheet terpisah.
+Selain mencari lowongan, mahasiswa bisa melacak lamaran di tempat yang sama, jadi tidak perlu spreadsheet terpisah.
 
 Versi 1 khusus untuk mahasiswa. Lowongannya dicari di internet oleh pemilik web, dan perusahaan belum bisa memasang sendiri.
 
@@ -33,7 +33,7 @@ Web sudah bisa tayang setelah tahap 1. Tahap berikutnya menambah alasan bagi mah
 2. **Akun:** login, simpan lowongan, dan alert harian lewat email.
 3. **Lamaran saya:** status lamaran, aktivitas harian, dan ringkasan.
 4. **Profil:** isi profil sendiri atau dari scan CV, dan urutan “Paling cocok”.
-5. **Dokumen:** pembuat CV, lalu cover letter.
+5. **Dokumen:** pembuat CV, lalu cover letter. Ditunda sampai ada pengguna, jadi menunya tidak ditampilkan dan tidak dijanjikan di halaman mana pun.
 
 ## Aturan lowongan
 
@@ -70,7 +70,7 @@ Lowongan tampil hanya kalau memenuhi semua aturan ini, dari sumber mana pun asal
 | M7 | Alert email | 2 | Pengguna menerima email saat ada lowongan baru yang sesuai saringannya |
 | M8 | Status lamaran | 3 | Pengguna bisa mengubah status setiap lamaran, menambah catatan, dan melihat tanggal setiap perubahan |
 | M10 | Ringkasan lamaran | 3 | Pengguna melihat jumlah lamaran di setiap status, mana yang lama tanpa kabar, dan aktivitas hariannya |
-| M11 | Profil | 4 | Pengguna bisa mengisi posisi yang dicari, keahlian, pendidikan, dan pengalamannya sendiri |
+| M11 | Profil | 4 | Pengguna bisa mengisi keahlian, pendidikan, dan pengalamannya sendiri |
 | M12 | Scan CV | 4 | Profil terisi dari CV berbentuk PDF, dan baru tersimpan setelah pengguna memeriksanya |
 | M13 | Paling cocok | 4 | Lowongan bisa diurutkan dari yang paling banyak cocok dengan keahlian di profil |
 | M14 | Pembuat CV | 5 | Satu CV umum untuk semua lamaran terisi dari profil dan bisa diunduh sebagai PDF |
@@ -91,7 +91,7 @@ Setiap kartu cukup lengkap untuk memutuskan apakah lowongannya perlu dibuka.
 
 ### Filter Posisi
 
-Pilihannya kelompok besar, bukan nama jabatan: Software Engineer (termasuk frontend, backend, fullstack, dan web), Mobile, Game, AI/ML, Data, DevOps/Cloud, Cyber Security, UI/UX, QA, IT Support, dan Product. Pengguna bisa memilih lebih dari satu, dan yang lebih khusus dicari lewat kolom cari. Lowongan IT yang tidak cocok dengan satu pun tetap tampil selama saringan ini tidak dipakai. Daftar yang sama dipakai untuk alert dan posisi yang dicari di profil.
+Pilihannya kelompok besar, bukan nama jabatan: Software Engineer (termasuk frontend, backend, fullstack, dan web), Mobile, Game, AI/ML, Data, DevOps/Cloud, Cyber Security, UI/UX, QA, IT Support, dan Product. Pengguna bisa memilih lebih dari satu, dan yang lebih khusus dicari lewat kolom cari. Lowongan IT yang tidak cocok dengan satu pun tetap tampil selama saringan ini tidak dipakai. Daftar yang sama dipakai untuk alert.
 
 ### Filter Kota
 
@@ -124,22 +124,26 @@ Di bawah papan ada aktivitas harian selama setahun terakhir, satu kotak per hari
 ### Profil dan kecocokan
 
 - Lowongan yang kurang cocok tetap terlihat, hanya urutannya di bawah.
+- “Paling cocok” hanya memakai keahlian. Posisi tetap bisa dipilih di saringan dan alert, tetapi tidak ditanyakan di Profil.
+- Profil terbagi dua: “Untuk mencocokkan lowongan” (keahlian) dan “Isi CV”.
+- Keahlian yang sama digabung menjadi satu nama, misalnya Vue 3 menjadi Vue.js dan Microsoft Azure menjadi Azure. Bahasa seperti Bahasa Indonesia masuk ke Bahasa, bukan Keahlian.
+- “Ubah” membuka formulir di sisi kanan.
+- Waktu diisi sebagai bulan, Mulai dan Selesai, dan keduanya boleh kosong di semua bagian. Yang ditolak hanya bulan selesai yang lebih awal dari bulan mulai. Kalau hanya satu bulan yang diisi, yang tampil bulan itu saja. Kalau kosong, tanggalnya tidak ditampilkan.
+- Kalau “Saya masih di sini” dicentang, Selesai terkunci menjadi “Sekarang” dan tanggalnya ditulis “sejak”. Scan CV mencentangnya hanya kalau CV menulis “Sekarang”, “Present”, atau sejenisnya.
+- Penjelasan ditulis sebagai poin. Tombol Enter membuat poin baru, dan Enter atau Backspace di poin kosong menghapusnya. Teks yang ditempel dari tempat lain dipecah per baris, dan poin kosong tidak disimpan.
 - Scan CV membaca teks PDF tanpa AI, dari judul bagiannya dalam bahasa Indonesia atau Inggris dan dari letak tulisannya, satu atau dua kolom. Yang diambil sama dengan isi profil: keahlian, ringkasan, pendidikan, pengalaman kerja, proyek, organisasi, dan bahasa, termasuk poin penjelasannya. Sertifikat, prestasi, pelatihan, relawan, dan publikasi masuk ke bagian buatan sendiri. CV berbentuk gambar tidak terbaca, jadi isi manual selalu tersedia.
-- Hasil scan ditampilkan dulu, satu baris per isi beserta jumlah poin penjelasannya, dengan “Ubah” dan ikon hapus. Bagian yang tidak ditemukan disebutkan. Teks yang tidak jelas masuk bagian mana tidak ditebak: teksnya ditampilkan di “Belum jelas masuk bagian mana” dan tidak ikut disimpan. Bulan yang tidak tertulis harus diisi pengguna, dan kota boleh kosong.
+- Hasil scan ditampilkan dulu, satu baris per isi beserta jumlah poin penjelasannya, dengan “Ubah” dan ikon hapus. Bagian yang tidak ditemukan disebutkan. Teks yang tidak jelas masuk bagian mana tidak ditebak: teksnya ditampilkan di “Belum jelas masuk bagian mana” dan tidak ikut disimpan. Bulan yang tidak tertulis dibiarkan kosong. Kalau CV hanya menulis tahunnya, tahun itu disebutkan supaya pengguna bisa mengisi bulannya. Kota juga boleh kosong.
 - Hasil scan ditambahkan ke profil tanpa menimpa isi yang sudah ada, dan yang sama tidak ditambahkan dua kali. Kalau ringkasan sudah diisi, ringkasan dari CV tidak dipakai. Nomor HP, email, dan alamat di CV tidak ikut disimpan.
 
 ### Dokumen
+
+Ditunda sampai ada pengguna. Aturan di bawah disimpan untuk nanti. Profil tidak lagi menyimpan kontak, jadi tempat mengisi kontak untuk CV diputuskan saat tahap ini dimulai.
 
 - CV memakai satu template LaTeX berukuran A4: satu kolom, tanpa foto, dan teksnya bisa disalin. Bagian awalnya ringkasan, pendidikan, pengalaman kerja, proyek, organisasi, serta bahasa dan keahlian. Bagian yang kosong tidak dicetak. Hasilnya bisa diunduh sebagai PDF atau file .tex.
 - Pengguna bisa menambah bagian sendiri, dari pilihan Prestasi, Sertifikat, Pelatihan, Relawan, dan Publikasi, atau dengan nama buatannya. Isinya judul, penyelenggara, waktu, dan penjelasan, dan hanya judul yang wajib. Bagian baru muncul paling bawah di CV dan Profil, tepat di atas tombol “Tambah bagian”, lalu bisa digeser.
 - Urutan bagian diubah dengan menggeser barisnya, kecuali kontak yang selalu paling atas. Pada keyboard, urutannya diubah dengan tombol panah.
 - Semua bagian bisa dihapus dari CV, kecuali kontak. Isinya tetap ada di Profil dengan label “Tidak tampil di CV”, dan bisa ditampilkan lagi lewat “Tambah bagian” atau tautan “Tampilkan”. Untuk menghapus isinya sekalian, pengguna memakai ikon hapus di Profil atau tombol hapus di formulir ubah. Isi yang dihapus di Profil ikut hilang dari CV.
 - Nama Inggris untuk bagian buatan sendiri boleh kosong. Kalau kosong, CV bahasa Inggris memakai nama aslinya.
-- Profil terbagi dua: “Untuk mencocokkan lowongan” (posisi dan keahlian) dan “Isi CV”. Bagian dan urutan di “Isi CV” selalu mengikuti halaman CV, dimulai dari kontak.
-- “Ubah” membuka formulir di sisi kanan, sama untuk CV dan Profil. Kalau satu bagian punya beberapa isi, semuanya tampil di formulir itu saat dibuka dari halaman CV.
-- Waktu diisi sebagai rentang bulan, Mulai dan Selesai. Kalau “Saya masih di sini” dicentang, Selesai terkunci menjadi “Sekarang”. Untuk bagian buatan sendiri, Selesai boleh kosong, jadi CV hanya menampilkan satu bulan. Untuk pendidikan, pengalaman, organisasi, dan proyek, Selesai harus diisi atau dicentang masih berjalan. Kalau belum, muncul pesan “Isi bulan selesai, atau centang kalau masih berjalan”. Bulan selesai tidak bisa lebih awal dari bulan mulai.
-- Penjelasan ditulis sebagai poin. Tombol Enter membuat poin baru, dan Enter atau Backspace di poin kosong menghapusnya. Teks yang ditempel dari tempat lain dipecah per baris, dan poin kosong tidak masuk CV.
-- Kontak berisi nama, email, kota, nomor HP, LinkedIn, GitHub, dan portofolio. Emailnya terisi dari akun dan boleh diganti khusus untuk CV. Yang kosong tidak ditampilkan.
 - CV-nya satu dan umum, tidak dibuat per perusahaan. Judul bagian dan tanggalnya bisa bahasa Indonesia atau Inggris, tetapi isinya tidak diterjemahkan otomatis.
 - Cover letter dibuat per lowongan, tanpa AI di versi 1, dan mengikuti panduan [MIT](https://capd.mit.edu/resources/how-to-write-an-effective-cover-letter/) dan [Oxford](https://www.ox.ac.uk/careers/careers-guidance/job-search-and-applications/writing-applications/cover-letters): satu halaman, khusus untuk satu perusahaan, dan tidak mengulang CV.
 - Suratnya empat paragraf: pembuka, kenapa perusahaan ini, kenapa saya cocok, dan penutup. Pembuka dan penutup terisi dari profil dan lowongan. Semester dihitung dari bulan mulai kuliah dan bisa diubah. Dua paragraf tengah ditulis pengguna, dan bisa dimulai dari isi profil.
@@ -250,7 +254,7 @@ ya
 
 Kedua sumber melewati pemeriksaan yang sama, jadi aturannya cukup dijaga di satu tempat.
 
-Pada desktop, menunya di kiri dan dikelompokkan: Magang (Lowongan, Tersimpan, Lamaran saya), Dokumen (CV, Cover letter), dan Akun (Profil, Pengaturan). Di paling bawah menu ada foto, nama, dan email pengguna, atau tombol “Masuk atau daftar” kalau belum login. Fotonya dari akun Google, dan diganti inisial kalau tidak ada. Pada HP, menunya di bawah layar: Lowongan, Lamaran saya, Dokumen, dan Profil. Letak Tersimpan dan Pengaturan di HP ditentukan saat layar HP digambar. Lowongan selalu menjadi halaman pertama dan tidak meminta login. Menu lain tetap bisa dibuka, tetapi isinya penjelasan singkat dan tombol “Masuk atau daftar”.
+Pada desktop, menunya di kiri dan dikelompokkan: Magang (Lowongan, Tersimpan, Lamaran saya) dan Akun (Profil, Pengaturan). Dokumen (CV, Cover letter) baru ditambahkan di tahap 5. Di paling bawah menu ada foto, nama, dan email pengguna, atau tombol “Masuk atau daftar” kalau belum login. Fotonya dari akun Google, dan diganti inisial kalau tidak ada. Pada HP, menunya di bawah layar: Lowongan, Lamaran saya, dan Profil. Letak Tersimpan dan Pengaturan di HP ditentukan saat layar HP digambar. Lowongan selalu menjadi halaman pertama dan tidak meminta login. Menu lain tetap bisa dibuka, tetapi isinya penjelasan singkat dan tombol “Masuk atau daftar”.
 
 Menu kiri tidak tampil di halaman masuk, cek email, isi nama akun baru, dan error saat masuk. Bagian atasnya hanya nama MagangJelas dan tautan “Kembali ke lowongan”. Halaman 500, 503, dan internet terputus juga tanpa menu, tetapi memakai tombolnya sendiri.
 
@@ -295,7 +299,7 @@ Setiap halaman kosong menyebut langkah pertama dan punya tombol ke sana.
 | Lamaran saya | Papan dan kotak aktivitas kosong. Diagram perjalanan muncul setelah lamaran pertama |
 | CV | Tiap bagian ditandai “Belum diisi”, dengan tombol “Isi profil” dan “Isi dari CV lama”. Unduh belum tampil |
 | Cover letter | Tombol “Pilih lowongan” |
-| Profil | Tiap bagian ditandai “Belum diisi”, dan email sudah terisi dari akun |
+| Profil | Tiap bagian ditandai “Belum diisi” |
 | Pengaturan | Cara membuat alert pertama |
 
 ### Halaman error
@@ -327,7 +331,7 @@ Setiap kali pengguna menghapus sesuatu, pesan dengan tombol “Urungkan” dan h
 | Lowongan tersimpan | Ikon simpan di halaman Tersimpan | Kembali ke daftar |
 | Cover letter | “Hapus surat ini” | Isinya kembali utuh |
 | Isi profil | Ikon hapus di Profil, atau tombol hapus di formulir ubah | Kembali ke profil dan CV |
-| Keahlian dan posisi yang dicari | Tanda silang di tiap pilihannya | Kembali ke tempat semula |
+| Keahlian | Tanda silang di tiap pilihannya | Kembali ke tempat semula |
 | Bagian di CV | Ikon hapus di daftar isi CV | Tampil lagi di urutan semula |
 | Bagian buatan sendiri | “Hapus bagian ini” di formulir ubah | Kembali ke urutan semula, lengkap dengan isinya |
 | Alert email | Ikon hapus di Pengaturan | Kembali dengan status nyala atau mati yang sama |
@@ -341,7 +345,7 @@ Setiap kali pengguna menghapus sesuatu, pesan dengan tombol “Urungkan” dan h
 
 Data pribadi yang disimpan dibuat sesedikit mungkin, dan pengguna bisa menghapus akunnya sendiri.
 
-File CV yang di-scan dihapus setelah dibaca, dan nomor HP serta alamat di dalamnya tidak ikut disimpan. Kontak untuk CV baru disimpan kalau pengguna mengisinya sendiri. Isi lamaran dan dokumen hanya bisa dilihat pemiliknya.
+File CV yang di-scan dihapus setelah dibaca, dan nomor HP serta alamat di dalamnya tidak ikut disimpan. Isi lamaran dan dokumen hanya bisa dilihat pemiliknya.
 
 | Data | Isi |
 | --- | --- |
@@ -351,7 +355,7 @@ File CV yang di-scan dihapus setelah dibaca, dan nomor HP serta alamat di dalamn
 | Tersimpan | Akun, lowongan, tanggal disimpan |
 | Lamaran | Akun, lowongan, salinan data lowongannya, status, tahap interview, tanggal setiap perubahan, catatan |
 | Alert | Akun, isi saringan, status aktif, terakhir dikirim |
-| Profil | Posisi yang dicari, keahlian, ringkasan, pendidikan, pengalaman kerja, proyek, organisasi, bahasa, kontak dan tautan, bagian buatan sendiri, dan urutan bagian serta tampil atau tidaknya untuk CV |
+| Profil | Keahlian, ringkasan, pendidikan, pengalaman kerja, proyek, organisasi, bahasa, dan bagian buatan sendiri. Di tahap 5 ditambah urutan bagian serta tampil atau tidaknya untuk CV |
 | Dokumen | Akun, jenis (CV atau cover letter), isi, lowongan yang dituju (khusus cover letter), terakhir diubah |
 | Laporan | Lowongan, alasan, waktu, status |
 

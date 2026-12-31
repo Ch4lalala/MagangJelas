@@ -2,7 +2,7 @@ import { randomInt } from "node:crypto";
 import { type BrowserContext, expect, type Page, test } from "@playwright/test";
 import { asc, eq, like } from "drizzle-orm";
 import { db } from "../src/db";
-import { profileItems, profiles, sessions, users } from "../src/db/schema";
+import { profileItems, sessions, users } from "../src/db/schema";
 import { signInAs } from "./sign-in";
 
 const mark = `profil.${randomInt(1e9)}`;
@@ -51,7 +51,7 @@ async function chooseMonth(
   await panel(page)
     .getByRole("button", { name: new RegExp(`^${field}`) })
     .click();
-  const picker = page.getByRole("dialog", { name: field, exact: true });
+  const picker = page.getByRole("dialog", { name: `${field} (boleh kosong)` });
   const shownYear = async () =>
     Number(await picker.getByRole("paragraph").textContent());
   while ((await shownYear()) !== year) {
@@ -94,27 +94,22 @@ test("semua bagian bisa diisi dan tetap ada setelah dimuat ulang", async ({
   await open(page);
   await expect(page.getByText("Belum diisi", { exact: true })).toHaveCount(6);
 
-  await press(page, "Lengkapi kontak");
-  await panel(page).getByLabel("Kota").fill("Jakarta Barat");
-  await panel(page).getByLabel("Nomor HP").fill("0812 3456 7890");
-  await panel(page).getByLabel("GitHub").fill("github.com/contoh-budi");
-  await save(page);
-  await expect(
-    page.getByText("Jakarta Barat, GitHub, 0812 3456 7890. LinkedIn belum"),
-  ).toBeVisible();
-
   await press(page, "Isi ringkasan");
   await panel(page).getByRole("textbox").fill("Mahasiswa semester 7.");
   await save(page);
   await expect(shown(page, "Mahasiswa semester 7.")).toBeVisible();
 
-  await press(page, "Tambah posisi yang dicari");
-  await press(page, "UI/UX");
-  await expect(page.getByRole("button", { name: "Hapus UI/UX" })).toBeVisible();
-
   await press(page, "Tambah keahlian");
   // Penulisannya diseragamkan, jadi yang sama tidak tersimpan dua kali
-  for (const skill of ["Reactjs", "Tenun digital", "react", "tenun Digital"]) {
+  for (const skill of [
+    "Reactjs",
+    "Tenun digital",
+    "react",
+    "tenun Digital",
+    "Vue 3",
+    "vue.js",
+    "Bahasa Jepang",
+  ]) {
     const response = page.waitForResponse(
       (answer) => answer.request().method() === "POST",
     );
@@ -126,7 +121,13 @@ test("semua bagian bisa diisi dan tetap ada setelah dimuat ulang", async ({
   await expect(page.getByRole("button", { name: "Hapus React" })).toHaveCount(
     1,
   );
-  expect(await titles(userId, "skill")).toEqual(["React", "tenun Digital"]);
+  expect(await titles(userId, "skill")).toEqual([
+    "React",
+    "tenun Digital",
+    "Vue.js",
+  ]);
+  expect(await titles(userId, "language")).toEqual(["Jepang"]);
+  await press(page, "Hapus Jepang");
 
   await press(page, "Tambah pendidikan");
   await panel(page).getByLabel("Kampus").fill("Universitas Rekaan");
@@ -136,7 +137,7 @@ test("semua bagian bisa diisi dan tetap ada setelah dimuat ulang", async ({
   await chooseMonth(page, "Mulai", 2023, "Sep");
   await panel(page).getByLabel("Saya masih kuliah di sini").check();
   await expect(
-    panel(page).getByRole("button", { name: "Selesai Sekarang" }),
+    panel(page).getByRole("button", { name: /^Selesai.*Sekarang$/ }),
   ).toBeDisabled();
   await save(page);
 
@@ -194,7 +195,9 @@ test("semua bagian bisa diisi dan tetap ada setelah dimuat ulang", async ({
     .getByRole("button", { name: /Hapus akun/ })
     .first()
     .click();
-  await expect(page.getByText("Profil dan isi CV")).toBeVisible();
+  await expect(
+    page.getByRole("listitem").filter({ hasText: /^Profil$/ }),
+  ).toBeVisible();
 });
 
 test("isian yang salah ditolak di kolomnya tanpa menghilangkan yang lain", async ({
@@ -205,56 +208,63 @@ test("isian yang salah ditolak di kolomnya tanpa menghilangkan yang lain", async
   await db.insert(profileItems).values(experience(userId));
   await open(page);
 
-  await press(page, "Lengkapi kontak");
-  await panel(page).getByLabel("Kota").fill("Depok");
-  await panel(page).getByLabel("Email untuk CV").fill("bukan email");
-  await panel(page).getByLabel("Nomor HP").fill("nomor");
-  await panel(page).getByLabel("LinkedIn").fill("budi");
-  await save(page);
-  for (const label of ["Email untuk CV", "Nomor HP", "LinkedIn"]) {
-    await expect(panel(page).getByLabel(label)).toHaveAccessibleDescription(
-      /belum benar/,
-    );
-  }
-  await expect(panel(page).getByLabel("Email untuk CV")).toBeFocused();
-  await expect(panel(page).getByLabel("Kota")).toHaveValue("Depok");
-  expect(await db.$count(profiles, eq(profiles.userId, userId))).toBe(0);
-  await press(page, "Batal");
-  await press(page, "Lengkapi kontak");
-  await expect(panel(page).getByLabel("Kota")).toHaveValue("");
-  await press(page, "Batal");
-
   await press(page, "Tambah pendidikan");
+  await panel(page).getByLabel("Kota").fill("Depok");
   await panel(page).getByLabel("IPK").fill("4,5");
   await save(page);
+  await expect(panel(page).getByLabel("Kampus")).toBeFocused();
+  await expect(panel(page).getByLabel("Kota")).toHaveValue("Depok");
   for (const text of [
     "Isi nama kampusnya.",
     "Isi jurusannya.",
-    "Isi kotanya.",
     "IPK dari 0 sampai 4. Contohnya 3,60.",
-    "Isi bulan mulai.",
-    "Isi bulan selesai, atau centang kalau masih berjalan.",
   ]) {
     await expect(panel(page).getByText(text)).toBeVisible();
   }
+  await press(page, "Batal");
+  await press(page, "Tambah pendidikan");
+  await expect(panel(page).getByLabel("Kota")).toHaveValue("");
   await press(page, "Batal");
 
   await press(page, "Ubah Asisten Praktikum");
   await chooseMonth(page, "Mulai", 2026, "Agu");
   await save(page);
-  await expect(
-    panel(page).getByRole("button", { name: "Selesai Jun 2026" }),
-  ).toHaveAccessibleDescription(
+  const end = panel(page)
+    .getByRole("button", { name: /^Selesai/ })
+    .first();
+  await expect(end).toHaveAccessibleDescription(
     "Bulan selesai tidak bisa lebih awal dari bulan mulai.",
   );
-  await panel(page).getByRole("button", { name: "Selesai Jun 2026" }).click();
+  await end.click();
+  const picker = page.getByRole("dialog", { name: "Selesai" });
   await expect(
-    page
-      .getByRole("dialog", { name: "Selesai" })
-      .getByRole("button", { name: "Jul", exact: true }),
+    picker.getByRole("button", { name: "Jul", exact: true }),
   ).toBeDisabled();
-  const [item] = await itemsOf(userId);
-  expect(item.startMonth).toBe("2026-02-01");
+  expect((await itemsOf(userId))[0].startMonth).toBe("2026-02-01");
+
+  await picker.getByRole("button", { name: "Kosongkan" }).click();
+  await save(page);
+  await expect(
+    shown(page, "Universitas Rekaan, Agu 2026").first(),
+  ).toBeVisible();
+  await press(page, "Ubah Asisten Praktikum");
+  await panel(page)
+    .getByRole("button", { name: /^Mulai/ })
+    .first()
+    .click();
+  await page
+    .getByRole("dialog", { name: "Mulai" })
+    .getByRole("button", { name: "Kosongkan" })
+    .click();
+  await save(page);
+  await expect(panel(page)).toBeHidden();
+  await page.reload();
+  await expect(
+    page.getByText("Universitas Rekaan", { exact: true }),
+  ).toBeVisible();
+  expect(await itemsOf(userId)).toMatchObject([
+    { startMonth: null, endMonth: null, isCurrent: false },
+  ]);
 });
 
 test("setiap hapusan bisa diurungkan ke tempat semula", async ({

@@ -120,6 +120,18 @@ export function MonthField({
             );
           })}
         </div>
+        {value && (
+          <button
+            type="button"
+            onClick={() => {
+              onChange("");
+              picker.current?.hidePopover();
+            }}
+            className="mt-3 h-11 w-full cursor-pointer rounded-control font-bold underline hover:bg-page"
+          >
+            Kosongkan
+          </button>
+        )}
       </div>
       <FieldError id={`${id}-error`}>{error}</FieldError>
     </div>

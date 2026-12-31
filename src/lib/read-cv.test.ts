@@ -540,3 +540,56 @@ ber 2025`).items,
     },
   ]);
 });
+
+test("satu bulan tidak disalin ke bulan selesai, dan proyek tanpa tanggal tetap terpisah", () => {
+  const { items, unclear } = read(`
+PROYEK
+Aplikasi Kasir | Agu 2025
+• Mencatat penjualan
+Peta Kampus
+• Menunjukkan ruang kelas
+Bot Jadwal | Jan 2026 - Present
+• Mengirim pengingat
+Situs Himpunan | 2022 - sekarang
+• Memindahkan situs lama`);
+
+  expect(items).toMatchObject([
+    { title: "Aplikasi Kasir", startMonth: "2025-08", endMonth: "" },
+    { title: "Peta Kampus", startMonth: "", endMonth: "", isCurrent: false },
+    { title: "Bot Jadwal", startMonth: "2026-01", isCurrent: true },
+    { startMonth: "", isCurrent: true, writtenPeriod: "2022 - sekarang" },
+  ]);
+  expect(unclear).toEqual([]);
+});
+
+test("nama lain dari keahlian yang sama digabung", () => {
+  expect(
+    read(`
+KEAHLIAN
+Vue 3, Vue.js, Microsoft Azure, Azure, Python 3.11, Microsoft Office, Web3`)
+      .skills,
+  ).toEqual(["Vue.js", "Azure", "Python", "Microsoft Office", "Web3"]);
+});
+
+test.each([
+  ["Git, Bahasa Indonesia", [["Indonesia", ""]]],
+  ["Git, Bahasa Inggris (Menengah)", [["Inggris", "Menengah"]]],
+  ["Git\nFluent English", [["Inggris", "Fluent"]]],
+  ["Git\nEnglish: Intermediate", [["Inggris", "Intermediate"]]],
+  ["Git, Bahasa Indonesia\nBAHASA\nIndonesia: Aktif", [["Indonesia", "Aktif"]]],
+])("“%s” di Keahlian masuk ke Bahasa", (text, languages) => {
+  const { skills, items } = read(`KEAHLIAN\n${text}`);
+  expect(skills).toEqual(["Git"]);
+  expect(items.map(({ title, subtitle }) => [title, subtitle])).toEqual(
+    languages,
+  );
+});
+
+test("“Sastra Inggris” dan “Bandung, Indonesia” bukan bahasa", () => {
+  const { skills, items } = read(`
+KEAHLIAN
+Git, Sastra Inggris
+Bandung, Indonesia`);
+  expect(skills).toEqual(["Git", "Sastra Inggris"]);
+  expect(items).toEqual([]);
+});

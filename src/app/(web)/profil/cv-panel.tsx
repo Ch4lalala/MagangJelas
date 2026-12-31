@@ -371,7 +371,8 @@ function ReviewForm({
                         ? title
                         : [
                             itemText(item),
-                            writtenPeriod && `di CV tertulis ${writtenPeriod}`,
+                            writtenPeriod &&
+                              `di CV tertulis ${writtenPeriod} (tidak ikut disimpan)`,
                             bullets.length > 0 &&
                               `${bullets.length} poin penjelasan`,
                           ]

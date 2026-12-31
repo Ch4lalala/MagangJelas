@@ -2,6 +2,7 @@ import {
   cities,
   cityIn,
   compact,
+  knownSkill,
   monthName,
   months,
   skillName,
@@ -94,7 +95,7 @@ function periodIn(text: string, isAnyDate = false) {
   const write = ({ month, year }: typeof start) =>
     month && year ? `${year}-${String(month).padStart(2, "0")}` : "";
   const startMonth = write(start);
-  const endMonth = now ? "" : end.year ? write(end) : startMonth;
+  const endMonth = write(end);
   return {
     rest: text.replace(written, "\t"),
     dates: {
@@ -102,7 +103,9 @@ function periodIn(text: string, isAnyDate = false) {
       endMonth,
       isCurrent: Boolean(now),
       writtenPeriod:
-        startMonth && (endMonth || now) ? "" : written.replace(/[()]/g, ""),
+        startMonth && (endMonth || !end.year)
+          ? ""
+          : written.replace(/[()]/g, ""),
     },
   };
 }
@@ -378,7 +381,18 @@ function startsOf(rows: Row[], isDated: (row: Row) => boolean) {
       const body = rows.slice(from, index).findLastIndex(isBody);
       return from + body + 1;
     });
-    return [0, ...starts.slice(1)];
+    // Proyek tanpa tanggal di antara yang bertanggal: judulnya diapit poin atau baris yang menjorok
+    const undated = indexes(
+      (row, index) =>
+        !isBody(row) &&
+        !isDated(row) &&
+        [rows[index - 1], rows[index + 1]].every(
+          (other) => other && (other.isBullet || other.x > row.x + 8),
+        ),
+    );
+    return [...new Set([0, ...starts.slice(1), ...undated])].toSorted(
+      (a, b) => a - b,
+    );
   }
   if (rows.some(isBody)) {
     return indexes((row, index) => !isBody(row) && isBody(rows[index - 1]));
@@ -484,17 +498,11 @@ function readEntry(
   if (kind === "project" || kind === "custom") {
     const [title = "", ...others] = names;
     const subtitle = kind === "custom" ? (others.shift() ?? "") : "";
-    // Penyelenggara dan bulan selesai boleh kosong, jadi satu tanggal cukup di bulan mulai
-    const endMonth =
-      kind === "custom" && item.endMonth === item.startMonth
-        ? ""
-        : item.endMonth;
     return {
       item: {
         ...item,
         title,
         subtitle,
-        endMonth,
         location: "",
         url: kind === "project" ? url : "",
         bullets: pointsOf(others),
@@ -681,6 +689,11 @@ function readLanguages(written: string) {
   const levels = found.map(({ end }, order) =>
     readLevel(text.slice(end, found[order + 1]?.index)),
   );
+  // “Fluent English” menulis kemampuannya di depan
+  const before = readLevel(intro);
+  const isIntroLevel =
+    !headingOf(intro.trim()) && !levels[0].level && before.rest.length === 0;
+  if (isIntroLevel) levels[0].level = before.level;
   return {
     items: found.map(({ name }, order) => ({
       ...emptyCvItem,
@@ -689,10 +702,16 @@ function readLanguages(written: string) {
       subtitle: levels[order].level,
     })),
     rest: [
-      ...(headingOf(intro.trim()) ? [] : [intro]),
+      ...(isIntroLevel || headingOf(intro.trim()) ? [] : [intro]),
       ...levels.flatMap(({ rest }) => rest),
     ],
   };
+}
+
+// Hanya kalau seluruh tulisannya bahasa, jadi “Sastra Inggris” bukan bahasa
+export function languagesIn(text: string) {
+  const { items, rest } = readLanguages(text);
+  return items.length > 0 && !/\p{L}/u.test(rest.join("")) ? items : null;
 }
 
 const levelWords =
@@ -710,6 +729,7 @@ const isLikeHome = (text: string) =>
 function readSkillList(text: string, listed: string[], isMixed: boolean) {
   const skills: string[] = [];
   const unclear: string[] = [];
+  const languages: CvItem[] = [];
   const list = text.replace(/^[^:,;]{2,40}:\s*/, "");
   const pieces = list
     .split(/[,;•·|\t](?![^()]*\))/)
@@ -717,6 +737,13 @@ function readSkillList(text: string, listed: string[], isMixed: boolean) {
       /^\s*C\/C\+\+/.test(piece) ? piece.split("/") : piece,
     );
   for (const piece of pieces) {
+    // “Bandung, Indonesia” alamat, bukan bahasa
+    const spoken =
+      isMixed && !/bahasa|language/i.test(piece) ? null : languagesIn(piece);
+    if (spoken) {
+      languages.push(...spoken);
+      continue;
+    }
     const written = withoutContact(
       piece
         .replace(levelWords, " ")
@@ -728,7 +755,8 @@ function readSkillList(text: string, listed: string[], isMixed: boolean) {
     const rest = known
       .reduce((left, skill) => left.replace(skillWord(skill), " "), written)
       .replace(/(?<!\p{L})(?:dan|and|js|css)(?!\p{L})/giu, "");
-    if (skillNames.has(compact(written))) skills.push(skillName(written));
+    const same = knownSkill(written);
+    if (same) skills.push(same);
     else if (known.length > 0 && !/\p{L}/u.test(rest)) skills.push(...known);
     else if (
       !isMixed &&
@@ -742,7 +770,7 @@ function readSkillList(text: string, listed: string[], isMixed: boolean) {
       unclear.push(written);
     }
   }
-  return { skills, unclear };
+  return { skills, languages, unclear };
 }
 
 // “go”, “excel”, dan “express” juga kata biasa kalau hurufnya kecil
@@ -875,7 +903,10 @@ export function readCv(lines: CvLine[], listedSkills: string[]): CvResult {
         const isAfterHome =
           isHome(index) || (firstHome >= 0 && index > firstHome);
         const isLabelled =
-          /(?:^|[\t|•·]\s*)(?:bahasa\s|(?:bahasa|languages?)\s*:)/i.test(text);
+          /(?:^|[\t|•·]\s*)(?:bahasa\s|(?:bahasa|languages?)\s*:)/i.test(
+            text,
+          ) ||
+          (!isAfterHome && languagesIn(text));
         const found =
           has("language") || isLabelled ? readLanguages(text) : null;
         const last = items.at(-1);
@@ -897,6 +928,7 @@ export function readCv(lines: CvLine[], listedSkills: string[]): CvResult {
                 text.split(/[,;•·|\t]/).some(isLikeHome)),
           );
           skills.push(...read.skills);
+          items.push(...read.languages);
           left.push(...read.unclear);
         } else if (
           last?.kind === "language" &&
@@ -988,7 +1020,18 @@ export function readCv(lines: CvLine[], listedSkills: string[]): CvResult {
         ]),
       ).values(),
     ],
-    items,
+    // Bahasa yang juga ditulis di bagian lain cukup muncul sekali, dengan kemampuannya
+    items: items.filter(
+      (item, index) =>
+        item.kind !== "language" ||
+        item.subtitle ||
+        !items.some(
+          ({ kind, title, subtitle }, order) =>
+            kind === "language" &&
+            title === item.title &&
+            (subtitle || order < index),
+        ),
+    ),
     unclear,
   };
 }

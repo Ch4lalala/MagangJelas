@@ -469,9 +469,15 @@ export const skillNames = new Map([
   ["microsoftexcel", "Excel"],
 ]);
 
+// “Vue 3” dan “Microsoft Azure” sama dengan Vue.js dan Azure
+export const knownSkill = (skill: string) =>
+  skillNames.get(compact(skill)) ??
+  skillNames.get(
+    compact(skill.replace(/^microsoft\s+|\s*v?\d+(?:\.\d+)*$/gi, "")),
+  );
+
 // Yang tidak dikenal tetap dipakai apa adanya
-export const skillName = (skill: string) =>
-  skillNames.get(compact(skill)) ?? skill;
+export const skillName = (skill: string) => knownSkill(skill) ?? skill;
 
 // Kata umum untuk nama keahlian yang diterjemahkan, misalnya “Pelacakan bug” dari “log every bug”
 const skillVocabulary = new Set(

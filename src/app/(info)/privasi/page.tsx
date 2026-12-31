@@ -14,8 +14,8 @@ const storedData = [
     use: "Untuk masuk ke akun dan mengirim tautan masuk",
   },
   {
-    name: "Profil dan isi CV",
-    use: "Posisi yang dicari, keahlian, kontak, pendidikan, dan pengalaman yang kamu isi sendiri, untuk mengurutkan lowongan serta membuat CV dan cover letter",
+    name: "Profil",
+    use: "Keahlian untuk mengurutkan lowongan, serta pendidikan, pengalaman, dan isi lain yang kamu tulis sendiri atau ambil dari CV",
   },
   {
     name: "Lowongan tersimpan",

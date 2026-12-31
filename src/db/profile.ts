@@ -1,7 +1,9 @@
 import { and, asc, desc, eq, inArray, isNull, sql } from "drizzle-orm";
-import type { Contact, ProfileKind } from "../lib/profile.ts";
+import type { ProfileKind } from "../lib/profile.ts";
+import { languagesIn } from "../lib/read-cv.ts";
+import { skillName } from "../worker/read-text.ts";
 import { db } from "./index.ts";
-import { jobs, profileItems, profiles, users } from "./schema.ts";
+import { jobs, profileItems, users } from "./schema.ts";
 
 export type ProfileItem = typeof profileItems.$inferSelect;
 type ItemValues = Omit<typeof profileItems.$inferInsert, "id" | "userId">;
@@ -19,28 +21,12 @@ export const listProfileItems = (userId: string) =>
     .select()
     .from(profileItems)
     .where(isShownTo(userId))
-    // Di CV, yang masih berjalan dan yang terbaru di atas
+    // Yang masih berjalan dan yang terbaru di atas, yang tanpa bulan di bawah
     .orderBy(
       desc(profileItems.isCurrent),
-      desc(profileItems.startMonth),
+      sql`coalesce(${profileItems.startMonth}, ${profileItems.endMonth}) desc nulls last`,
       asc(profileItems.id),
     );
-
-export async function getContact(userId: string) {
-  const [profile] = await db
-    .select({ contact: profiles.contact })
-    .from(profiles)
-    .where(eq(profiles.userId, userId));
-  return profile?.contact;
-}
-
-export async function saveContact(userId: string, contact: Contact) {
-  await db
-    .insert(profiles)
-    .values({ userId, contact })
-    .onConflictDoUpdate({ target: profiles.userId, set: { contact } });
-  return true;
-}
 
 const hasRoom = async (userId: string, kind: ProfileKind) =>
   (await db.$count(
@@ -53,7 +39,7 @@ type Database = Pick<typeof db, "insert" | "update">;
 async function writeUniqueItem(
   database: Database,
   userId: string,
-  kind: "summary" | "target_role" | "skill",
+  kind: "summary" | "skill",
   title: string,
 ) {
   const { rowCount } = await database
@@ -74,10 +60,10 @@ async function writeUniqueItem(
     );
 }
 
-// Ringkasan hanya satu, dan posisi serta keahlian yang sama tidak ditulis dua kali
+// Ringkasan hanya satu, dan keahlian yang sama tidak ditulis dua kali
 export async function saveUniqueItem(
   userId: string,
-  kind: "summary" | "target_role" | "skill",
+  kind: "summary" | "skill",
   title: string,
 ) {
   if (!(await hasRoom(userId, kind))) return false;
@@ -155,7 +141,7 @@ type CvItem = Pick<ItemValues, "kind" | "title"> &
 const cvKey = ({ kind, section, title, subtitle, startMonth }: CvItem) =>
   JSON.stringify([
     kind,
-    title.toLowerCase(),
+    (kind === "skill" ? skillName(title) : title).toLowerCase(),
     ...(kind === "language"
       ? []
       : [section?.toLowerCase() ?? "", subtitle?.toLowerCase() ?? ""]),
@@ -175,7 +161,13 @@ export async function addFromCv(
       .where(eq(users.id, userId))
       .for("update");
     const saved = await tx.select().from(profileItems).where(isShownTo(userId));
-    const savedKeys = new Set(saved.map(cvKey));
+    // CV yang tidak menulis bulannya tidak menggandakan isi yang bulannya sudah dilengkapi
+    const savedKeys = new Set(
+      saved.flatMap((item) => [
+        cvKey(item),
+        cvKey({ ...item, startMonth: null }),
+      ]),
+    );
     const isNew = (item: CvItem) => {
       // Ringkasan hanya satu, dan yang sudah ada tidak ditimpa
       const key = item.kind === "summary" ? "summary" : cvKey(item);
@@ -185,7 +177,14 @@ export async function addFromCv(
     };
     if (saved.some(({ kind }) => kind === "summary")) savedKeys.add("summary");
     const added = [
-      ...skills.map((title) => ({ kind: "skill" as const, title })),
+      ...skills.flatMap<ItemValues>(
+        (title) =>
+          languagesIn(title)?.map(({ kind, title, subtitle }) => ({
+            kind,
+            title,
+            subtitle,
+          })) ?? { kind: "skill", title },
+      ),
       ...items,
     ].filter(isNew);
 
@@ -222,5 +221,5 @@ export async function listSkillSuggestions() {
     .from(jobs)
     .where(eq(jobs.status, "published"))
     .orderBy(sql`1`);
-  return rows.map(({ skill }) => skill);
+  return rows.flatMap(({ skill }) => (languagesIn(skill) ? [] : skill));
 }

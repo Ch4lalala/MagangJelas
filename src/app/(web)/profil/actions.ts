@@ -8,23 +8,15 @@ import {
   addFromCv,
   saveItem,
   saveLanguages,
-  saveContact as saveOwnContact,
   saveUniqueItem,
   setItemsDeleted,
 } from "@/db/profile";
-import { roleGroup } from "@/db/schema";
 import { getSession } from "@/lib/auth";
 import { asFields, id, line } from "@/lib/form-input";
 import { logError } from "@/lib/log-error";
 import { type DatedKind, datedSections } from "@/lib/profile";
-import {
-  cvForm,
-  datedForm,
-  newSkill,
-  summary,
-  webAddress,
-} from "@/lib/profile-form";
-import type { CvItem } from "@/lib/read-cv";
+import { cvForm, datedForm, newSkill, summary } from "@/lib/profile-form";
+import { type CvItem, languagesIn } from "@/lib/read-cv";
 
 async function change(save: (userId: string) => Promise<boolean>) {
   let isLoggedIn: boolean;
@@ -52,34 +44,6 @@ async function saveForm<Values>(
   if (!form.success) return asFields(form.error);
   const isSaved = await change((userId) => save(userId, form.data));
   return isSaved ? {} : notSaved;
-}
-
-const contactForm = z.object({
-  name: line(100),
-  email: line(254).pipe(
-    z
-      .email("Alamatnya belum benar. Contohnya nama@email.com.")
-      .or(z.literal("")),
-  ),
-  city: line(60),
-  phone: line(20).pipe(
-    z
-      .string()
-      .regex(
-        /^(\+?\d[\d ().-]{7,})?$/,
-        "Nomornya belum benar. Contohnya 0812 3456 7890.",
-      ),
-  ),
-  linkedin: webAddress("linkedin.com/in/namamu"),
-  github: webAddress("github.com/namamu"),
-  portfolio: webAddress("namamu.com"),
-});
-
-export async function saveContact(_previous: FormState, form: FormData) {
-  return saveForm(
-    contactForm.safeParse(Object.fromEntries(form)),
-    saveOwnContact,
-  );
 }
 
 const summaryForm = z.object({ title: summary });
@@ -175,22 +139,16 @@ export async function saveLanguageList(_previous: FormState, form: FormData) {
   );
 }
 
-const choiceForm = z.discriminatedUnion("kind", [
-  z.object({
-    kind: z.literal("target_role"),
-    title: z.enum(roleGroup.enumValues),
-  }),
-  z.object({
-    kind: z.literal("skill"),
-    title: newSkill,
-  }),
-]);
+const skillForm = z.object({ title: newSkill });
 
-export async function addChoice(_previous: unknown, form: FormData) {
-  const choice = choiceForm.safeParse(Object.fromEntries(form));
-  if (!choice.success) return "failed";
-  const { kind, title } = choice.data;
-  const isSaved = await change((userId) => saveUniqueItem(userId, kind, title));
+export async function addSkill(_previous: unknown, form: FormData) {
+  const skill = skillForm.safeParse(Object.fromEntries(form));
+  if (!skill.success) return "failed";
+  const isSaved = await change((userId) =>
+    languagesIn(skill.data.title)
+      ? addFromCv(userId, [skill.data.title], [])
+      : saveUniqueItem(userId, "skill", skill.data.title),
+  );
   return isSaved ? "done" : "failed";
 }
 

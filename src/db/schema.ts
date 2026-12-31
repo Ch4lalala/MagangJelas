@@ -18,7 +18,6 @@ import {
   uuid,
 } from "drizzle-orm/pg-core";
 import type { Stage } from "../lib/application-stage.ts";
-import type { Contact } from "../lib/profile.ts";
 
 export const fetchMethod = pgEnum("fetch_method", [
   "greenhouse",
@@ -358,7 +357,7 @@ export const activityEvents = pgTable(
 
 export const profiles = pgTable("profiles", {
   userId: userId().primaryKey(),
-  contact: jsonb().$type<Contact>().notNull(),
+  contact: jsonb().notNull(),
 });
 
 export const profileKind = pgEnum("profile_kind", [

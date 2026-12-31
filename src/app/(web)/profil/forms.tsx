@@ -5,18 +5,8 @@ import { type ComponentProps, useRef, useState } from "react";
 import { Checkbox, TextArea, TextField } from "@/app/admin/fields";
 import { PointsInput } from "@/app/admin/points-input";
 import type { ProfileItem } from "@/db/profile";
-import {
-  type Contact,
-  type DatedKind,
-  datedSections,
-  joinNames,
-} from "@/lib/profile";
-import {
-  saveContact,
-  saveDatedItem,
-  saveLanguageList,
-  saveSummary,
-} from "./actions";
+import { type DatedKind, datedSections, joinNames } from "@/lib/profile";
+import { saveDatedItem, saveLanguageList, saveSummary } from "./actions";
 import { useDeletionMessage } from "./delete-button";
 import { EditForm } from "./edit-panel";
 import { MonthField } from "./month-field";
@@ -24,81 +14,6 @@ import { MonthField } from "./month-field";
 const row = "flex items-start gap-3";
 const addressText = (url?: string | null) =>
   url?.replace(/^https:\/\//, "").replace(/\/$/, "");
-
-export function ContactForm({ contact }: { contact: Contact }) {
-  return (
-    <EditForm action={saveContact} canCancel>
-      {(errors) => (
-        <>
-          <TextField
-            label="Nama lengkap"
-            name="name"
-            autoComplete="name"
-            maxLength={100}
-            defaultValue={contact.name}
-            error={errors.name}
-          />
-          <TextField
-            label="Email untuk CV"
-            name="email"
-            type="email"
-            autoComplete="email"
-            maxLength={254}
-            defaultValue={contact.email}
-            error={errors.email}
-          />
-          <div className={row}>
-            <TextField
-              label="Kota"
-              name="city"
-              maxLength={60}
-              placeholder="Contoh: Bandung"
-              defaultValue={contact.city}
-              error={errors.city}
-            />
-            <TextField
-              label="Nomor HP"
-              name="phone"
-              type="tel"
-              autoComplete="tel"
-              maxLength={20}
-              placeholder="Contoh: 0812…"
-              defaultValue={contact.phone}
-              error={errors.phone}
-            />
-          </div>
-          <TextField
-            label="LinkedIn"
-            name="linkedin"
-            inputMode="url"
-            maxLength={300}
-            placeholder="linkedin.com/in/…"
-            defaultValue={addressText(contact.linkedin)}
-            error={errors.linkedin}
-          />
-          <TextField
-            label="GitHub"
-            name="github"
-            inputMode="url"
-            maxLength={300}
-            placeholder="github.com/…"
-            defaultValue={addressText(contact.github)}
-            error={errors.github}
-          />
-          <TextField
-            label="Portofolio atau situs"
-            name="portfolio"
-            inputMode="url"
-            maxLength={300}
-            placeholder="Contoh: namamu.com"
-            defaultValue={addressText(contact.portfolio)}
-            error={errors.portfolio}
-          />
-        </>
-      )}
-    </EditForm>
-  );
-}
 
 type Action = ComponentProps<typeof EditForm>["action"];
 
@@ -222,7 +137,7 @@ export function DatedForm({
             <div className="flex flex-col gap-1">
               <div className={row}>
                 <MonthField
-                  label="Mulai"
+                  label="Mulai (boleh kosong)"
                   name="startMonth"
                   value={startMonth}
                   onChange={setStartMonth}
@@ -230,11 +145,7 @@ export function DatedForm({
                   error={errors.startMonth}
                 />
                 <MonthField
-                  label={
-                    section.isPeriodOptional
-                      ? "Selesai (boleh kosong)"
-                      : "Selesai"
-                  }
+                  label="Selesai (boleh kosong)"
                   name="endMonth"
                   value={endMonth}
                   onChange={setEndMonth}

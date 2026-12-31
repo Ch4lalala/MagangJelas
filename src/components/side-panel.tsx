@@ -14,7 +14,7 @@ export function SidePanel({
   id: string;
   open: boolean;
   title: string;
-  text: string;
+  text?: string;
   children: ReactNode;
 } & ComponentProps<"dialog">) {
   return (
@@ -33,7 +33,7 @@ export function SidePanel({
           <h2 id={`${id}-title`} className="text-title">
             {title}
           </h2>
-          <p className="mt-1.5 text-ink-muted">{text}</p>
+          {text && <p className="mt-1.5 text-ink-muted">{text}</p>}
         </div>
         <form method="dialog">
           <button

@@ -95,7 +95,7 @@ test("CV dibaca, diperiksa, baru disimpan tanpa nomor HP dan alamat", async ({
     "sejak Sep 2023",
     "PT Contoh, Jan sampai Jun 2026, 1 poin penjelasan",
     "Karang Tengah 14, Wonosari, Gunungkidul",
-    "Himpunan Rekaan, di CV tertulis 2024",
+    "Himpunan Rekaan, di CV tertulis 2024 (tidak ikut disimpan)",
     "Kursus Rekaan, Agu 2025",
     "Bersepeda, hubungi",
     "Ringkasan tidak ditemukan. Kamu bisa mengisinya nanti di Profil.",
@@ -219,6 +219,58 @@ test("CV dibaca, diperiksa, baru disimpan tanpa nomor HP dan alamat", async ({
   }
 });
 
+test("proyek tanpa bulan lengkap tersimpan, dan keahlian yang sama digabung", async ({
+  page,
+  context,
+}) => {
+  const file = await pdfOf(
+    page,
+    `<h2>Projects</h2>
+    <p>Aplikasi Kasir | Agu 2025</p><ul><li>Mencatat penjualan</li></ul>
+    <p>Peta Kampus</p><ul><li>Menunjukkan ruang kelas</li></ul>
+    <p>Bot Jadwal | Jan 2026 - Present</p><ul><li>Mengirim pengingat</li></ul>
+    <h2>Skills</h2>
+    <p>Vue 3, Vue.js, Microsoft Azure, Azure, Bahasa Indonesia (Aktif)</p>`,
+  );
+  const userId = await signIn(context);
+  await db.insert(profileItems).values({
+    userId,
+    kind: "project",
+    title: "Peta Kampus",
+    startMonth: "2024-02-01",
+  });
+  await page.goto("/profil", { waitUntil: "networkidle" });
+
+  await openPanel(page);
+  await upload(page, file);
+  await expect(panel(page).getByText("2 keahlian ditemukan")).toBeVisible();
+  for (const text of [
+    "Agu 2025, 1 poin penjelasan",
+    "1 poin penjelasan",
+    "sejak Jan 2026, 1 poin penjelasan",
+    "Aktif",
+  ]) {
+    await expect(panel(page).getByText(text, { exact: true })).toBeVisible();
+  }
+  await press(page, "Simpan profil");
+  await expect(panel(page)).toBeHidden();
+
+  // “Peta Kampus” sudah ada dengan bulannya, jadi tidak digandakan
+  expect(await itemsOf(userId)).toMatchObject([
+    { title: "Peta Kampus", startMonth: "2024-02-01" },
+    { kind: "skill", title: "Vue.js" },
+    { kind: "skill", title: "Azure" },
+    {
+      title: "Aplikasi Kasir",
+      startMonth: "2025-08-01",
+      endMonth: null,
+      isCurrent: false,
+    },
+    { title: "Bot Jadwal", startMonth: "2026-01-01", isCurrent: true },
+    { kind: "language", title: "Indonesia", subtitle: "Aktif" },
+  ]);
+});
+
 test("ringkasan yang sudah ada tidak ditimpa", async ({ page, context }) => {
   const file = await pdfOf(
     page,
@@ -276,9 +328,6 @@ test("bagian buatan sendiri bisa ditambah, diubah, dan dihapus di Profil", async
   );
   await form.getByLabel("Judul").fill("Finalis Lomba Contoh");
   await form.getByLabel("Masih berlangsung").check();
-  await form.getByRole("button", { name: "Simpan" }).click();
-  await expect(form.getByText("Isi bulan mulai.")).toBeVisible();
-  await form.getByLabel("Masih berlangsung").uncheck();
   await form.getByRole("button", { name: "Simpan" }).click();
   await expect(form).toBeHidden();
 

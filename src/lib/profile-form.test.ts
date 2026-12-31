@@ -5,26 +5,29 @@ import { cvItemErrors } from "./profile-form.ts";
 const errorsOf = (item: object) =>
   cvItemErrors({ ...emptyCvItem, title: "Judul", ...item })?.fields;
 
-test("isi dari CV tanpa bulan harus dilengkapi, kecuali di bagian buatan sendiri", () => {
-  expect(errorsOf({ kind: "project" })).toEqual({
-    startMonth: "Isi bulan mulai.",
-    endMonth: "Isi bulan selesai, atau centang kalau masih berjalan.",
-  });
-  expect(errorsOf({ kind: "project", isCurrent: true })).toEqual({
-    startMonth: "Isi bulan mulai.",
-  });
-  expect(errorsOf({ kind: "custom", section: "Sertifikat" })).toBeUndefined();
-  expect(
-    errorsOf({ kind: "custom", section: "Sertifikat", endMonth: "2025-08" }),
-  ).toEqual({ startMonth: "Isi bulan mulai." });
+test("bulan boleh kosong, asal selesainya tidak lebih awal dari mulainya", () => {
+  for (const kind of ["project", "custom"]) {
+    const item = { kind, section: "Sertifikat" };
+    expect(errorsOf(item)).toBeUndefined();
+    expect(errorsOf({ ...item, isCurrent: true })).toBeUndefined();
+    expect(errorsOf({ ...item, startMonth: "2025-08" })).toBeUndefined();
+    expect(errorsOf({ ...item, endMonth: "2025-08" })).toBeUndefined();
+    expect(
+      errorsOf({ ...item, startMonth: "2025-08", endMonth: "2025-08" }),
+    ).toBeUndefined();
+    expect(
+      errorsOf({ ...item, startMonth: "2025-08", endMonth: "2025-07" }),
+    ).toEqual({
+      endMonth: "Bulan selesai tidak bisa lebih awal dari bulan mulai.",
+    });
+  }
 });
 
 test("kota boleh kosong, tetapi jurusan dan kemampuan bahasa wajib", () => {
-  const dates = { startMonth: "2025-01", endMonth: "2025-06" };
   expect(
-    errorsOf({ kind: "experience", subtitle: "PT Rekaan", ...dates }),
+    errorsOf({ kind: "experience", subtitle: "PT Rekaan" }),
   ).toBeUndefined();
-  expect(errorsOf({ kind: "education", ...dates })).toEqual({
+  expect(errorsOf({ kind: "education" })).toEqual({
     subtitle: "Isi jurusannya.",
   });
   expect(errorsOf({ kind: "language" })).toEqual({

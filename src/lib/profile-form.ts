@@ -12,7 +12,7 @@ import {
 import { parseWebAddress } from "./job-input.ts";
 import { type DatedKind, datedSections } from "./profile.ts";
 
-export const webAddress = (example: string) =>
+const webAddress = (example: string) =>
   line(300).transform((text, context) => {
     const url = text && parseWebAddress(text);
     if (url !== null) return url;
@@ -25,11 +25,12 @@ export const summary = paragraph(1000).pipe(
 );
 export const newSkill = line(40).pipe(z.string().min(1)).transform(skillName);
 
-const month = (message: string) =>
-  z.string(message).regex(/^(19|20)\d\d-(0[1-9]|1[0-2])$/, message);
+const month = z
+  .string()
+  .regex(/^((19|20)\d\d-(0[1-9]|1[0-2]))?$/, "Pilih bulannya lagi.");
 const period = {
-  startMonth: month("Isi bulan mulai.").or(z.literal("")),
-  endMonth: month("Isi bulan selesai.").or(z.literal("")).default(""),
+  startMonth: month,
+  endMonth: month.default(""),
   isCurrent: isTicked.or(z.boolean()),
 };
 const optionalLine = (max: number, message?: string) =>
@@ -47,8 +48,7 @@ export function datedForm<Kind extends DatedKind>(
   kind: Kind,
   isFromCv?: boolean,
 ) {
-  const { title, subtitle, hasLocation, hasGpa, hasUrl, isPeriodOptional } =
-    datedSections[kind];
+  const { title, subtitle, hasLocation, hasGpa, hasUrl } = datedSections[kind];
   return z
     .object({
       kind: z.literal(kind),
@@ -74,26 +74,15 @@ export function datedForm<Kind extends DatedKind>(
       ...period,
       bullets: points,
     })
-    .superRefine(({ startMonth, endMonth, isCurrent }, context) => {
-      const report = (path: string, message: string) =>
-        context.addIssue({ code: "custom", path: [path], message });
-      if (!startMonth && !(isPeriodOptional && !endMonth && !isCurrent)) {
-        report("startMonth", "Isi bulan mulai.");
-      }
-      if (isCurrent) return;
-      if (!endMonth) {
-        if (isPeriodOptional) return;
-        report(
-          "endMonth",
-          "Isi bulan selesai, atau centang kalau masih berjalan.",
-        );
-      } else if (endMonth < startMonth) {
-        report(
-          "endMonth",
-          "Bulan selesai tidak bisa lebih awal dari bulan mulai.",
-        );
-      }
-    }, always);
+    .refine(
+      ({ startMonth, endMonth, isCurrent }) =>
+        isCurrent || !endMonth || endMonth >= startMonth,
+      {
+        ...always,
+        path: ["endMonth"],
+        error: "Bulan selesai tidak bisa lebih awal dari bulan mulai.",
+      },
+    );
 }
 
 const cvItem = z.discriminatedUnion("kind", [

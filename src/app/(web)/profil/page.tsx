@@ -3,15 +3,12 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { EmptyState } from "@/components/empty-state";
 import {
-  getContact,
   listProfileItems,
   listSkillSuggestions,
   type ProfileItem,
 } from "@/db/profile";
 import { getSession } from "@/lib/auth";
-import { roleGroupText } from "@/lib/job-text";
 import {
-  contactText,
   type DatedKind,
   datedSections,
   itemText,
@@ -19,30 +16,20 @@ import {
   mainKinds,
 } from "@/lib/profile";
 import { dateInWib } from "@/lib/wib";
-import { AddRole, AddSkill, addButtonStyle } from "./choices";
+import { AddSkill, addButtonStyle } from "./choices";
 import { CvPanel } from "./cv-panel";
 import { DeleteButton } from "./delete-button";
 import { EditPanel } from "./edit-panel";
-import { ContactForm, DatedForm, LanguageForm, SummaryForm } from "./forms";
+import { DatedForm, LanguageForm, SummaryForm } from "./forms";
 import { Pill, pillButtonStyle } from "./pill";
 import { editStyle, Row, trashStyle } from "./row";
 
 export const metadata: Metadata = { title: "Profil" };
 
-type User = { id: string; name: string; email: string };
-
-const noContact = {
-  city: "",
-  phone: "",
-  linkedin: "",
-  github: "",
-  portfolio: "",
-};
 const cardStyle =
   "flex flex-col gap-6 rounded-card border border-line bg-panel px-5 pt-7 pb-8 lg:px-8";
 const dangerStyle =
   "flex h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-control font-bold text-danger";
-const EDIT_TEXT = "Perubahannya ikut muncul di CV.";
 
 function DeleteIcon({ ids, name }: { ids: number[]; name: string }) {
   return (
@@ -57,19 +44,13 @@ function DeleteIcon({ ids, name }: { ids: number[]; name: string }) {
   );
 }
 
-function ItemPill({
-  item,
-  name = item.title,
-}: {
-  item: ProfileItem;
-  name?: string;
-}) {
+function SkillPill({ skill: { id, title } }: { skill: ProfileItem }) {
   return (
-    <Pill name={name}>
+    <Pill name={title}>
       <DeleteButton
-        ids={[item.id]}
-        name={name}
-        aria-label={`Hapus ${name}`}
+        ids={[id]}
+        name={title}
+        aria-label={`Hapus ${title}`}
         className={pillButtonStyle}
       >
         <IconX size={16} aria-hidden />
@@ -102,7 +83,6 @@ function DatedSection({
         <EditPanel
           id={`${id}-new`}
           title={`Tambah ${name}`}
-          text="Isinya ikut muncul di CV."
           button={{
             "aria-label": `Tambah ${name}`,
             className: addButtonStyle,
@@ -118,7 +98,6 @@ function DatedSection({
           <EditPanel
             id={`item-${item.id}`}
             title={`Ubah ${name}`}
-            text={EDIT_TEXT}
             button={{
               "aria-label": `Ubah ${item.title}`,
               className: editStyle,
@@ -151,7 +130,6 @@ function DatedSection({
 
 function Languages({ items }: { items: ProfileItem[] }) {
   const name = joinNames(items.map(({ title }) => title));
-  const text = "Tampil bersama keahlian di bagian akhir CV.";
 
   return (
     <section>
@@ -160,7 +138,6 @@ function Languages({ items }: { items: ProfileItem[] }) {
         <EditPanel
           id="language-new"
           title="Tambah bahasa"
-          text={text}
           button={{
             "aria-label": "Tambah bahasa",
             className: addButtonStyle,
@@ -175,12 +152,14 @@ function Languages({ items }: { items: ProfileItem[] }) {
       ) : (
         <Row
           name={name}
-          text={items.map(({ subtitle }) => subtitle).join(", ")}
+          text={items
+            .map(({ subtitle }) => subtitle)
+            .filter(Boolean)
+            .join(", ")}
         >
           <EditPanel
             id="language-edit"
             title="Bahasa"
-            text={text}
             button={{
               "aria-label": "Ubah bahasa",
               className: editStyle,
@@ -196,28 +175,14 @@ function Languages({ items }: { items: ProfileItem[] }) {
   );
 }
 
-async function Profile({ user }: { user: User }) {
-  const [saved, items, suggestions] = await Promise.all([
-    getContact(user.id),
-    listProfileItems(user.id),
+async function Profile({ userId }: { userId: string }) {
+  const [items, suggestions] = await Promise.all([
+    listProfileItems(userId),
     listSkillSuggestions(),
   ]);
   const itemsOf = (kind: ProfileItem["kind"]) =>
     items.filter((item) => item.kind === kind);
-  const contact = {
-    ...(saved ?? noContact),
-    name: saved?.name || user.name,
-    email: saved?.email || user.email,
-  };
-  const hasContact = [
-    contact.city,
-    contact.phone,
-    contact.linkedin,
-    contact.github,
-    contact.portfolio,
-  ].some(Boolean);
   const thisMonth = dateInWib(new Date()).slice(0, 7);
-  const roles = itemsOf("target_role");
   const skills = itemsOf("skill");
   const [summary] = itemsOf("summary");
   const customSections = Map.groupBy(
@@ -234,31 +199,9 @@ async function Profile({ user }: { user: User }) {
         <div>
           <h2 className="text-title">Untuk mencocokkan lowongan</h2>
           <p className="mt-0.5 text-ink-muted">
-            Lowongan yang paling cocok muncul di atas. Keahlian juga masuk ke
-            CV.
+            Lowongan yang paling cocok muncul di atas.
           </p>
         </div>
-        <section>
-          <h3 className="text-subtitle">Posisi yang dicari</h3>
-          <div className="mt-2.5 flex min-h-8 flex-wrap items-center gap-2">
-            {roles.length === 0 ? (
-              <p className="mr-1 text-ink-muted">Belum ada posisi</p>
-            ) : (
-              <ul className="contents">
-                {roles.map((role) => (
-                  <ItemPill
-                    key={role.id}
-                    item={role}
-                    name={
-                      roleGroupText[role.title as keyof typeof roleGroupText]
-                    }
-                  />
-                ))}
-              </ul>
-            )}
-            <AddRole chosen={roles.map(({ title }) => title)} />
-          </div>
-        </section>
         <section>
           <h3 className="text-subtitle">Keahlian</h3>
           <div className="mt-2.5 flex min-h-8 flex-wrap items-center gap-2">
@@ -267,7 +210,7 @@ async function Profile({ user }: { user: User }) {
             ) : (
               <ul className="contents">
                 {skills.map((skill) => (
-                  <ItemPill key={skill.id} item={skill} />
+                  <SkillPill key={skill.id} skill={skill} />
                 ))}
               </ul>
             )}
@@ -280,7 +223,7 @@ async function Profile({ user }: { user: User }) {
           <div className="flex-1">
             <h2 className="text-title">Isi CV</h2>
             <p className="mt-0.5 text-ink-muted">
-              Bagian dan urutannya sama dengan halaman CV.
+              Bisa diisi dari CV-mu, dan diubah kapan saja.
             </p>
           </div>
           <CvPanel
@@ -289,24 +232,6 @@ async function Profile({ user }: { user: User }) {
             hasSummary={summary !== undefined}
           />
         </div>
-        <section>
-          <h3 className="text-subtitle">Kontak</h3>
-          <Row name={contact.email} text={contactText(contact)}>
-            <EditPanel
-              id="contact"
-              title="Kontak"
-              text="Tampil paling atas di CV. Yang kosong tidak ditampilkan."
-              button={{
-                "aria-label": hasContact ? "Ubah kontak" : "Lengkapi kontak",
-                // Sejajar dengan “Ubah” di baris lain yang punya ikon hapus
-                className: `${editStyle} ${hasContact ? "mr-11" : ""}`,
-                children: hasContact ? "Ubah" : "Lengkapi",
-              }}
-            >
-              <ContactForm contact={contact} />
-            </EditPanel>
-          </Row>
-        </section>
         <section>
           <h3 className="text-subtitle">Ringkasan</h3>
           <div className="flex items-center gap-3 border-line border-b py-3">
@@ -368,15 +293,15 @@ export default async function ProfilePage() {
       >
         {login
           ? [login.user.name, login.user.email].filter(Boolean).join(", ")
-          : "Data dirimu untuk CV dan urutan lowongan."}
+          : "Keahlianmu untuk mengurutkan lowongan."}
       </p>
       {login ? (
-        <Profile user={login.user} />
+        <Profile userId={login.user.id} />
       ) : (
         <EmptyState
           icon={<IconUser size={30} aria-hidden />}
           title="Masuk untuk mengisi profil"
-          text="Dengan profil, lowongan yang paling cocok muncul di atas dan CV-mu terisi otomatis."
+          text="Dengan profil, lowongan yang paling cocok muncul di atas."
         >
           <div className="flex flex-wrap justify-center gap-3">
             <Link

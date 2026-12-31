@@ -22,7 +22,7 @@ export function EditPanel({
 }: {
   id: string;
   title: string;
-  text: string;
+  text?: string;
   button: ComponentProps<"button">;
   children: ReactNode;
 }) {

@@ -195,7 +195,6 @@ Letak: `/profil`
 | 4.1 | [profil](https://www.figma.com/design/JaJdVP2POYghJX4Z9OGVMG?node-id=16-626) |  |
 | 4.2 | [profil-unggah-cv](https://www.figma.com/design/JaJdVP2POYghJX4Z9OGVMG?node-id=27-1787) | Panel kanan |
 | 4.2 | [profil-periksa-hasil-cv](https://www.figma.com/design/JaJdVP2POYghJX4Z9OGVMG?node-id=27-1885) | Sebelum disimpan |
-| 4.1 | [profil-ubah-kontak](https://www.figma.com/design/JaJdVP2POYghJX4Z9OGVMG?node-id=110-9332) |  |
 | 4.1 | [profil-ubah-ringkasan](https://www.figma.com/design/JaJdVP2POYghJX4Z9OGVMG?node-id=110-9486) |  |
 | 4.1 | [profil-ubah-pendidikan](https://www.figma.com/design/JaJdVP2POYghJX4Z9OGVMG?node-id=110-9629) |  |
 | 4.1 | [profil-ubah-pengalaman](https://www.figma.com/design/JaJdVP2POYghJX4Z9OGVMG?node-id=110-9800) |  |
@@ -210,7 +209,7 @@ Letak: `/profil`
 
 ### CV
 
-Letak: `/cv`
+Letak: `/cv`. Tahap 5 ditunda sampai ada pengguna.
 
 | Langkah | Layar | Catatan |
 | --- | --- | --- |
@@ -226,7 +225,7 @@ Letak: `/cv`
 
 ### Cover letter
 
-Letak: `/cover-letter`
+Letak: `/cover-letter`. Tahap 5 ditunda sampai ada pengguna.
 
 | Langkah | Layar | Catatan |
 | --- | --- | --- |

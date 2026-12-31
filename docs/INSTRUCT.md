@@ -273,10 +273,10 @@ Mulai langkah ini, "Lamar sekarang" butuh akun.
 
 **Desain di Figma**
 
-- Layar: [profil](https://www.figma.com/design/JaJdVP2POYghJX4Z9OGVMG?node-id=16-626), [profil-ubah-kontak](https://www.figma.com/design/JaJdVP2POYghJX4Z9OGVMG?node-id=110-9332), [profil-ubah-ringkasan](https://www.figma.com/design/JaJdVP2POYghJX4Z9OGVMG?node-id=110-9486), [profil-ubah-pendidikan](https://www.figma.com/design/JaJdVP2POYghJX4Z9OGVMG?node-id=110-9629), [profil-ubah-pengalaman](https://www.figma.com/design/JaJdVP2POYghJX4Z9OGVMG?node-id=110-9800), [profil-ubah-proyek](https://www.figma.com/design/JaJdVP2POYghJX4Z9OGVMG?node-id=110-9971), [profil-ubah-bahasa](https://www.figma.com/design/JaJdVP2POYghJX4Z9OGVMG?node-id=110-10137), [profil-pilih-bulan](https://www.figma.com/design/JaJdVP2POYghJX4Z9OGVMG?node-id=113-9883), [kosong-profil](https://www.figma.com/design/JaJdVP2POYghJX4Z9OGVMG?node-id=89-8972), [belum-masuk-profil](https://www.figma.com/design/JaJdVP2POYghJX4Z9OGVMG?node-id=87-8675), [urungkan-profil](https://www.figma.com/design/JaJdVP2POYghJX4Z9OGVMG?node-id=95-8366)
+- Layar: [profil](https://www.figma.com/design/JaJdVP2POYghJX4Z9OGVMG?node-id=16-626), [profil-ubah-ringkasan](https://www.figma.com/design/JaJdVP2POYghJX4Z9OGVMG?node-id=110-9486), [profil-ubah-pendidikan](https://www.figma.com/design/JaJdVP2POYghJX4Z9OGVMG?node-id=110-9629), [profil-ubah-pengalaman](https://www.figma.com/design/JaJdVP2POYghJX4Z9OGVMG?node-id=110-9800), [profil-ubah-proyek](https://www.figma.com/design/JaJdVP2POYghJX4Z9OGVMG?node-id=110-9971), [profil-ubah-bahasa](https://www.figma.com/design/JaJdVP2POYghJX4Z9OGVMG?node-id=110-10137), [profil-pilih-bulan](https://www.figma.com/design/JaJdVP2POYghJX4Z9OGVMG?node-id=113-9883), [kosong-profil](https://www.figma.com/design/JaJdVP2POYghJX4Z9OGVMG?node-id=89-8972), [belum-masuk-profil](https://www.figma.com/design/JaJdVP2POYghJX4Z9OGVMG?node-id=87-8675), [urungkan-profil](https://www.figma.com/design/JaJdVP2POYghJX4Z9OGVMG?node-id=95-8366)
 - Bagian: [Kolom bulan](https://www.figma.com/design/JaJdVP2POYghJX4Z9OGVMG?node-id=113-9721), [Pilih bulan](https://www.figma.com/design/JaJdVP2POYghJX4Z9OGVMG?node-id=113-10136), [Pil bisa dihapus](https://www.figma.com/design/JaJdVP2POYghJX4Z9OGVMG?node-id=115-10876), [Tombol tambah](https://www.figma.com/design/JaJdVP2POYghJX4Z9OGVMG?node-id=74-6250)
 
-**Buktikan:** isi semua bagian, muat ulang, lalu urungkan satu penghapusan. Coba bulan selesai sebelum bulan mulai, pesan errornya muncul di kolomnya. Tempel tiga baris teks ke penjelasan, jadinya tiga poin.
+**Buktikan:** isi semua bagian, muat ulang, lalu urungkan satu penghapusan. Coba bulan selesai sebelum bulan mulai, pesan errornya muncul di kolomnya. Coba juga satu bulan saja, tanpa bulan, dan “Saya masih di sini”. Tempel tiga baris teks ke penjelasan, jadinya tiga poin.
 
 ### 4.2 Scan CV
 
@@ -297,6 +297,8 @@ Mulai langkah ini, "Lamar sekarang" butuh akun.
 **Buktikan:** hitung manual keahlian yang cocok pada lima lowongan, lalu bandingkan urutannya. Yang tidak cocok tetap ada di bawah.
 
 ## Tahap 5: Dokumen
+
+Ditunda sampai ada pengguna. Jangan dikerjakan dan jangan tampilkan menunya sebelum pemilik memintanya.
 
 ### 5.1 CV
 
