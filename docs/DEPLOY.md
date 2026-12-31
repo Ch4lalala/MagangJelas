@@ -87,15 +87,16 @@ sed -i "s/^IMAGE_TAG=.*/IMAGE_TAG=$(git rev-parse HEAD)/" deploy/.env
 cd deploy
 sudo docker compose pull
 sudo docker compose exec worker deploy/backup.sh
+sudo docker compose run --rm --no-deps --user 0 --cap-add CHOWN --cap-add DAC_READ_SEARCH caddy chown -R 1000:1000 /data
 sudo docker compose run --rm worker node src/db/migrate.ts
 sudo docker compose up -d
 sudo docker compose restart caddy
 sudo docker image prune -af --filter until=168h
 ```
 
-Baris terakhir menghapus image lama yang tidak dipakai. Kalau dibutuhkan lagi, image-nya masih ada di GitHub.
+Baris `chown` memastikan Caddy, yang tidak berjalan sebagai root, bisa membaca sertifikatnya. Tanpa itu Caddy tidak menyala setelah versi lama yang memakai root pernah berjalan. Baris terakhir menghapus image lama yang tidak dipakai. Kalau dibutuhkan lagi, image-nya masih ada di GitHub.
 
-Kembali ke versi sebelumnya: `git checkout <commit>`, ulangi baris `sed`, lalu `sudo docker compose up -d`. Migrasinya tidak dibatalkan. Untuk maju lagi, jalankan `git checkout main` dulu.
+Kembali ke versi sebelumnya: `git checkout <commit>`, ulangi baris `sed`, lalu `sudo docker compose up -d`. Migrasinya tidak dibatalkan. Untuk maju lagi, jalankan `git checkout main`, lalu semua perintah di atas dari baris `sed`.
 
 Migrasi harus tetap cocok dengan versi aplikasi sebelumnya, supaya langkah 5 bisa dilakukan.
 
@@ -161,7 +162,7 @@ Urutan ini dijalankan sekali. Setiap bagian menunggu pemilik setuju.
    ```sh
    cd /opt/magangjelas/deploy
    sudo docker compose pull
-   sudo docker compose run --rm --no-deps --user 0 --cap-add CHOWN caddy chown -R 1000:1000 /data
+   sudo docker compose run --rm --no-deps --user 0 --cap-add CHOWN --cap-add DAC_READ_SEARCH caddy chown -R 1000:1000 /data
    sudo docker compose run --rm worker node src/db/migrate.ts
    sudo docker compose up -d
    sudo docker compose ps
@@ -176,7 +177,7 @@ Urutan ini dijalankan sekali. Setiap bagian menunggu pemilik setuju.
    sudo systemctl enable --now cloudflare-only
    ```
 
-   Dari laptop, `curl -m 5 -k https://<alamat server>` harus gagal, dan webnya tetap terbuka. Kalau web mati: `sudo iptables -F DOCKER-USER && sudo systemctl disable cloudflare-only`.
+   Dari laptop, `curl -m 5 -k https://<alamat server>` harus gagal, dan webnya tetap terbuka. Ulangi pemeriksaan ini setelah server dinyalakan ulang. Aturannya hanya menjaga IPv4, jadi jangan membuat catatan `AAAA` ke server. Kalau web mati: `sudo iptables -F DOCKER-USER && sudo systemctl disable cloudflare-only`.
 
 10. Buat cadangan pertama, lalu kembalikan ke database kosong seperti di bagian Cadangan.
 

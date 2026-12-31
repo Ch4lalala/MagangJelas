@@ -8,6 +8,9 @@ Before=docker.service
 [Service]
 Type=oneshot
 ExecStart=/opt/magangjelas/deploy/cloudflare-only.sh
+# Kalau jaringannya belum siap, port web terbuka sampai skripnya berhasil
+Restart=on-failure
+RestartSec=5
 
 [Install]
 WantedBy=multi-user.target
