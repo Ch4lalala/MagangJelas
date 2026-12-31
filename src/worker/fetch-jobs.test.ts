@@ -29,6 +29,38 @@ const opened: string[] = [];
 const work = "Membuat aplikasi kasir React untuk koperasi bersama tim. ";
 const pages: Record<string, string> = {};
 const redirects: Record<string, string> = {};
+const brokenPages = new Set<string>();
+const aiReply = (skills: string[]) =>
+  Response.json({
+    choices: [
+      {
+        message: {
+          content: JSON.stringify({
+            isInternship: true,
+            isIt: true,
+            isPaid: null,
+            asksFee: false,
+            isOpenToIndonesia: null,
+            companyName: null,
+            city: null,
+            workMode: "unknown",
+            durationMinMonths: null,
+            durationMaxMonths: null,
+            payQuote: null,
+            payPeriod: null,
+            postedOn: null,
+            closesAt: null,
+            closesAtQuote: null,
+            roleGroups: [],
+            skills,
+            sourceLanguage: "id",
+            description: null,
+          }),
+        },
+      },
+    ],
+    usage: { prompt_tokens: 1, completion_tokens: 1 },
+  });
 const server = createServer(({ url = "", headers }, response) => {
   const page = `${headers.host?.split(":")[0]}${url}`;
   opened.push(page);
@@ -46,8 +78,12 @@ const server = createServer(({ url = "", headers }, response) => {
     response.writeHead(302, { location: redirects[page] });
     return response.end();
   }
+  if (brokenPages.has(page)) {
+    response.statusCode = 503;
+    return response.end();
+  }
   if (pages[page]) return response.end(pages[page]);
-  const title = url.startsWith("/magang") ? "React Web Intern" : "Beranda";
+  const title = url.includes("/magang") ? "React Web Intern" : "Beranda";
   response.end(
     `<nav><a href="/karier">Karier</a></nav><main><h1>${title}</h1><p>${work.repeat(8)}</p></main>`,
   );
@@ -153,28 +189,58 @@ test.each([
 });
 
 test.each([
-  ["karier", "Lumbung Indonesia"],
-  ["penyewa", undefined],
+  ["karier.lumbung.example", "", "nama situs utamanya", "Lumbung Indonesia"],
+  ["penyewa.lumbung.example", "", "dicatat", undefined],
+  ["jobs.lever.co", "", "dicatat", undefined],
+  ["jobs.ashbyhq.com", "", "dicatat", undefined],
+  ["jobs.smartrecruiters.com", "", "dicatat", undefined],
+  ["careers.smartrecruiters.com", "", "dicatat", undefined],
+  ["jobs.talentics.id", "", "dicatat", undefined],
+  ["karier.sawah.example", "", "dicatat", undefined],
+  ["karier.sawah.example", "AI", "dicoba lagi", undefined],
+  ["karier.lumbung.example", "lumbung.example/", "dicoba lagi", undefined],
+  [
+    "penyewa.lumbung.example",
+    "penyewa.lumbung.example/",
+    "dicoba lagi",
+    undefined,
+  ],
 ])(
-  "tanpa nama di %s.lumbung.example, namanya dari situs utama: %s",
-  async (sub, name) => {
+  "lowongan tanpa nama di %s, yang sedang mati: %s, hasilnya %s",
+  async (host, broken, outcome, name) => {
     vi.mocked(intake.listCompanies).mockResolvedValue([]);
     vi.mocked(intake.takeFromDailyLimit)
       .mockResolvedValueOnce(1)
       .mockResolvedValue(null);
-    vi.stubEnv("BRAVE_SEARCH_API_KEY", "uji");
-    pages["lumbung.example/"] =
-      `<title>Lumbung Indonesia - Kami senang membuat web</title><main><p>${work.repeat(8)}</p></main>`;
-    const address = `http://${sub}.lumbung.example:${port}/magang-web`;
-    vi.stubGlobal("fetch", async () =>
-      Response.json({ web: { results: [{ url: address }] } }),
-    );
+    for (const key of ["BRAVE_SEARCH_API_KEY", "AI_API_KEY", "AI_MODEL"]) {
+      vi.stubEnv(key, "uji");
+    }
+    vi.stubEnv("AI_BASE_URL", "https://ai.example");
+    vi.stubEnv("AI_MONTHLY_LIMIT_USD", "3");
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const siteWithName = host.endsWith(".example") ? "lumbung.example" : host;
+    pages[`${siteWithName}/`] =
+      `<title>Lumbung Indonesia - Kami senang membuat web</title><meta property="og:site_name" content="Lumbung Indonesia"><main><p>${work.repeat(8)}</p></main>`;
+    brokenPages.add(broken);
+    vi.stubGlobal("fetch", async (url: string) => {
+      if (url.includes("brave")) {
+        return Response.json({
+          web: { results: [{ url: `http://${host}:${port}/acme/magang-web` }] },
+        });
+      }
+      return broken === "AI"
+        ? new Response(null, { status: 503 })
+        : aiReply(["React"]);
+    });
     await run();
-    delete pages["lumbung.example/"];
+    delete pages[`${siteWithName}/`];
+    brokenPages.clear();
     expect(vi.mocked(intake.addFoundJob).mock.calls[0]?.[0].company.name).toBe(
       name,
     );
-    expect(intake.skipPosting).toHaveBeenCalledTimes(name ? 0 : 1);
+    expect(intake.skipPosting).toHaveBeenCalledTimes(
+      outcome === "dicatat" ? 1 : 0,
+    );
   },
 );
 
@@ -496,31 +562,7 @@ test.each([
         });
       }
       const isEmpty = String(init.body).includes("memakai cookie");
-      const answer = {
-        isInternship: true,
-        isIt: true,
-        isPaid: null,
-        asksFee: false,
-        isOpenToIndonesia: null,
-        companyName: null,
-        city: null,
-        workMode: "unknown",
-        durationMinMonths: null,
-        durationMaxMonths: null,
-        payQuote: null,
-        payPeriod: null,
-        postedOn: null,
-        closesAt: null,
-        closesAtQuote: null,
-        roleGroups: [],
-        skills: isEmpty ? [] : ["React"],
-        sourceLanguage: "id",
-        description: null,
-      };
-      return Response.json({
-        choices: [{ message: { content: JSON.stringify(answer) } }],
-        usage: { prompt_tokens: 1, completion_tokens: 1 },
-      });
+      return aiReply(isEmpty ? [] : ["React"]);
     });
     await run();
     delete pages["kasirku.example/magang-web"];

@@ -204,7 +204,7 @@ Cara web membaca halaman karier:
 - Data lowongan yang sudah disediakan situsnya untuk Google (JobPosting) dipakai lebih dulu, karena isinya rapi: posisi, kota, tanggal tutup, dan kadang bayaran.
 - Kalau tidak ada, web mencari tautan yang berisi kata seperti “magang”, “intern”, atau “internship”, lalu membaca isinya.
 - Hanya lowongan yang belum pernah terlihat yang masuk antrean. Kolomnya terisi sebisanya, dan yang tetap kosong tidak wajib diisi admin. Yang jelas bukan IT, unpaid, atau memungut biaya langsung dibuang. Begitu juga yang tanpa tanggal tutup dan sudah tayang lebih dari 90 hari (usulan).
-- Alamat web tidak dipakai sebagai nama perusahaan. Kalau halamannya tidak menulis nama, namanya dicari di situs utamanya. Kalau tetap tidak ketemu, lowongannya dilewati.
+- Alamat web tidak dipakai sebagai nama perusahaan. Kalau halamannya tidak menulis nama, namanya dicari di situs utamanya. Nama layanan karier bersama, seperti Lever, tidak dipakai. Kalau tetap tidak ketemu, lowongannya dilewati. Kalau AI atau situsnya sedang bermasalah, lowongannya dicoba lagi nanti.
 - Kode seperti “(A02279)” dan kota yang sudah tertulis di kartu dibuang dari judul.
 - Lowongan yang hilang dari halaman aslinya masuk antrean sebagai “mungkin sudah tutup”.
 - Kalau satu halaman gagal dibaca tiga hari berturut-turut, perusahaannya diubah menjadi “Manual, tidak terbaca” dan admin diberi tahu lewat email.

@@ -120,6 +120,7 @@ export async function fetchJobs(
   const homePages = new Map<string, Promise<ReadPage | null>>();
   const postingLogos = new Map<string, string>();
   const forbiddenSites = new Set<string>();
+  const unreachableSites = new Set<string>();
 
   const officialResults = new Map<string, string[]>();
   const searchTally = createTally();
@@ -168,8 +169,9 @@ export async function fetchJobs(
       : page.url === homeUrl
         ? page
         : await open(homeUrl).catch((error) => {
-            if (error instanceof SiteError) return null;
-            throw error;
+            if (!(error instanceof SiteError)) throw error;
+            if (error.reason === "unreadable") unreachableSites.add(site);
+            return null;
           });
     const link = termsLink(page) ?? (home && termsLink(home));
     const terms =
@@ -211,7 +213,8 @@ export async function fetchJobs(
         websiteUrl: string | null;
         careersUrl: string | null;
       };
-      mainSiteName?: () => Promise<string | null>;
+      // undefined berarti situsnya sedang bermasalah
+      mainSiteName?: () => Promise<string | null | undefined>;
       isLinkedInOnly?: boolean;
       findOfficial?: (linkedIn: FoundJob["linkedIn"]) => Promise<string | null>;
       replaces?: number;
@@ -238,7 +241,12 @@ export async function fetchJobs(
 
     const company = origin.company(read.companyName);
     const name = company.name ?? (await origin.mainSiteName?.());
-    if (!name) return skip(source, "nama perusahaannya tidak ketemu");
+    if (!name) {
+      // Tanpa jawaban AI atau situs utamanya, namanya belum pasti tidak ada. Dicoba lagi nanti.
+      return name === null && read.usageIds.length > 0
+        ? skip(source, "nama perusahaannya tidak ketemu")
+        : "nama perusahaannya belum ketemu";
+    }
 
     // Sesudah saringan, supaya jatah pencarian tidak terbuang
     const official = await origin.findOfficial?.(read.job);
@@ -502,17 +510,23 @@ export async function fetchJobs(
 
   // Halaman karier di alamat seperti partner.dot.co.id kadang tidak menulis nama perusahaannya
   async function nameOnMainSite({ url }: ReadPage) {
-    const address = new URL("/", url);
-    if (!careersSubdomain.test(address.hostname)) return null;
-    address.hostname = siteOf(url);
-    try {
-      const page = await open(address.href);
-      await checkTerms(page);
-      return page.siteName ?? nameInTitle(page) ?? null;
-    } catch (error) {
-      if (error instanceof SiteError) return null;
-      throw error;
+    const site = fullSiteOf(url);
+    const mainSite = siteOf(url);
+    // Di layanan bersama keduanya sama, jadi nama layanannya tidak terpakai
+    if (mainSite !== site && careersSubdomain.test(site)) {
+      const address = new URL("/", url);
+      address.hostname = mainSite;
+      try {
+        const page = await open(address.href);
+        await checkTerms(page);
+        const name = page.siteName ?? nameInTitle(page);
+        if (name) return name;
+      } catch (error) {
+        if (!(error instanceof SiteError)) throw error;
+        if (error.reason === "unreadable") return undefined;
+      }
     }
+    return unreachableSites.has(site) ? undefined : null;
   }
 
   function ownerOf(
