@@ -1,5 +1,6 @@
 import * as cheerio from "cheerio";
 import type { ChildNode, Element } from "domhandler";
+import { adapter } from "parse5-htmlparser2-tree-adapter";
 import { cleanLine, jobBoardOf } from "../lib/job-input.ts";
 import { hasSameOwner, siteOf } from "../lib/site-of.ts";
 import { dateInWib } from "../lib/wib.ts";
@@ -42,28 +43,24 @@ export function cleanAddress(address: string) {
   return url.href;
 }
 
-const flatTags = new Set(
-  "area base br col embed hr img input link meta source track wbr p li option td th tr dt dd".split(
-    " ",
-  ),
-);
-
-// cheerio bisa macet bermenit-menit di halaman yang tagnya bertumpuk ribuan
-// lapis, jadi tumpukannya dihitung kasar dulu
+// cheerio bisa macet hampir semenit di halaman yang tagnya bertumpuk ribuan
+// lapis, jadi berhenti begitu tumpukannya melewati batas
 function load(html: string) {
-  const open = new Map<string, number>();
   let depth = 0;
-  for (const [, slash, tag] of html.matchAll(/<(\/?)([a-z][^\s/>]*)/gi)) {
-    const name = tag.toLowerCase();
-    const count = open.get(name) ?? 0;
-    if (flatTags.has(name) || (slash && count === 0)) continue;
-    open.set(name, count + (slash ? -1 : 1));
-    depth += slash ? -1 : 1;
-    if (depth > MAX_DEPTH) {
-      throw new SiteError("unreadable", "susunan halamannya tidak wajar");
-    }
-  }
-  return cheerio.load(html);
+  return cheerio.load(html, {
+    treeAdapter: {
+      ...adapter,
+      onItemPush() {
+        depth++;
+        if (depth > MAX_DEPTH) {
+          throw new SiteError("unreadable", "susunan halamannya tidak wajar");
+        }
+      },
+      onItemPop() {
+        depth--;
+      },
+    },
+  });
 }
 
 const hiddenTags = new Set(

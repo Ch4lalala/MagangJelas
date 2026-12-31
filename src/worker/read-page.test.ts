@@ -171,7 +171,17 @@ test.each([
   expect(posting).toMatchObject({ publishedOn, companyName: "PT Uji" });
 });
 
-test("halaman yang tagnya bertumpuk ribuan lapis ditolak sebelum dibaca", () => {
-  expect(() => page("<div></b>".repeat(50_000))).toThrow("tidak wajar");
-  expect(() => page("<div><br><p>isi</div>".repeat(50_000))).not.toThrow();
+test("halaman yang tagnya bertumpuk ribuan lapis ditolak", () => {
+  for (const tag of ["<div></b>", "<div/>", "<ul><li>", "<a href=/x><div>"]) {
+    expect(() => page(tag.repeat(10_000)), tag).toThrow("tidak wajar");
+  }
+  for (const part of [
+    "<div><br><p>isi</div>",
+    '<svg><path d="M1 1"/><path d="M1 1"/></svg>',
+    "<a href=/x>x",
+    "<ul><li>satu<li>dua</ul>",
+  ]) {
+    expect(() => page(part.repeat(10_000)), part).not.toThrow();
+  }
+  expect(() => page(`<svg>${"<path/>".repeat(6_000)}</svg>`)).not.toThrow();
 });
