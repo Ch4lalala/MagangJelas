@@ -178,15 +178,17 @@ export async function saveCv(cv: {
       message: "Isinya terlalu banyak. Kurangi dulu, lalu simpan lagi.",
     };
   }
-  if (!takeSlot("cv", senderNetwork(await headers()))) {
-    return {
-      message:
-        "Terlalu banyak CV disimpan dari jaringanmu. Coba lagi satu jam lagi.",
-    };
-  }
   const { skills, items } = form.data;
   let skipped: string[] = [];
+  let failure: FormState = notSaved;
   const isSaved = await change(async (userId) => {
+    if (!takeSlot("cv", senderNetwork(await headers()))) {
+      failure = {
+        message:
+          "Terlalu banyak CV disimpan dari jaringanmu. Coba lagi satu jam lagi.",
+      };
+      return false;
+    }
     const found = await addFromCv(
       userId,
       skills,
@@ -196,7 +198,7 @@ export async function saveCv(cv: {
     skipped = found.map(entryText);
     return true;
   });
-  return isSaved ? { skipped } : notSaved;
+  return isSaved ? { skipped } : failure;
 }
 
 const deletionForm = z.object({
