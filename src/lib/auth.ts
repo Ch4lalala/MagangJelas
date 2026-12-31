@@ -17,6 +17,7 @@ import {
 } from "@/db/schema";
 import { sendEmail } from "./email";
 import { logError } from "./log-error";
+import { loginEmail } from "./login-email";
 
 const adminEmail = process.env.ADMIN_EMAIL?.trim().toLowerCase();
 const { GOOGLE_CLIENT_ID = "", GOOGLE_CLIENT_SECRET = "" } = process.env;
@@ -66,11 +67,7 @@ export const auth = betterAuth({
       expiresIn: 15 * 60,
       storeToken: "hashed",
       async sendMagicLink({ email, url }) {
-        await sendEmail({
-          to: email,
-          subject: "Tautan masuk MagangJelas",
-          text: `Buka tautan ini untuk masuk ke MagangJelas:\n\n${url}\n\nTautannya berlaku 15 menit dan hanya bisa dipakai sekali. Kalau kamu tidak memintanya, abaikan email ini.`,
-        });
+        await sendEmail({ to: email, ...loginEmail(url) });
         await db
           .insert(emailLog)
           .values({
