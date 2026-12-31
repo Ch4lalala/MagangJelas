@@ -1,6 +1,26 @@
 import type { NextConfig } from "next";
 
+// CSP lengkapnya ditulis per halaman di proxy.ts
+const securityHeaders = {
+  "Content-Security-Policy": "frame-ancestors 'none'",
+  "Strict-Transport-Security": "max-age=86400",
+  "X-Content-Type-Options": "nosniff",
+  "Referrer-Policy": "strict-origin-when-cross-origin",
+  "Permissions-Policy":
+    "camera=(), microphone=(), geolocation=(), payment=(), usb=()",
+};
+
 const nextConfig: NextConfig = {
+  poweredByHeader: false,
+  headers: async () => [
+    {
+      source: "/:path*",
+      headers: Object.entries(securityHeaders).map(([key, value]) => ({
+        key,
+        value,
+      })),
+    },
+  ],
   output: "standalone",
   // Tanpa ini, `next dev` menulis sendiri ke AGENTS.md
   agentRules: false,
