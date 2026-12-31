@@ -2,7 +2,7 @@
 
 import { usePathname, useSearchParams } from "next/navigation";
 import { type ReactNode, useEffect, useState } from "react";
-import { type NextPage, PageSkeleton } from "./page-skeleton";
+import { type NextPage, pageSkeleton } from "./page-skeleton";
 
 export type NavigationStart = {
   url: string;
@@ -54,14 +54,20 @@ export function PageArea({
     };
   }, [here, path]);
 
+  const skeleton =
+    next && next.path !== path && pageSkeleton(next, account, invite);
+
   return (
     <>
-      <div className="contents" data-loading={next?.path === path || undefined}>
+      {/* Tombol halaman lama di balik kerangka tidak boleh bisa ditekan */}
+      <div
+        className="contents"
+        inert={Boolean(skeleton)}
+        data-loading={next?.path === path || undefined}
+      >
         {children}
       </div>
-      {next && next.path !== path && (
-        <PageSkeleton next={next} account={account} invite={invite} />
-      )}
+      {skeleton}
     </>
   );
 }

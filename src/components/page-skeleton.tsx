@@ -143,25 +143,20 @@ function skeletonOf(
 // Menutupi halaman lama, bukan menggantikannya, supaya posisi gulirnya tetap
 // tercatat untuk tombol kembali. Yang digambar hanya bagian yang letaknya
 // sudah pasti, supaya tidak ada yang bergeser saat isinya datang
-export function PageSkeleton({
-  next,
-  account,
-  invite,
-}: {
-  next: NextPage;
-  account?: string;
-  invite: ReactNode;
-}) {
+export function pageSkeleton(
+  next: NextPage,
+  account: string | undefined,
+  invite: ReactNode,
+) {
   const skeleton = skeletonOf(next, account, invite);
 
   return (
     skeleton && (
-      <div
-        inert
-        className="fixed inset-0 z-9 flex flex-col overflow-hidden bg-page lg:left-62"
-      >
-        <div className="h-[61px] shrink-0 border-line border-b bg-panel lg:hidden" />
-        {skeleton}
+      <div className="fixed inset-0 z-9 overflow-hidden bg-page lg:left-62">
+        <div inert className="flex h-full flex-col">
+          <div className="h-[61px] shrink-0 border-line border-b bg-panel lg:hidden" />
+          {skeleton}
+        </div>
       </div>
     )
   );

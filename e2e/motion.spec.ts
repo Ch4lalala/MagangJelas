@@ -7,7 +7,7 @@ import { signInAs } from "./sign-in";
 
 const email = `gerakan.${randomInt(1e9)}@example.com`;
 
-const skeleton = "[inert] main, [data-loading]";
+const skeleton = ".fixed main, [data-loading]";
 
 test.afterAll(async () => {
   await db.delete(users).where(eq(users.email, email));
@@ -121,9 +121,16 @@ test("kerangka baru tampil setelah memuat 200 ms, dan tombol kembali memulihkan 
   await page.clock.runFor(100);
   await expect(page.locator(skeleton)).toBeVisible();
 
+  // Klik di kerangka tidak boleh menekan halaman lama di baliknya
+  const hidden = page.getByRole("article", { includeHidden: true }).last();
+  const save = await hidden.locator("a[aria-label^=Simpan]").boundingBox();
+  if (!save) throw new Error("Tombol simpan tidak ditemukan");
+  await page.mouse.click(save.x + 10, save.y + 10);
+
   release();
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
   await expect(page.locator(skeleton)).toHaveCount(0);
+  await expect(page).toHaveURL(/\/lowongan\//);
   expect(await scrollY()).toBe(0);
 
   await page.clock.resume();
