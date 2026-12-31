@@ -73,7 +73,7 @@ test("urutannya sama dengan hitungan tangan, dan yang tidak cocok tetap ada di b
   await page.getByRole("button", { name: "Urutkan Paling cocok" }).click();
   await page.getByRole("link", { name: "Terbaru" }).click();
   await expect(page).toHaveURL("/?urut=terbaru");
-  await expect(page.getByRole("status")).toContainText(String(all.length));
+  await expect(page.getByText(`${all.length} hasil`)).toBeVisible();
   await page.getByRole("button", { name: "Urutkan Terbaru" }).click();
   await page.getByRole("link", { name: "Paling cocok" }).click();
   await expect(page).toHaveURL("/");
