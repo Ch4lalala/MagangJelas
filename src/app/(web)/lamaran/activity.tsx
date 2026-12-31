@@ -7,7 +7,7 @@ import {
   IconX,
 } from "@tabler/icons-react";
 import Link from "next/link";
-import { type KeyboardEvent, useRef, useState } from "react";
+import { Fragment, type KeyboardEvent, useRef, useState } from "react";
 import { CompanyLogo } from "@/components/company-logo";
 import { type Stage, stageText } from "@/lib/application-stage";
 import { dateText } from "@/lib/job-text";
@@ -219,58 +219,64 @@ export function ActivityGrid({
           Banyak
         </p>
       </div>
-      <div className="flex text-ink-muted text-small [--day:15px] pointer-coarse:[--day:20px]">
-        <div aria-hidden className="w-11 shrink-0 pt-6">
-          {["Sen", "Rab", "Jum"].map((day) => (
-            <p
-              key={day}
-              className="mb-[calc(var(--day)+8px)] h-(--day) leading-(--day)"
-            >
-              {day}
-            </p>
-          ))}
-        </div>
-        {/* Dibalik supaya layar sempit mulai dari hari ini, dan ruang di atasnya untuk keterangan kotak */}
-        <div className="-mt-5 -mb-1 flex min-w-0 flex-1 flex-row-reverse overflow-x-auto pt-5 pb-1">
-          {/* biome-ignore lint/a11y/useSemanticElements: kumpulan tombol, bukan isian formulir */}
+      {/* Dibalik supaya layar sempit mulai dari hari ini. Ruang di atasnya untuk
+          keterangan kotak, di kanannya untuk nama bulan terakhir */}
+      <div className="-mt-5 -mr-5 -mb-1 flex flex-row-reverse overflow-x-auto pt-5 pr-5 pb-1 text-ink-muted text-small">
+        {/* biome-ignore lint/a11y/useSemanticElements: kumpulan tombol, bukan isian formulir */}
+        <div
+          ref={grid}
+          role="group"
+          aria-label="Aktivitas per hari"
+          onKeyDown={moveFocus}
+          style={{
+            gridTemplateColumns: `max-content repeat(${weeks.length}, minmax(12px, 1fr))`,
+          }}
+          className="grid w-full min-w-min shrink-0 grid-rows-[20px_repeat(7,auto)] gap-[clamp(3px,.25vw,6px)]"
+        >
           <div
-            ref={grid}
-            role="group"
-            aria-label="Aktivitas per hari"
-            onKeyDown={moveFocus}
-            className="mr-auto flex gap-1 pr-1"
+            aria-hidden
+            className="sticky left-0 z-1 row-span-full grid grid-rows-subgrid items-center bg-panel pr-2 leading-0"
           >
-            {weeks.map((week, index) => (
-              <div key={week[0]} className="flex w-(--day) flex-col gap-1">
-                <p aria-hidden className="h-5 whitespace-nowrap">
-                  {index > 0 &&
-                    monthOf(week[0]) !== monthOf(weeks[index - 1][0]) &&
-                    dateText(week[0]).split(" ")[1].slice(0, 3)}
-                </p>
-                {week.map((date) => {
-                  const count = counts.get(date) ?? 0;
-                  const isSelected = date === selected;
-                  const year =
-                    date.slice(0, 4) === today.slice(0, 4)
-                      ? undefined
-                      : "numeric";
-                  return (
-                    <button
-                      key={date}
-                      type="button"
-                      data-date={date}
-                      aria-label={`${countText(count)} pada ${dateText(date, year)}`}
-                      aria-expanded={isSelected}
-                      tabIndex={date === tabStop ? 0 : -1}
-                      onFocus={() => setTabStop(date)}
-                      onClick={() => setSelected(isSelected ? null : date)}
-                      className={`relative size-(--day) shrink-0 cursor-pointer rounded-[3px] outline-ink after:pointer-events-none after:absolute after:bottom-[calc(100%+6px)] after:z-10 after:hidden after:whitespace-nowrap after:rounded-control after:bg-ink after:px-3 after:py-2 after:font-bold after:text-panel after:content-[attr(aria-label)] hover:outline-2 hover:after:block focus-visible:after:block ${levels[Math.min(count, 4)]} ${index < weeks.length / 2 ? "after:left-0" : "after:right-0"} ${isSelected ? "outline-2" : selected ? "not-hover:not-focus-visible:opacity-40" : ""}`}
-                    />
-                  );
-                })}
-              </div>
-            ))}
+            <p className="row-start-2">Sen</p>
+            <p className="row-start-4">Rab</p>
+            <p className="row-start-6">Jum</p>
           </div>
+          {weeks.map((week, index) => (
+            <Fragment key={week[0]}>
+              {/* Tanpa lebar, supaya kolomnya tidak ikut melebar */}
+              <p
+                aria-hidden
+                style={{ gridColumn: index + 2 }}
+                className="row-start-1 w-0 whitespace-nowrap"
+              >
+                {index > 0 &&
+                  monthOf(week[0]) !== monthOf(weeks[index - 1][0]) &&
+                  dateText(week[0]).split(" ")[1].slice(0, 3)}
+              </p>
+              {week.map((date, day) => {
+                const count = counts.get(date) ?? 0;
+                const isSelected = date === selected;
+                const year =
+                  date.slice(0, 4) === today.slice(0, 4)
+                    ? undefined
+                    : "numeric";
+                return (
+                  <button
+                    key={date}
+                    type="button"
+                    data-date={date}
+                    aria-label={`${countText(count)} pada ${dateText(date, year)}`}
+                    aria-expanded={isSelected}
+                    tabIndex={date === tabStop ? 0 : -1}
+                    onFocus={() => setTabStop(date)}
+                    onClick={() => setSelected(isSelected ? null : date)}
+                    style={{ gridColumn: index + 2, gridRow: day + 2 }}
+                    className={`relative aspect-square w-full cursor-pointer rounded-[3px] outline-ink after:pointer-events-none after:absolute after:bottom-[calc(100%+6px)] after:z-10 after:hidden after:whitespace-nowrap after:rounded-control after:bg-ink after:px-3 after:py-2 after:font-bold after:text-panel after:content-[attr(aria-label)] hover:outline-2 hover:after:block focus-visible:after:block ${levels[Math.min(count, 4)]} ${index < weeks.length / 2 ? "after:left-0" : "after:right-0"} ${isSelected ? "outline-2" : selected ? "not-hover:not-focus-visible:opacity-40" : ""}`}
+                  />
+                );
+              })}
+            </Fragment>
+          ))}
         </div>
       </div>
       <p className="text-ink-muted text-small">
