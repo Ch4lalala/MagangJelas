@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { readLinkedInPay } from "./linkedin.ts";
+import { posting, readLinkedInPay } from "./linkedin.ts";
 
 const monthly = { payCurrency: "IDR", payPeriod: "month" };
 
@@ -32,4 +32,13 @@ test.each([
     facts,
     evidence: pay ? { pay } : {},
   });
+});
+
+test.each([
+  ["Dealls – Jobs, CV & Mentoring", "Dealls"],
+  ["PT Contoh | Karier", "PT Contoh"],
+  ["Visible One - MM", "Visible One - MM"],
+])("nama perusahaan “%s” dibaca tanpa slogan", (companyName, name) => {
+  const item = { id: 1, title: "Data Intern", companyName };
+  expect(posting.parse(item).companyName).toBe(name);
 });

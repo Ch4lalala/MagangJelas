@@ -26,13 +26,16 @@ const text = z
   .nullish()
   .transform((value) => cleanLine(value ?? ""));
 
-const posting = z.object({
+export const posting = z.object({
   id: z
     .union([z.string(), z.number()])
     .transform(String)
     .pipe(z.string().regex(/^\d+$/)),
   title: text.pipe(z.string().min(1).max(200)),
-  companyName: text.pipe(z.string().min(1).max(100)),
+  // Halaman LinkedIn sering menempelkan slogan, misalnya “Dealls – Jobs, CV & Mentoring”
+  companyName: text
+    .transform((name) => name.split(/ [–—|] /)[0])
+    .pipe(z.string().min(1).max(100)),
   postedDate: text.transform(
     (value) => /^\d{4}-\d{2}-\d{2}/.exec(value)?.[0] ?? null,
   ),
