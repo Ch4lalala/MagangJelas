@@ -51,9 +51,12 @@ test("jumlah hasil berjalan ke angka baru, tetapi pembaca layar langsung membaca
   page,
 }) => {
   await page.goto("/");
-  await page.addStyleTag({
-    content: ":root { --transition-duration-count: 3s !important }",
-  });
+  await page.evaluate(() =>
+    document.documentElement.style.setProperty(
+      "--transition-duration-count",
+      "3s",
+    ),
+  );
   const shown = page.getByRole("status").locator(".count");
   const spoken = page.getByRole("status").locator(".sr-only");
   const value = () =>

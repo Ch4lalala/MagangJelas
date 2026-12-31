@@ -53,7 +53,11 @@ test("siapa pun bisa melapor, juga tanpa JavaScript, sampai kirimannya ditahan",
   }
 
   const page = await browser.newPage();
+  const answer = page.waitForResponse(
+    (response) => response.request().method() === "POST",
+  );
   await sendReport(page);
+  expect((await answer).status()).toBe(429);
   await expect(page.getByText("Terlalu banyak laporan")).toBeVisible();
   await expect(page.getByLabel("Ceritakan sedikit")).toHaveValue(note);
   expect(await savedReports()).toHaveLength(5);

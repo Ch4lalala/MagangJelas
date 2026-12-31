@@ -28,7 +28,7 @@ import {
   mailtoLink,
   payText,
 } from "@/lib/job-text";
-import { MAX_NOTE_LENGTH } from "@/lib/report-limit";
+import { MAX_NOTE_LENGTH } from "@/lib/request-limit";
 import { dateInWib, daysBetween } from "@/lib/wib";
 import { ApplyLink, MarkApplied } from "./application";
 import { CopyAddress } from "./copy-address";

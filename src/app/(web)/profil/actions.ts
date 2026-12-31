@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import type { FormState } from "@/app/admin/use-admin-form";
@@ -15,9 +16,11 @@ import { getSession } from "@/lib/auth";
 import { asFields, id, line } from "@/lib/form-input";
 import { logError } from "@/lib/log-error";
 import type { CvEntry } from "@/lib/match-cv";
+import { senderNetwork } from "@/lib/network";
 import { type DatedKind, datedSections, periodText } from "@/lib/profile";
 import { cvForm, datedForm, newSkill, summary } from "@/lib/profile-form";
 import { type CvItem, languagesIn } from "@/lib/read-cv";
+import { takeSlot } from "@/lib/request-limit";
 
 async function change(save: (userId: string) => Promise<boolean>) {
   let isLoggedIn: boolean;
@@ -173,6 +176,12 @@ export async function saveCv(cv: {
   if (!form.success) {
     return {
       message: "Isinya terlalu banyak. Kurangi dulu, lalu simpan lagi.",
+    };
+  }
+  if (!takeSlot("cv", senderNetwork(await headers()))) {
+    return {
+      message:
+        "Terlalu banyak CV disimpan dari jaringanmu. Coba lagi satu jam lagi.",
     };
   }
   const { skills, items } = form.data;

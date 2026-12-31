@@ -1,5 +1,6 @@
 "use server";
 
+import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { createAlert } from "@/db/alerts";
@@ -7,8 +8,11 @@ import { getSession } from "@/lib/auth";
 import { alertQuery, parseJobQuery } from "@/lib/job-query";
 import { logError } from "@/lib/log-error";
 import { loginQuery, readLoginTarget } from "@/lib/login-target";
+import { senderNetwork } from "@/lib/network";
+import { takeSlot } from "@/lib/request-limit";
 
-export type AlertStatus = "created" | "nameless" | "full" | "failed";
+export type AlertStatus =
+  "created" | "nameless" | "full" | "limited" | "failed";
 
 const alertForm = z.object({
   // Nama ikut di judul email, jadi harus satu baris. PostgreSQL menolak huruf NUL
@@ -35,6 +39,7 @@ async function saveAlert(form: FormData): Promise<AlertStatus> {
   try {
     const login = await getSession();
     if (login) {
+      if (!takeSlot("alert", senderNetwork(await headers()))) return "limited";
       const { name, filters } = alert.data;
       return (await createAlert(login.user.id, name, filters))
         ? "created"

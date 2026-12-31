@@ -196,6 +196,15 @@ Urutan ini dijalankan sekali. Setiap bagian menunggu pemilik setuju.
 - `.env` hanya bisa dibaca pemiliknya, dan tidak pernah masuk image.
 - Log tidak memuat isi data. Postgres tidak mencatat kueri yang ditolak, aplikasi mencatatnya hanya dengan kode dan nama aturannya, dan Caddy tidak mencatat alamat pengunjung.
 
+## Header pengaman
+
+Header tetapnya ada di `next.config.ts`, dan CSP per halaman di `src/proxy.ts`. Keduanya dinaikkan bertahap:
+
+1. CSP mulai dengan `Content-Security-Policy-Report-Only`: pelanggarannya hanya tampil di konsol browser. Setelah login Google dan semua halaman terbukti jalan di web yang tayang, ganti `POLICY_HEADER` menjadi `Content-Security-Policy`.
+2. HSTS mulai 1 hari (`max-age=86400`). Kalau tidak ada masalah, naikkan ke 1 tahun (`max-age=31536000`), tanpa `preload`. Browser mengingatnya selama itu, jadi HTTPS tidak boleh dimatikan lagi.
+
+Skrip dari situs lain ditolak CSP. Kalau nanti memasang layanan seperti analitik, alamatnya harus ditambahkan dulu.
+
 ## Halaman saat aplikasi mati
 
 Caddy menampilkan file HTML biasa untuk 502, 503, dan 504, dengan CSS di dalam filenya. Halamannya mencoba lagi setiap 30 detik. Desainnya `error-503`, filenya `deploy/503.html`, dan ketiganya dijawab dengan kode 503.

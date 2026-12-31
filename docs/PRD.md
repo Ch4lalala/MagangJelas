@@ -320,6 +320,7 @@ Pesannya menyebut apa yang terjadi dan apa yang bisa dilakukan, tanpa istilah te
 | Tautan masuk sudah dipakai atau lewat 15 menit | Tidak ada | Tombol “Kirim tautan baru” dan “Ganti email” |
 | Sesi login habis | 401 | Tombol “Masuk” |
 | Terlalu banyak percobaan masuk | 429 | Jeda 15 menit, lowongan tetap bisa dibaca |
+| Terlalu banyak laporan (5), alert (20), atau CV (20) dari satu jaringan dalam satu jam | 429 | Pesan di formulirnya, isiannya tidak hilang |
 | Daftar lowongan gagal dimuat | Tidak ada | Pesan di tempat daftar, saringan tidak hilang |
 | Gagal menyimpan | Tidak ada | Pesan kecil di bawah layar dengan “Coba lagi” |
 

@@ -71,6 +71,8 @@ const action = typeof window === "undefined" ? sendAlertForm : sendFromBrowser;
 const errorText: Record<Exclude<AlertStatus, "created">, string> = {
   nameless: "Alertnya belum dibuat. Isi namanya dulu.",
   full: "Kamu sudah punya 5 alert. Hapus salah satu di Pengaturan, lalu coba lagi.",
+  limited:
+    "Terlalu banyak alert dibuat dari jaringanmu. Coba lagi satu jam lagi.",
   failed:
     "Alertnya belum dibuat. Periksa internetmu atau coba lagi sebentar lagi.",
 };

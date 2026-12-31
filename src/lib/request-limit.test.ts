@@ -1,10 +1,14 @@
 import { expect, test } from "vitest";
 import { senderNetwork } from "./network";
-import { takeReportSlot } from "./report-limit";
+import { isLimited, takeSlot } from "./request-limit";
 
 const at = (time: string) => new Date(`2026-12-28T${time}+07:00`);
 const take = (ip: string, now: Date) =>
-  takeReportSlot(senderNetwork(new Headers({ "x-forwarded-for": ip })), now);
+  takeSlot(
+    "report",
+    senderNetwork(new Headers({ "x-forwarded-for": ip })),
+    now,
+  );
 const send = (count: number, ip: string, now: Date) =>
   Array.from({ length: count }, () => take(ip, now));
 
@@ -15,6 +19,8 @@ test("laporan keenam dalam satu jam ditahan, lalu boleh lagi", () => {
   ]);
   expect(take("10.0.0.2", at("10:00"))).toBe(true);
   expect(take("10.0.0.1", at("10:59"))).toBe(false);
+  expect(isLimited("report", "10.0.0.1", at("10:59"))).toBe(true);
+  expect(isLimited("alert", "10.0.0.1", at("10:59"))).toBe(false);
   expect(take("10.0.0.1", at("11:00"))).toBe(true);
 });
 

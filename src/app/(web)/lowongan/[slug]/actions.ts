@@ -12,7 +12,7 @@ import { getSession } from "@/lib/auth";
 import { logError } from "@/lib/log-error";
 import { loginQuery, readLoginTarget } from "@/lib/login-target";
 import { senderNetwork } from "@/lib/network";
-import { MAX_NOTE_LENGTH, takeReportSlot } from "@/lib/report-limit";
+import { MAX_NOTE_LENGTH, takeSlot } from "@/lib/request-limit";
 
 const reportForm = z.object({
   slug: z.string(),
@@ -35,7 +35,7 @@ async function saveReport(form: FormData): Promise<ReportStatus> {
     const job = await getPublishedJob(slug);
     if (!job?.isOpen) return "closed";
 
-    if (!takeReportSlot(senderNetwork(await headers()))) return "limited";
+    if (!takeSlot("report", senderNetwork(await headers()))) return "limited";
 
     await db.insert(reports).values({ jobId: job.id, reason, note });
     return "sent";
