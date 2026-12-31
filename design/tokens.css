@@ -42,9 +42,144 @@
   --radius-control: 8px;
   --radius-card: 12px;
   --radius-pill: 999px;
+
+  --transition-duration-press: 120ms;
+  --transition-duration-open: 240ms;
+  --transition-duration-slide: 320ms;
+  --transition-duration-count: 500ms;
+  --ease-smooth: cubic-bezier(0.22, 0.8, 0.24, 1);
+
+  --animate-slide: slide var(--transition-duration-slide) var(--ease-smooth);
+  @keyframes slide {
+    from {
+      translate: var(--slide-from);
+      opacity: 0;
+    }
+  }
+  --animate-pulse: pulse 1.4s ease-in-out infinite;
+  @keyframes pulse {
+    50% {
+      opacity: 0.45;
+    }
+  }
+}
+
+:root {
+  /* Milidetik, dibaca page-area.tsx */
+  --skeleton-delay: 200;
 }
 
 :focus-visible {
   outline: 2px solid var(--color-ink);
   outline-offset: 2px;
+}
+
+@custom-variant can-hover (@media (hover: hover));
+
+@layer base {
+  /* Tautan yang bersudut bulat tampil sebagai tombol */
+  button,
+  a[class*="rounded-"] {
+    transition: scale var(--transition-duration-press) ease-out;
+
+    &:active:not(:disabled) {
+      scale: 0.97;
+    }
+  }
+}
+
+@property --count {
+  syntax: "<integer>";
+  inherits: false;
+  initial-value: 0;
+}
+
+@utility count {
+  /* Di Safari nilainya pecahan di tengah gerakan. Tanpa calc() yang tampil 0 */
+  counter-reset: count calc(var(--count));
+  transition: --count var(--transition-duration-count) var(--ease-smooth);
+
+  &::after {
+    content: counter(count);
+  }
+}
+
+/* Isinya satu elemen. Baris kedua mengisi sisa tingginya, supaya browser sejak
+   awal tahu tinggi akhirnya dan menunya tidak pindah ke atas tombol di tengah jalan */
+@utility dropdown {
+  overflow: visible;
+  border: 0;
+  background: none;
+  padding: 0;
+  pointer-events: none;
+  grid-template-rows: minmax(0, 0fr) minmax(0, 1fr);
+  opacity: 0;
+  transition:
+    grid-template-rows var(--transition-duration-open) var(--ease-smooth),
+    opacity var(--transition-duration-open) ease-out,
+    display var(--transition-duration-open) allow-discrete,
+    overlay var(--transition-duration-open) allow-discrete;
+
+  & > * {
+    overflow-y: auto;
+  }
+
+  &:popover-open {
+    display: grid;
+    pointer-events: auto;
+    grid-template-rows: minmax(0, 1fr) minmax(0, 0fr);
+    opacity: 1;
+
+    @starting-style {
+      grid-template-rows: minmax(0, 0fr) minmax(0, 1fr);
+      opacity: 0;
+    }
+  }
+}
+
+/* Pengisi di depan bulatannya melebar, jadi bulatannya bergeser ke kanan */
+@utility switch {
+  transition: background-color var(--transition-duration-open);
+
+  &::before {
+    content: "";
+    transition: flex-grow var(--transition-duration-open) var(--ease-smooth);
+  }
+}
+
+@utility dropdown-arrow {
+  transition: rotate var(--transition-duration-open) var(--ease-smooth);
+
+  button:has(+ :popover-open) & {
+    rotate: 180deg;
+  }
+}
+
+/* Dipasang di sekeliling isi asli, jadi ukurannya pasti sama */
+@utility skeleton {
+  pointer-events: none;
+
+  & :is(h2 > a, p, li li) {
+    width: fit-content;
+    border-color: transparent;
+    border-radius: 6px;
+    background: var(--color-cream);
+    color: transparent;
+    animation: var(--animate-pulse);
+  }
+  & :is(p > *, img, [aria-hidden]) {
+    visibility: hidden;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    transition-duration: 0s !important;
+    animation: none !important;
+  }
+  :active {
+    scale: none !important;
+  }
 }

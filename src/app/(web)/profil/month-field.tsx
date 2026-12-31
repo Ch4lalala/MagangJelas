@@ -75,63 +75,65 @@ export function MonthField({
         popover="auto"
         role="dialog"
         aria-labelledby={`${id}-label`}
-        className="w-[300px] rounded-card border border-line bg-panel p-4 text-ink shadow-[0_8px_24px] shadow-ink/14 supports-[position-area:bottom]:inset-auto supports-[position-area:bottom]:m-0 supports-[position-area:bottom]:my-2 supports-[position-area:bottom]:[position-area:bottom_span-left] supports-[position-area:bottom]:[position-try-fallbacks:flip-block,flip-inline,flip-block_flip-inline]"
+        className="dropdown w-[300px] supports-[position-area:bottom]:inset-auto supports-[position-area:bottom]:m-0 supports-[position-area:bottom]:my-2 supports-[position-area:bottom]:[position-area:bottom_span-left] supports-[position-area:bottom]:[position-try-fallbacks:flip-block,flip-inline,flip-block_flip-inline]"
       >
-        <div className="-mt-0.5 mb-2.5 flex items-center justify-between">
-          <button
-            type="button"
-            aria-label="Tahun sebelumnya"
-            disabled={year <= Number(min.slice(0, 4) || 1900)}
-            onClick={() => setYear(year - 1)}
-            className={yearButton}
-          >
-            <IconChevronLeft size={20} aria-hidden />
-          </button>
-          <p aria-live="polite" className="font-bold">
-            {year}
-          </p>
-          <button
-            type="button"
-            aria-label="Tahun berikutnya"
-            disabled={year >= 2099}
-            onClick={() => setYear(year + 1)}
-            className={yearButton}
-          >
-            <IconChevronRight size={20} aria-hidden />
-          </button>
+        <div className="rounded-card border border-line bg-panel p-4 text-ink shadow-[0_8px_24px] shadow-ink/14">
+          <div className="-mt-0.5 mb-2.5 flex items-center justify-between">
+            <button
+              type="button"
+              aria-label="Tahun sebelumnya"
+              disabled={year <= Number(min.slice(0, 4) || 1900)}
+              onClick={() => setYear(year - 1)}
+              className={yearButton}
+            >
+              <IconChevronLeft size={20} aria-hidden />
+            </button>
+            <p aria-live="polite" className="font-bold">
+              {year}
+            </p>
+            <button
+              type="button"
+              aria-label="Tahun berikutnya"
+              disabled={year >= 2099}
+              onClick={() => setYear(year + 1)}
+              className={yearButton}
+            >
+              <IconChevronRight size={20} aria-hidden />
+            </button>
+          </div>
+          <div className="grid grid-cols-3 gap-x-2 gap-y-3">
+            {months.map((number) => {
+              const month = `${year}-${number}`;
+              return (
+                <button
+                  key={number}
+                  type="button"
+                  disabled={month < min}
+                  aria-pressed={month === value}
+                  onClick={() => {
+                    onChange(month);
+                    picker.current?.hidePopover();
+                  }}
+                  className="h-11 cursor-pointer rounded-control hover:bg-page disabled:cursor-default disabled:bg-transparent disabled:opacity-40 aria-pressed:bg-ink aria-pressed:font-bold aria-pressed:text-panel"
+                >
+                  {monthText(month)}
+                </button>
+              );
+            })}
+          </div>
+          {value && (
+            <button
+              type="button"
+              onClick={() => {
+                onChange("");
+                picker.current?.hidePopover();
+              }}
+              className="mt-3 h-11 w-full cursor-pointer rounded-control font-bold underline hover:bg-page"
+            >
+              Kosongkan
+            </button>
+          )}
         </div>
-        <div className="grid grid-cols-3 gap-x-2 gap-y-3">
-          {months.map((number) => {
-            const month = `${year}-${number}`;
-            return (
-              <button
-                key={number}
-                type="button"
-                disabled={month < min}
-                aria-pressed={month === value}
-                onClick={() => {
-                  onChange(month);
-                  picker.current?.hidePopover();
-                }}
-                className="h-11 cursor-pointer rounded-control hover:bg-page disabled:cursor-default disabled:bg-transparent disabled:opacity-40 aria-pressed:bg-ink aria-pressed:font-bold aria-pressed:text-panel"
-              >
-                {monthText(month)}
-              </button>
-            );
-          })}
-        </div>
-        {value && (
-          <button
-            type="button"
-            onClick={() => {
-              onChange("");
-              picker.current?.hidePopover();
-            }}
-            className="mt-3 h-11 w-full cursor-pointer rounded-control font-bold underline hover:bg-page"
-          >
-            Kosongkan
-          </button>
-        )}
       </div>
       <FieldError id={`${id}-error`}>{error}</FieldError>
     </div>

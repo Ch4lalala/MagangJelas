@@ -26,32 +26,38 @@ export function RoleGroupPicker({
           {chosen.map((group) => roleGroupText[group]).join(", ") ||
             "Belum dipilih"}
         </span>
-        <IconChevronDown size={20} aria-hidden className="shrink-0" />
+        <IconChevronDown
+          size={20}
+          aria-hidden
+          className="dropdown-arrow shrink-0"
+        />
       </button>
       <div
         id="role-groups"
         popover="auto"
-        className="max-h-[max(15rem,100%-1rem)] w-[290px] overflow-y-auto rounded-card border border-stone bg-panel px-4 py-2 text-ink shadow-[0_8px_24px] shadow-ink/14 supports-[position-area:bottom]:inset-auto supports-[position-area:bottom]:m-0 supports-[position-area:bottom]:my-2 supports-[position-area:bottom]:[position-area:bottom_span-left] supports-[position-area:bottom]:[position-try-fallbacks:flip-inline,flip-block]"
+        className="dropdown max-h-[max(15rem,100%-1rem)] w-[290px] supports-[position-area:bottom]:inset-auto supports-[position-area:bottom]:m-0 supports-[position-area:bottom]:my-2 supports-[position-area:bottom]:[position-area:bottom_span-left] supports-[position-area:bottom]:[position-try-fallbacks:flip-inline,flip-block]"
       >
-        {Object.entries(roleGroupText).map(([value, label]) => {
-          const group = value as RoleGroup;
-          return (
-            <Checkbox
-              key={group}
-              label={label}
-              name="roleGroups"
-              value={group}
-              checked={chosen.includes(group)}
-              onChange={(event) =>
-                setChosen(
-                  event.target.checked
-                    ? [...chosen, group]
-                    : chosen.filter((other) => other !== group),
-                )
-              }
-            />
-          );
-        })}
+        <div className="rounded-card border border-stone bg-panel px-4 py-2 text-ink shadow-[0_8px_24px] shadow-ink/14">
+          {Object.entries(roleGroupText).map(([value, label]) => {
+            const group = value as RoleGroup;
+            return (
+              <Checkbox
+                key={group}
+                label={label}
+                name="roleGroups"
+                value={group}
+                checked={chosen.includes(group)}
+                onChange={(event) =>
+                  setChosen(
+                    event.target.checked
+                      ? [...chosen, group]
+                      : chosen.filter((other) => other !== group),
+                  )
+                }
+              />
+            );
+          })}
+        </div>
       </div>
     </>
   );

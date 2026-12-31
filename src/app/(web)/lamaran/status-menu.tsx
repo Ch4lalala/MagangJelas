@@ -43,7 +43,7 @@ export function StatusLabel({ stage }: { stage: Stage }) {
     <span className="flex items-center gap-1.5 text-small">
       <StatusDot status={splitStage(stage).status} />
       {stageText[stage]}
-      <IconChevronDown size={16} aria-hidden />
+      <IconChevronDown size={16} aria-hidden className="dropdown-arrow" />
     </span>
   );
 }
@@ -105,9 +105,12 @@ export function StatusMenu({
         ref={menu}
         id={`status-${id}`}
         popover="auto"
-        className="w-[230px] overflow-y-auto rounded-card border border-stone bg-panel p-2 text-ink shadow-[0_8px_24px] shadow-ink/14 supports-[position-area:bottom]:inset-auto supports-[position-area:bottom]:m-0 supports-[position-area:bottom]:my-2 supports-[position-area:bottom]:max-h-[max(15rem,100%-1rem)] supports-[position-area:bottom]:[position-area:bottom_span-left] supports-[position-area:bottom]:[position-try-fallbacks:flip-block,flip-inline,flip-block_flip-inline]"
+        className="dropdown w-[230px] supports-[position-area:bottom]:inset-auto supports-[position-area:bottom]:m-0 supports-[position-area:bottom]:my-2 supports-[position-area:bottom]:max-h-[max(15rem,100%-1rem)] supports-[position-area:bottom]:[position-area:bottom_span-left] supports-[position-area:bottom]:[position-try-fallbacks:flip-block,flip-inline,flip-block_flip-inline]"
       >
-        <form action={formAction}>
+        <form
+          action={formAction}
+          className="rounded-card border border-stone bg-panel p-2 text-ink shadow-[0_8px_24px] shadow-ink/14"
+        >
           <input type="hidden" name="id" value={id} />
           {status === "interview" && (
             <>

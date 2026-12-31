@@ -1,6 +1,6 @@
 "use client";
 
-import { IconPlus, IconTrash, IconUpload, IconX } from "@tabler/icons-react";
+import { IconTrash, IconUpload, IconX } from "@tabler/icons-react";
 import { useEffect, useRef, useState } from "react";
 import { buttonStyle, TextField } from "@/app/admin/fields";
 import type { FormState } from "@/app/admin/use-admin-form";
@@ -9,9 +9,10 @@ import { datedSections, emptyCvItem, itemText, joinNames } from "@/lib/profile";
 import type { cvItemErrors } from "@/lib/profile-form";
 import type { CvItem, CvResult } from "@/lib/read-cv";
 import { saveCv } from "./actions";
-import { addButtonStyle, SkillForm } from "./choices";
+import { SkillForm } from "./choices";
 import { EditForm, EditPanel } from "./edit-panel";
 import { DatedForm, SummaryForm } from "./forms";
+import { growingButton } from "./growing-button";
 import { Pill, pillButtonStyle } from "./pill";
 import { editStyle, Row, trashStyle } from "./row";
 
@@ -347,11 +348,7 @@ function ReviewForm({
                   id={`cv-new-${order}`}
                   title={`Tambah ${name.toLowerCase()}`}
                   text={DRAFT_TEXT}
-                  button={{
-                    "aria-label": `Tambah ${name.toLowerCase()}`,
-                    className: addButtonStyle,
-                    children: <IconPlus size={18} aria-hidden />,
-                  }}
+                  button={growingButton(`Tambah ${name.toLowerCase()}`)}
                 >
                   <DraftForm
                     item={{

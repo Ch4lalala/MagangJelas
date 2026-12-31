@@ -1,4 +1,4 @@
-import { IconPlus, IconTrash, IconUser, IconX } from "@tabler/icons-react";
+import { IconTrash, IconUser, IconX } from "@tabler/icons-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { EmptyState } from "@/components/empty-state";
@@ -16,11 +16,12 @@ import {
   mainKinds,
 } from "@/lib/profile";
 import { dateInWib } from "@/lib/wib";
-import { AddSkill, addButtonStyle } from "./choices";
+import { AddSkill } from "./choices";
 import { CvPanel } from "./cv-panel";
 import { DeleteButton } from "./delete-button";
 import { EditPanel } from "./edit-panel";
 import { DatedForm, LanguageForm, SummaryForm } from "./forms";
+import { growingButton } from "./growing-button";
 import { Pill, pillButtonStyle } from "./pill";
 import { editStyle, Row, trashStyle } from "./row";
 
@@ -83,11 +84,7 @@ function DatedSection({
         <EditPanel
           id={`${id}-new`}
           title={`Tambah ${name}`}
-          button={{
-            "aria-label": `Tambah ${name}`,
-            className: addButtonStyle,
-            children: <IconPlus size={18} aria-hidden />,
-          }}
+          button={growingButton(`Tambah ${name}`)}
         >
           <DatedForm kind={kind} section={section} thisMonth={thisMonth} />
         </EditPanel>
@@ -138,11 +135,7 @@ function Languages({ items }: { items: ProfileItem[] }) {
         <EditPanel
           id="language-new"
           title="Tambah bahasa"
-          button={{
-            "aria-label": "Tambah bahasa",
-            className: addButtonStyle,
-            children: <IconPlus size={18} aria-hidden />,
-          }}
+          button={growingButton("Tambah bahasa")}
         >
           <LanguageForm languages={[]} />
         </EditPanel>

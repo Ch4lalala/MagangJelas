@@ -75,7 +75,7 @@ Plus Jakarta Sans, dimuat lewat `next/font/google`. Ketebalan yang dipakai hanya
 | Kartu papan | Lebar mengikuti kolom, sudut 12 | Status dipilih di bagian bawah kartu |
 | Kotak centang | 24 px, area tekan 44 px | |
 | Pesan singkat | Tinggi 60, latar `ink`, sudut 12 | Di tengah bawah, sekitar 100 px dari tepi |
-| Tombol tambah | Lingkaran 32 px, area tekan 44 px | |
+| Tombol tambah | Lingkaran 32 px, area tekan 44 px | Memanjang jadi nama tombolnya saat disorot |
 | Logo perusahaan | 56 px, sudut 12 | Tanpa logo, tampilkan inisial |
 
 Ikonnya dari Tabler (`@tabler/icons-react`), 20 px dengan garis 2. Bayangan hanya untuk menu pilihan yang melayang.
@@ -88,6 +88,27 @@ Logo Google di tombol masuk memakai file resmi dari pedoman merek Google. Jangan
 - **Kosong:** setiap halaman kosong menyebut langkah pertama dan punya tombol ke sana.
 - **Poin:** isian penjelasan berbentuk poin. Enter membuat poin baru, dan selalu ada poin kosong bertulisan "Tulis poin berikutnya".
 - **Papan lamaran:** kartu dipindah dengan digeser, atau dengan keyboard lewat pegangannya: spasi, panah, lalu spasi lagi. Setiap kolom digulir sendiri.
+
+## Gerakan
+
+Waktu dan easing ada di `design/tokens.css`. Pakai tokennya, jangan menulis angka milidetik di komponen. Gerakannya memakai CSS, tanpa library animasi.
+
+| Token | Nilai | Dipakai untuk |
+| --- | --- | --- |
+| `duration-press` | 120 ms | Tombol mengecil ke 0,97 dan bulatan sakelar melebar saat ditekan |
+| `duration-open` | 240 ms | Menu pilihan membuka dan panahnya berputar, tombol tambah memanjang, sakelar bergeser |
+| `duration-slide` | 320 ms | Daftar lowongan masuk 48 px dari kanan (halaman berikutnya) atau dari kiri (sebelumnya) |
+| `duration-count` | 500 ms | Angka berjalan ke nilai baru |
+| `ease-smooth` | `cubic-bezier(0.22, 0.8, 0.24, 1)` | Semua gerakan di atas, kecuali tombol dan sakelar yang ditekan (`ease-out`) |
+| `animate-pulse` | 1,4 detik | Kerangka berdenyut |
+| `--skeleton-delay` | 200 ms | Lama memuat sebelum kerangka tampil |
+
+- **Tombol:** aturannya berlaku untuk semua `button` dan tautan yang bersudut bulat, jadi tidak perlu ditulis lagi di komponen.
+- **Angka:** pakai `Count`. Saat pertama tampil angkanya langsung benar, dan pembaca layar hanya membaca angka akhirnya. Angka di atas 999 berganti tanpa berjalan.
+- **Tombol tambah:** pakai `growingButton`. Tulisannya melayang, jadi tidak mendorong isi lain. Di layar sentuh tetap +.
+- **Menu pilihan:** pakai `dropdown` di elemen `popover` dan `dropdown-arrow` di panahnya. Jangan memakai `interpolate-size`.
+- **Kerangka:** ukurannya mengikuti isi asli. Kalau tata letak halaman berubah, sesuaikan `page-skeleton.tsx`. Jangan menambah jeda buatan.
+- **Kurangi gerakan:** semuanya mati saat `prefers-reduced-motion` aktif, lewat satu aturan di `design/tokens.css`.
 
 ## Aksesibilitas
 

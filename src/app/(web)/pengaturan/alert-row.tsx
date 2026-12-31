@@ -79,13 +79,13 @@ export function AlertRow({
           aria-checked={isActive}
           aria-label={`Alert ${name}`}
           disabled={isPending}
-          className="flex h-11 cursor-pointer items-center rounded-control px-1"
+          className="group flex h-11 cursor-pointer items-center rounded-control px-1"
         >
           <span
             aria-hidden
-            className={`flex w-12 rounded-pill p-1 ${isActive ? "justify-end bg-ink" : "bg-stone-dark"}`}
+            className={`switch flex w-12 rounded-pill p-1 ${isActive ? "bg-ink before:grow" : "bg-stone-dark"}`}
           >
-            <span className="size-5 rounded-full bg-panel" />
+            <span className="h-5 w-5 rounded-full bg-panel transition-[width] duration-press ease-out motion-safe:group-active:w-[27px]" />
           </span>
         </button>
         <button

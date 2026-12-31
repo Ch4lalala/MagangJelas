@@ -21,6 +21,7 @@ import {
   useRef,
   useState,
 } from "react";
+import { Count } from "@/components/count";
 import {
   type Stage,
   type Status,
@@ -73,7 +74,7 @@ function Column({
           {statusText[status]}
         </h2>
         <p className="rounded-[6px] bg-page px-[9px] py-[3px] text-small">
-          {count}
+          <Count value={count} />
         </p>
       </div>
       <ul

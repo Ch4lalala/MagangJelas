@@ -6,6 +6,7 @@ import {
 } from "@tabler/icons-react";
 import type { Metadata } from "next";
 import Link from "next/link";
+import { Count } from "@/components/count";
 import { EmptyState } from "@/components/empty-state";
 import { JobCard } from "@/components/job-card";
 import { SaveJob } from "@/components/save-job";
@@ -24,6 +25,7 @@ import {
 import { logError } from "@/lib/log-error";
 import { AlertButton, AlertPanel } from "./create-alert";
 import { FilterBar } from "./filter-bar";
+import { JobPages } from "./job-pages";
 import { Pagination } from "./pagination";
 import { SkillInvite } from "./skill-invite";
 
@@ -57,7 +59,7 @@ export default async function JobsPage({ searchParams }: PageProps<"/">) {
   };
 
   return (
-    <main className="flex-1 px-4 pt-6 pb-16 lg:px-10 lg:pt-10">
+    <main className="flex-1 overflow-x-clip px-4 pt-6 pb-16 lg:px-10 lg:pt-10">
       <h1 className="text-[32px]/9 font-extrabold tracking-tight lg:text-screen">
         Lowongan magang IT
       </h1>
@@ -97,7 +99,7 @@ export default async function JobsPage({ searchParams }: PageProps<"/">) {
             role="status"
             className="min-w-0 flex-1 break-words text-[32px]/9 font-extrabold tracking-tight lg:text-right lg:text-screen"
           >
-            {list.total.toLocaleString("id")}{" "}
+            <Count value={list.total} />{" "}
             <span className="ml-1 text-ink-muted text-subtitle">
               hasil{query.cari && ` untuk “${query.cari}”`}
             </span>
@@ -154,7 +156,10 @@ export default async function JobsPage({ searchParams }: PageProps<"/">) {
         ) : (
           <>
             {user && !ownedSkills && <SkillInvite />}
-            <ul className="grid gap-x-6 gap-y-4 md:grid-cols-2 xl:grid-cols-3">
+            <JobPages
+              key={jobListHref({ ...query, halaman: 1 })}
+              page={list.page}
+            >
               {list.items.map((job) => (
                 <li key={job.id} className="min-w-0">
                   <JobCard job={job} now={now} ownedSkills={ownedSkills}>
@@ -162,7 +167,7 @@ export default async function JobsPage({ searchParams }: PageProps<"/">) {
                   </JobCard>
                 </li>
               ))}
-            </ul>
+            </JobPages>
           </>
         )}
       </div>

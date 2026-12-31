@@ -1,13 +1,10 @@
 "use client";
 
-import { IconPlus } from "@tabler/icons-react";
 import { useActionState, useEffect, useId, useRef, useState } from "react";
 import { isDone } from "@/components/is-done";
 import { useSetMessage } from "@/components/messages";
 import { addSkill } from "./actions";
-
-export const addButtonStyle =
-  "relative flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-full border border-stone after:absolute after:-inset-1.5";
+import { growingButton } from "./growing-button";
 
 const MESSAGE_ID = "tambah-keahlian";
 
@@ -49,7 +46,8 @@ export function SkillForm({
   }, [isAdding]);
 
   return (
-    <form action={action} className="flex items-center gap-2">
+    // Ruang di kanan disediakan untuk tombolnya yang memanjang
+    <form action={action} className="flex items-center gap-2 can-hover:pr-31">
       {isAdding && (
         <>
           <input
@@ -84,16 +82,16 @@ export function SkillForm({
       <button
         ref={addButton}
         type={isAdding ? "submit" : "button"}
-        aria-label={isAdding ? "Simpan keahlian" : "Tambah keahlian"}
         onClick={(event) => {
           if (isAdding) return;
           event.preventDefault();
           setIsAdding(true);
         }}
-        className={addButtonStyle}
-      >
-        <IconPlus size={18} aria-hidden />
-      </button>
+        {...growingButton(
+          isAdding ? "Simpan keahlian" : "Tambah keahlian",
+          "right",
+        )}
+      />
     </form>
   );
 }

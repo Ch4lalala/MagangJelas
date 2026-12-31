@@ -52,7 +52,7 @@ function Countdown({ secondsLeft }: { secondsLeft: number }) {
           pathLength={UNDO_SECONDS}
           strokeDasharray={UNDO_SECONDS}
           strokeDashoffset={UNDO_SECONDS - secondsLeft}
-          className="transition-[stroke-dashoffset] duration-1000 ease-linear motion-reduce:transition-none"
+          className="transition-[stroke-dashoffset] duration-1000 ease-linear"
         />
       </svg>
       {secondsLeft}

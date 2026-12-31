@@ -265,7 +265,7 @@ export function FilterBar({
             {...link(toggle(query, "loker", "sembunyi"))}
             role="switch"
             aria-checked={isHidingLinkedIn}
-            className={`flex h-11 shrink-0 items-center gap-2.5 rounded-pill border pr-3 pl-4 ${isHidingLinkedIn ? "border-cream bg-cream" : "border-stone bg-panel"}`}
+            className={`group flex h-11 shrink-0 items-center gap-2.5 rounded-pill border pr-3 pl-4 ${isHidingLinkedIn ? "border-cream bg-cream" : "border-stone bg-panel"}`}
           >
             <Image
               src={linkedInLogo}
@@ -276,9 +276,9 @@ export function FilterBar({
             Tanpa LinkedIn
             <span
               aria-hidden
-              className={`flex w-[42px] rounded-pill p-[3px] ${isHidingLinkedIn ? "justify-end bg-ink" : "bg-stone-dark"}`}
+              className={`switch flex w-[42px] rounded-pill p-[3px] ${isHidingLinkedIn ? "bg-ink before:grow" : "bg-stone-dark"}`}
             >
-              <span className="size-[18px] rounded-full bg-panel" />
+              <span className="h-[18px] w-[18px] rounded-full bg-panel transition-[width] duration-press ease-out motion-safe:group-active:w-[25px]" />
             </span>
           </Link>
         </div>

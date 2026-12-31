@@ -1,5 +1,6 @@
 import { Fragment, type ReactNode } from "react";
 import { CompanyLogo } from "@/components/company-logo";
+import { Count } from "@/components/count";
 import { NO_NEWS_DAYS, type Status, splitStage } from "@/lib/application-stage";
 import type { BoardApplication } from "./application-card";
 
@@ -118,7 +119,9 @@ function Line({
     <div className="flex h-[26px] items-center gap-1.5 whitespace-nowrap md:gap-2">
       <p>
         <span className="font-bold">{label}</span>{" "}
-        <span className="text-ink-muted md:ml-1">{count}</span>
+        <span className="text-ink-muted md:ml-1">
+          <Count value={count} />
+        </span>
       </p>
       {children}
     </div>
@@ -291,14 +294,28 @@ export function Journey({
   return (
     <section className="mt-6 rounded-card border border-line bg-panel px-5 pt-[26px] pb-7 lg:px-7">
       <h2 className="text-subtitle">
-        Perjalanan {applications.length || ""} lamaranmu
+        Perjalanan{" "}
+        {applications.length > 0 && <Count value={applications.length} />}{" "}
+        lamaranmu
       </h2>
       <p className="mt-1 text-ink-muted">
-        {applications.length === 0
-          ? "Diagramnya muncul setelah kamu menandai lamaran pertama."
-          : replies.length === 0
-            ? "Belum ada yang dibalas."
-            : `${replies.length} sudah dibalas, rata-rata ${averageDays ? `${averageDays} hari setelah melamar` : "di hari yang sama"}.`}
+        {applications.length === 0 &&
+          "Diagramnya muncul setelah kamu menandai lamaran pertama."}
+        {applications.length > 0 &&
+          replies.length === 0 &&
+          "Belum ada yang dibalas."}
+        {replies.length > 0 && (
+          <>
+            <Count value={replies.length} /> sudah dibalas, rata-rata{" "}
+            {averageDays ? (
+              <>
+                <Count value={averageDays} /> hari setelah melamar.
+              </>
+            ) : (
+              "di hari yang sama."
+            )}
+          </>
+        )}
       </p>
       {applications.length > 0 && <Diagram applications={applications} />}
     </section>

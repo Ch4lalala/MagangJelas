@@ -38,18 +38,20 @@ export function FilterMenu({
         {value && (
           <strong className="max-w-60 truncate font-bold">{value}</strong>
         )}
-        <IconChevronDown size={18} aria-hidden />
+        <IconChevronDown size={18} aria-hidden className="dropdown-arrow" />
       </button>
       <div
         id={id}
         popover="auto"
-        className={`w-[290px] max-w-[calc(100vw-2rem)] overflow-y-auto rounded-card border border-stone bg-panel p-2 text-ink shadow-[0_8px_24px] shadow-ink/14 supports-[position-area:bottom]:inset-auto supports-[position-area:bottom]:m-0 supports-[position-area:bottom]:my-2 supports-[position-area:bottom]:mr-4 supports-[position-area:bottom]:max-h-[max(15rem,100%-1rem)] supports-[position-area:bottom]:[position-area:bottom_span-right] supports-[position-area:bottom]:[position-try-fallbacks:flip-inline,flip-block] ${className}`}
+        className={`dropdown w-[290px] max-w-[calc(100vw-2rem)] supports-[position-area:bottom]:inset-auto supports-[position-area:bottom]:m-0 supports-[position-area:bottom]:my-2 supports-[position-area:bottom]:mr-4 supports-[position-area:bottom]:max-h-[max(15rem,100%-1rem)] supports-[position-area:bottom]:[position-area:bottom_span-right] supports-[position-area:bottom]:[position-try-fallbacks:flip-inline,flip-block] ${className}`}
       >
-        <div className="flex justify-between border-line border-b px-3 pt-2 pb-3 font-bold text-ink-muted text-small">
-          <p>{label}</p>
-          {resetLink}
+        <div className="rounded-card border border-stone bg-panel p-2 text-ink shadow-[0_8px_24px] shadow-ink/14">
+          <div className="flex justify-between border-line border-b px-3 pt-2 pb-3 font-bold text-ink-muted text-small">
+            <p>{label}</p>
+            {resetLink}
+          </div>
+          {children}
         </div>
-        {children}
       </div>
     </div>
   );
