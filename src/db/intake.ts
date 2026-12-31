@@ -136,10 +136,15 @@ export async function skipPosting(source: string, reason: string) {
     .onConflictDoNothing();
 }
 
-// Nomor atau alamat yang sudah pernah dibaca, jadi tidak perlu dibaca AI lagi
+// Nomor atau alamat yang sudah pernah dibaca, jadi tidak perlu dibaca AI lagi, beserta alasannya dibuang
 export async function listKnownPostings() {
   const [skipped, saved] = await Promise.all([
-    db.select({ source: skippedPostings.source }).from(skippedPostings),
+    db
+      .select({
+        source: skippedPostings.source,
+        reason: skippedPostings.reason,
+      })
+      .from(skippedPostings),
     db
       .select({
         sourceName: jobs.sourceName,
@@ -148,13 +153,13 @@ export async function listKnownPostings() {
       })
       .from(jobs),
   ]);
-  return new Set([
-    ...skipped.map(({ source }) => source),
-    ...saved.flatMap(({ sourceName, sourceUrl, sourceJobId }) => [
-      sourceUrl,
-      sourceJobId,
-      `${sourceName}:${sourceJobId}`,
-    ]),
+  return new Map<string, string | null>([
+    ...skipped.map(({ source, reason }) => [source, reason] as const),
+    ...saved.flatMap(({ sourceName, sourceUrl, sourceJobId }) =>
+      [sourceUrl, sourceJobId, `${sourceName}:${sourceJobId}`].map(
+        (source) => [source, null] as const,
+      ),
+    ),
   ]);
 }
 

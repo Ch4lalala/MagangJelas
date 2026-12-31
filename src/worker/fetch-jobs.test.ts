@@ -6,7 +6,7 @@ import { fetchJobs } from "./fetch-jobs.ts";
 
 vi.mock("../db/intake.ts", async (original) => ({
   ...(await original<typeof intake>()),
-  listKnownPostings: async () => new Set<string>(),
+  listKnownPostings: vi.fn(async () => new Map<string, string | null>()),
   listTitles: async () => [],
   listLiveJobs: vi.fn(async () => []),
   listDueOfficialSearches: async () => [],
@@ -192,6 +192,7 @@ test.each([
   ["karier.lumbung.example", "", "nama situs utamanya", "Lumbung Indonesia"],
   ["penyewa.lumbung.example", "", "dicatat", undefined],
   ["jobs.lever.co", "", "dicatat", undefined],
+  ["jobs.eu.lever.co", "", "dicatat", undefined],
   ["jobs.ashbyhq.com", "", "dicatat", undefined],
   ["jobs.smartrecruiters.com", "", "dicatat", undefined],
   ["careers.smartrecruiters.com", "", "dicatat", undefined],
@@ -318,6 +319,58 @@ test("lowongan di satu situs karier luar tetap milik perusahaan yang menautkanny
     { name: "PT Pemilik", websiteUrl: `http://pemilik.example:${port}/` },
   ]);
 });
+
+test.each([
+  ["sudah dikenal", "satunama.example/magang-web", "Magang Web", undefined],
+  ["dikenal dan sudah tutup", "satunama.example/", "Magang Web", undefined],
+  ["bukan halaman lowongan", "satunama.example/", "Magang Web", "Artikel"],
+  ["dikenal dan dialihkan", "artikel.example/ke/1", "Magang Web", undefined],
+  ["dialihkan lalu hilang", "artikel.example/ke/2", "Magang Web", undefined],
+  ["sedang mati", "satunama.example/mati", "Magang Web", undefined],
+  ["bukan IT", "satunama.example/magang-web", "Accounting Intern", undefined],
+  ["ke situs yang sama", "polos.example/magang-lain", "Magang", "Artikel"],
+  ["ke halamannya sendiri", "artikel.example/magang-1", "Magang", "Artikel"],
+  ["dialihkan ke situs yang sama", "pendek.example/1", "Magang", "Artikel"],
+])(
+  "lowongan tanpa nama di artikel yang tautan lainnya %s",
+  async (state, other, text, name) => {
+    vi.mocked(intake.listCompanies).mockResolvedValue([]);
+    vi.mocked(intake.takeFromDailyLimit)
+      .mockResolvedValueOnce(1)
+      .mockResolvedValue(null);
+    vi.stubEnv("BRAVE_SEARCH_API_KEY", "uji");
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    const at = (address: string) =>
+      `http://${address.replace("/", `:${port}/`)}`;
+    if (state !== "sedang mati" && state !== "bukan IT") {
+      vi.mocked(intake.listKnownPostings).mockResolvedValueOnce(
+        new Map([
+          [
+            at(other),
+            state === "bukan halaman lowongan" ? state : "tidak dibayar",
+          ],
+        ]),
+      );
+    }
+    pages["artikel.example/daftar"] =
+      `<meta property="og:site_name" content="Artikel"><main><h1>Info</h1><p>${work.repeat(8)}</p>
+      <a href="${at(other)}">${text}</a><a href="${at("polos.example/magang-web")}">Magang React</a></main>`;
+    redirects["artikel.example/ke/1"] = at("satunama.example/magang-web");
+    redirects["artikel.example/ke/2"] = at("satunama.example/mati");
+    redirects["pendek.example/1"] = at("polos.example/magang-lain");
+    brokenPages.add("satunama.example/mati");
+    vi.stubGlobal("fetch", async () =>
+      Response.json({
+        web: { results: [{ url: at("artikel.example/daftar") }] },
+      }),
+    );
+    await run();
+    brokenPages.clear();
+    expect(
+      vi.mocked(intake.addFoundJob).mock.calls.map(([job]) => job.company.name),
+    ).toEqual(name ? [name] : []);
+  },
+);
 
 test("perusahaan pantauan yang alamatnya memuat kata loker tetap dibaca", async () => {
   const careersUrl = `http://blokermedia.example:${port}/magang-web`;

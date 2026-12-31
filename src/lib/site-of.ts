@@ -3,6 +3,7 @@ const sharedByFolder = [
   "boards.greenhouse.io",
   "job-boards.greenhouse.io",
   "jobs.lever.co",
+  "jobs.eu.lever.co",
   "jobs.ashbyhq.com",
   "apply.workable.com",
   "careers.smartrecruiters.com",
