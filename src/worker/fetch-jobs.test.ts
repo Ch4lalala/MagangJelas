@@ -6,7 +6,7 @@ import { fetchJobs } from "./fetch-jobs.ts";
 
 vi.mock("../db/intake.ts", async (original) => ({
   ...(await original<typeof intake>()),
-  listKnownPostings: vi.fn(async () => new Map<string, string | null>()),
+  listKnownPostings: async () => new Set<string>(),
   listTitles: async () => [],
   listLiveJobs: vi.fn(async () => []),
   listDueOfficialSearches: async () => [],
@@ -299,76 +299,32 @@ test("satu halaman yang menautkan lowongan beberapa perusahaan dicatat atas nama
   ]);
 });
 
-test("lowongan di satu situs karier luar tetap milik perusahaan yang menautkannya", async () => {
-  vi.mocked(intake.listCompanies).mockResolvedValue([]);
-  vi.mocked(intake.takeFromDailyLimit)
-    .mockResolvedValueOnce(1)
-    .mockResolvedValue(null);
-  vi.stubEnv("BRAVE_SEARCH_API_KEY", "uji");
-  pages["pemilik.example/daftar"] =
-    `<meta property="og:site_name" content="PT Pemilik"><main><h1>Karier</h1><p>${work.repeat(8)}</p><a href="http://layanan.example:${port}/magang-web">React Web Intern</a></main>`;
-  vi.stubGlobal("fetch", async () =>
-    Response.json({
-      web: { results: [{ url: `http://pemilik.example:${port}/daftar` }] },
-    }),
-  );
-  await run();
-  expect(
-    vi.mocked(intake.addFoundJob).mock.calls.map(([{ company }]) => company),
-  ).toMatchObject([
-    { name: "PT Pemilik", websiteUrl: `http://pemilik.example:${port}/` },
-  ]);
-});
-
 test.each([
-  ["sudah dikenal", "satunama.example/magang-web", "Magang Web", undefined],
-  ["dikenal dan sudah tutup", "satunama.example/", "Magang Web", undefined],
-  ["bukan halaman lowongan", "satunama.example/", "Magang Web", "Artikel"],
-  ["dikenal dan dialihkan", "artikel.example/ke/1", "Magang Web", undefined],
-  ["dialihkan lalu hilang", "artikel.example/ke/2", "Magang Web", undefined],
-  ["sedang mati", "satunama.example/mati", "Magang Web", undefined],
-  ["bukan IT", "satunama.example/magang-web", "Accounting Intern", undefined],
-  ["ke situs yang sama", "polos.example/magang-lain", "Magang", "Artikel"],
-  ["ke halamannya sendiri", "artikel.example/magang-1", "Magang", "Artikel"],
-  ["dialihkan ke situs yang sama", "pendek.example/1", "Magang", "Artikel"],
+  ["yang menulis nama", "PT Pemasang", ["PT Pemasang"]],
+  ["tanpa nama", "", []],
+  ["yang hanya menulis alamatnya", "www.layanan.example", []],
 ])(
-  "lowongan tanpa nama di artikel yang tautan lainnya %s",
-  async (state, other, text, name) => {
+  "lowongan di situs lain %s tidak memakai nama halaman yang menautkannya",
+  async (_, siteName, names) => {
     vi.mocked(intake.listCompanies).mockResolvedValue([]);
     vi.mocked(intake.takeFromDailyLimit)
       .mockResolvedValueOnce(1)
       .mockResolvedValue(null);
     vi.stubEnv("BRAVE_SEARCH_API_KEY", "uji");
-    vi.spyOn(console, "warn").mockImplementation(() => {});
-    const at = (address: string) =>
-      `http://${address.replace("/", `:${port}/`)}`;
-    if (state !== "sedang mati" && state !== "bukan IT") {
-      vi.mocked(intake.listKnownPostings).mockResolvedValueOnce(
-        new Map([
-          [
-            at(other),
-            state === "bukan halaman lowongan" ? state : "tidak dibayar",
-          ],
-        ]),
-      );
-    }
     pages["artikel.example/daftar"] =
-      `<meta property="og:site_name" content="Artikel"><main><h1>Info</h1><p>${work.repeat(8)}</p>
-      <a href="${at(other)}">${text}</a><a href="${at("polos.example/magang-web")}">Magang React</a></main>`;
-    redirects["artikel.example/ke/1"] = at("satunama.example/magang-web");
-    redirects["artikel.example/ke/2"] = at("satunama.example/mati");
-    redirects["pendek.example/1"] = at("polos.example/magang-lain");
-    brokenPages.add("satunama.example/mati");
+      `<meta property="og:site_name" content="Artikel"><main><h1>Info</h1><p>${work.repeat(8)}</p><a href="http://layanan.example:${port}/magang-web">React Web Intern</a></main>`;
+    pages["layanan.example/magang-web"] =
+      `<meta property="og:site_name" content="${siteName}"><main><h1>React Web Intern</h1><p>${work.repeat(8)}</p></main>`;
     vi.stubGlobal("fetch", async () =>
       Response.json({
-        web: { results: [{ url: at("artikel.example/daftar") }] },
+        web: { results: [{ url: `http://artikel.example:${port}/daftar` }] },
       }),
     );
     await run();
-    brokenPages.clear();
+    delete pages["layanan.example/magang-web"];
     expect(
       vi.mocked(intake.addFoundJob).mock.calls.map(([job]) => job.company.name),
-    ).toEqual(name ? [name] : []);
+    ).toEqual(names);
   },
 );
 

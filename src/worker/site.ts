@@ -23,14 +23,11 @@ type Reason = "forbidden" | "unreadable" | "gone" | "skipped";
 
 export class SiteError extends Error {
   reason: Reason;
-  // Alamat akhirnya sesudah pengalihan, kalau halamannya sempat menjawab
-  url?: string;
 
-  constructor(reason: Reason, message: string, url?: string) {
+  constructor(reason: Reason, message: string) {
     super(message);
     this.name = "SiteError";
     this.reason = reason;
-    this.url = url;
   }
 }
 
@@ -226,12 +223,12 @@ export function createSiteReader({
 
   async function open(address: string, kind: Kind) {
     const answer = await follow(address, checkRobots, kind);
-    const { status, url } = answer;
+    const { status } = answer;
     if (status === 404 || status === 410) {
-      throw new SiteError("gone", `halamannya menjawab ${status}`, url);
+      throw new SiteError("gone", `halamannya menjawab ${status}`);
     }
     if (status !== 200) {
-      throw new SiteError("unreadable", `halamannya menjawab ${status}`, url);
+      throw new SiteError("unreadable", `halamannya menjawab ${status}`);
     }
     return answer;
   }

@@ -65,7 +65,6 @@ import {
 
 type Company = typeof companies.$inferSelect;
 
-const NOT_A_POSTING = "bukan halaman lowongan";
 const MAX_PAGES_PER_COMPANY = 30;
 const MAX_PAGES_PER_NEW_SITE = 10;
 const MAX_OFFICIAL_PAGES = 3;
@@ -197,7 +196,7 @@ export async function fetchJobs(
   });
 
   async function skip(source: string, reason: string) {
-    known.set(source, reason);
+    known.add(source);
     await skipPosting(source, reason);
     return reason;
   }
@@ -270,7 +269,7 @@ export async function fetchJobs(
     );
     if (outcome === "blocked") return skip(source, "perusahaannya diblokir");
     if (outcome === "duplicate") return skip(source, "dobel");
-    known.set(source, null);
+    known.add(source);
     if (posting.logoUrl) {
       postingLogos.set(fullSiteOf(posting.url), posting.logoUrl);
     }
@@ -294,19 +293,18 @@ export async function fetchJobs(
     }
 
     let opened = 0;
-    const unread: string[] = [];
     for (const link of links) {
       if (seen.has(link.url)) continue;
       seen.add(link.url);
-      if (isSkippedSite(link.url) || !accepts(link)) continue;
       if (
         known.has(link.url) ||
+        isSkippedSite(link.url) ||
         isOtherField(link.text) ||
-        opened === maxPages
+        !accepts(link)
       ) {
-        if (known.get(link.url) !== NOT_A_POSTING) unread.push(link.url);
         continue;
       }
+      if (opened === maxPages) break;
       opened++;
       try {
         const sub = await open(link.url);
@@ -329,12 +327,11 @@ export async function fetchJobs(
           const owner = withoutContent(sub);
           postings.push(...found.map((posting) => ({ posting, page: owner })));
         } else if (!isGenericTitle(link.text)) {
-          await skip(link.url, NOT_A_POSTING);
+          await skip(link.url, "bukan lowongan magang");
         }
       } catch (error) {
         const reason = reasonOf(error);
         if (!reason) throw error;
-        unread.push(link.url);
         console.warn(
           `${fullSiteOf(link.url)}: satu halaman dilewati, ${reason}`,
         );
@@ -345,7 +342,7 @@ export async function fetchJobs(
     const kept = withIds(postings).filter(
       ({ sourceJobId }) => known.has(sourceJobId) || ++fresh <= maxPages,
     );
-    return { postings: kept, seen, unread };
+    return { postings: kept, seen };
   }
 
   // Beberapa lowongan bisa ditulis di satu halaman yang sama
@@ -454,10 +451,7 @@ export async function fetchJobs(
   async function readNewSite(address: string, tally: Tally) {
     const page = await open(address);
     const home = await checkTerms(page);
-    const { postings, unread } = await collectPostings(
-      page,
-      MAX_PAGES_PER_NEW_SITE,
-    );
+    const { postings } = await collectPostings(page, MAX_PAGES_PER_NEW_SITE);
     const employers = new Set(
       postings.flatMap(({ posting }) => posting.companyName ?? []),
     );
@@ -465,35 +459,9 @@ export async function fetchJobs(
       tally.add("situs loker lain");
       return;
     }
-    // Satu situs lain bisa jadi situs karier milik perusahaan ini. Lebih dari satu berarti perusahaannya berbeda-beda
-    const isElsewhere = (other: { url: string }) =>
-      !hasSameOwner(other.url, page.url);
-    const otherSites = new Set(
-      postings
-        .filter((found) => isElsewhere(found.page))
-        .map((found) => fullSiteOf(found.page.url)),
-    );
-    // Tautan yang tidak terbaca hari ini ikut dihitung, supaya pemiliknya tidak berubah saat dicoba lagi
-    for (const url of unread) {
-      if (otherSites.size !== 1) break;
-      if (otherSites.has(fullSiteOf(url))) continue;
-      const target = await open(url).catch((error) => {
-        if (error instanceof SiteError) return { url: error.url ?? url };
-        throw error;
-      });
-      // Lowongan yang sudah tutup sering dialihkan ke daftarnya, jadi yang dikenal tidak dinilai lagi
-      const isPosting =
-        !("postings" in target) ||
-        known.has(url) ||
-        target.postings.length > 0 ||
-        target.asSinglePosting();
-      if (isPosting && isElsewhere(target)) {
-        otherSites.add(fullSiteOf(target.url));
-      }
-    }
-    const hasManyOwners = otherSites.size > 1;
     for (const { posting, sourceJobId, page: source } of postings) {
-      const isOthers = hasManyOwners && isElsewhere(source);
+      // Yang menautkannya bisa artikel, jadi namanya tidak dipakai untuk lowongan di situs lain
+      const isOthers = !hasSameOwner(source.url, page.url);
       let sourceHome = home;
       if (isOthers) {
         try {
@@ -545,7 +513,7 @@ export async function fetchJobs(
         const page = await open(address.href);
         await checkTerms(page);
         const name = page.siteName ?? nameInTitle(page);
-        if (name) return name;
+        if (name && !isAddress(name, url)) return name;
       } catch (error) {
         if (!(error instanceof SiteError)) throw error;
         if (error.reason === "unreadable") return undefined;
@@ -563,12 +531,13 @@ export async function fetchJobs(
     const careers = (home && careersLink(home)) ?? careersLink(page);
     return {
       name:
-        posting.companyName ??
-        aiName ??
-        page.siteName ??
-        home?.siteName ??
-        nameInTitle(page) ??
-        null,
+        [
+          posting.companyName,
+          aiName,
+          page.siteName,
+          home?.siteName,
+          nameInTitle(page),
+        ].find((name) => name && !isAddress(name, page.url)) ?? null,
       websiteUrl: homeOf(page.url),
       careersUrl: careers?.url ?? page.url,
     };
@@ -919,6 +888,12 @@ function homeOf(address: string) {
   const [, folder = ""] = fullSiteOf(address).split("/");
   return new URL(`/${folder}`, address).href;
 }
+
+// Sebagian situs menulis alamatnya sendiri sebagai nama
+const isAddress = (name: string, url: string) =>
+  [fullSiteOf(url), siteOf(url)].includes(
+    name.toLowerCase().replace(/^(https?:\/\/)?(www\.)?|\/$/g, ""),
+  );
 
 // Judul tab juga memuat kota atau nama bagian, jadi hanya yang sama dengan alamatnya yang dipakai
 function nameInTitle({ title, url }: ReadPage) {
