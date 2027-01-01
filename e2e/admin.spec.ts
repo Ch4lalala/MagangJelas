@@ -344,22 +344,31 @@ test("logo bisa diganti dari antrean", async ({ page }) => {
   const job = await insertJob("Ganti");
   await signIn(page);
   await page.goto(`/admin?lowongan=${job.id}`);
-  await page.getByRole("link", { name: "Ganti logo" }).click();
-  await page.getByLabel(/^Logo/).setInputFiles({
-    name: "logo.svg",
-    mimeType: "image/svg+xml",
-    buffer: Buffer.from(
-      '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24"><circle cx="12" cy="12" r="9" fill="#0a5"/></svg>',
-    ),
-  });
-  await page.getByRole("button", { name: "Simpan" }).click();
-  await expect(page).toHaveURL(`/admin?lowongan=${job.id}`);
-  const [saved] = await db
-    .select()
-    .from(companies)
-    .where(eq(companies.id, job.companyId));
-  const image = await page.request.get(saved.logoPath ?? "");
+  const replaceLogo = async (color: string) => {
+    await page.getByRole("link", { name: "Ganti logo" }).click();
+    await page.getByLabel(/^Logo/).setInputFiles({
+      name: "logo.svg",
+      mimeType: "image/svg+xml",
+      buffer: Buffer.from(
+        `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24"><circle cx="12" cy="12" r="9" fill="${color}"/></svg>`,
+      ),
+    });
+    await page.getByRole("button", { name: "Simpan" }).click();
+    await expect(page).toHaveURL(`/admin?lowongan=${job.id}`);
+    const [{ logoPath }] = await db
+      .select()
+      .from(companies)
+      .where(eq(companies.id, job.companyId));
+    // Alamatnya ikut isi gambarnya, jadi simpanan lama tidak pernah terpakai
+    await expect(page.locator(`main img[src="${logoPath}"]`)).toBeVisible();
+    return logoPath ?? "";
+  };
+  const first = await replaceLogo("#0a5");
+  const second = await replaceLogo("#a05");
+  expect(second).not.toBe(first);
+  const image = await page.request.get(second);
   expect(image.headers()).toMatchObject({
+    "cache-control": "public, max-age=31536000, immutable",
     "content-type": "image/webp",
     "x-content-type-options": "nosniff",
   });

@@ -22,6 +22,8 @@ const nextConfig: NextConfig = {
     },
   ],
   output: "standalone",
+  // Logonya sudah WebP kecil. Cloudflare tidak menyimpan /_next/image, tetapi menyimpan filenya langsung
+  images: { unoptimized: true },
   // Tanpa ini, `next dev` menulis sendiri ke AGENTS.md
   agentRules: false,
   experimental: { agentUpgrade: false },
