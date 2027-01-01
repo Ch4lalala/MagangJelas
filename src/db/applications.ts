@@ -1,14 +1,4 @@
-import {
-  and,
-  asc,
-  eq,
-  gte,
-  isNotNull,
-  isNull,
-  lte,
-  or,
-  sql,
-} from "drizzle-orm";
+import { and, asc, eq, isNotNull, isNull, lte, or, sql } from "drizzle-orm";
 import { type Stage, splitStage, stageOf } from "../lib/application-stage.ts";
 import { db } from "./index.ts";
 import { getPublishedJob } from "./jobs.ts";
@@ -80,7 +70,7 @@ export function listApplications(userId: string) {
 }
 
 // Tanggal melamar ada di lamarannya sendiri, jadi tidak ikut di sini
-export const listActivityEvents = (userId: string, since: Date) =>
+export const listActivityEvents = (userId: string) =>
   db
     .select({
       ...boardColumns,
@@ -103,7 +93,6 @@ export const listActivityEvents = (userId: string, since: Date) =>
     .where(
       and(
         eq(activityEvents.userId, userId),
-        gte(activityEvents.createdAt, since),
         // Riwayat status ikut hilang bersama lamaran yang dihapus
         or(eq(activityEvents.kind, "saved"), isNotNull(applications.id)),
       ),

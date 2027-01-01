@@ -264,7 +264,7 @@ Mulai langkah ini, "Lamar sekarang" butuh akun.
 
 **Desain di Figma**
 
-- Layar: [lamaran-aktivitas-hover](https://www.figma.com/design/JaJdVP2POYghJX4Z9OGVMG?node-id=76-6246), [lamaran-aktivitas-rincian](https://www.figma.com/design/JaJdVP2POYghJX4Z9OGVMG?node-id=76-6814)
+- Layar: [lamaran-aktivitas-hover](https://www.figma.com/design/JaJdVP2POYghJX4Z9OGVMG?node-id=76-6246), [lamaran-aktivitas-rincian](https://www.figma.com/design/JaJdVP2POYghJX4Z9OGVMG?node-id=76-6814), [lamaran-aktivitas-tahun](https://www.figma.com/design/JaJdVP2POYghJX4Z9OGVMG?node-id=186-9567)
 - Bagian: [Aktivitas harian](https://www.figma.com/design/JaJdVP2POYghJX4Z9OGVMG?node-id=36-2980), [Perjalanan lamaran](https://www.figma.com/design/JaJdVP2POYghJX4Z9OGVMG?node-id=37-3233)
 
 **Buktikan:** hitung sendiri dari data contoh, lalu bandingkan angkanya dengan layar. Ubah status pukul 23.30 dan 00.30 WIB, keduanya masuk hari yang benar.

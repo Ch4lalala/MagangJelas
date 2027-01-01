@@ -6,7 +6,7 @@ import { listActivityEvents, listApplications } from "@/db/applications";
 import { stageOf } from "@/lib/application-stage";
 import { getSession } from "@/lib/auth";
 import { shortDateText } from "@/lib/job-text";
-import { addDays, dateInWib, daysBetween } from "@/lib/wib";
+import { dateInWib, daysBetween } from "@/lib/wib";
 import { ActivityGrid } from "./activity";
 import { Board } from "./board";
 import { Journey } from "./journey";
@@ -15,11 +15,9 @@ export const metadata: Metadata = { title: "Lamaran saya" };
 
 async function Applications({ userId }: { userId: string }) {
   const today = dateInWib(new Date());
-  const daysSinceMonday = (new Date(today).getUTCDay() + 6) % 7;
-  const firstDay = addDays(today, -daysSinceMonday - 52 * 7);
   const [rows, events] = await Promise.all([
     listApplications(userId),
-    listActivityEvents(userId, new Date(`${firstDay}T00:00:00+07:00`)),
+    listActivityEvents(userId),
   ]);
   const applications = rows.map(
     ({
@@ -46,26 +44,24 @@ async function Applications({ userId }: { userId: string }) {
     },
   );
   const activities = [
-    ...applications
-      .filter(({ appliedOn }) => appliedOn >= firstDay)
-      .map(
-        ({
-          slug,
-          title,
-          companyName,
-          companyLogoPath,
-          isPublished,
-          appliedOn,
-        }) => ({
-          kind: "applied" as const,
-          date: appliedOn,
-          slug,
-          title,
-          companyName,
-          companyLogoPath,
-          isPublished,
-        }),
-      ),
+    ...applications.map(
+      ({
+        slug,
+        title,
+        companyName,
+        companyLogoPath,
+        isPublished,
+        appliedOn,
+      }) => ({
+        kind: "applied" as const,
+        date: appliedOn,
+        slug,
+        title,
+        companyName,
+        companyLogoPath,
+        isPublished,
+      }),
+    ),
     ...events.map(({ createdAt, ...event }) => ({
       ...event,
       date: dateInWib(createdAt),
@@ -75,7 +71,7 @@ async function Applications({ userId }: { userId: string }) {
   return (
     <>
       <Board applications={applications} />
-      <ActivityGrid firstDay={firstDay} today={today} activities={activities} />
+      <ActivityGrid today={today} activities={activities} />
       <Journey applications={applications} />
     </>
   );

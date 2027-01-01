@@ -2,16 +2,25 @@
 
 import {
   IconBookmark,
+  IconCheck,
   IconChecklist,
+  IconChevronDown,
   IconLayoutKanban,
   IconX,
 } from "@tabler/icons-react";
 import Link from "next/link";
-import { Fragment, type KeyboardEvent, useRef, useState } from "react";
+import {
+  Fragment,
+  type KeyboardEvent,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
 import { CompanyLogo } from "@/components/company-logo";
+import { rowOf, weeksOf, yearsWith } from "@/lib/activity-year";
 import { type Stage, stageText } from "@/lib/application-stage";
 import { dateText } from "@/lib/job-text";
-import { addDays, daysBetween } from "@/lib/wib";
+import { addDays } from "@/lib/wib";
 
 export type Activity = {
   kind: "saved" | "applied" | "status_changed";
@@ -163,31 +172,94 @@ function DayDetail({
   );
 }
 
+function YearMenu({
+  years,
+  year,
+  onChange,
+}: {
+  years: string[];
+  year: string;
+  onChange: (year: string) => void;
+}) {
+  const menu = useRef<HTMLDivElement>(null);
+
+  return (
+    <div>
+      <button
+        type="button"
+        popoverTarget="tahun-aktivitas"
+        aria-label={`Tahun aktivitas: ${year}`}
+        className="relative flex h-[34px] cursor-pointer items-center gap-1.5 rounded-pill border border-stone pr-2.5 pl-3.5 font-bold after:absolute after:inset-x-0 after:-inset-y-[6px] has-[+:popover-open]:border-ink"
+      >
+        {year}
+        <IconChevronDown size={18} aria-hidden className="dropdown-arrow" />
+      </button>
+      <div
+        ref={menu}
+        id="tahun-aktivitas"
+        popover="auto"
+        className="dropdown w-[140px] supports-[position-area:bottom]:inset-auto supports-[position-area:bottom]:m-0 supports-[position-area:bottom]:my-2 supports-[position-area:bottom]:max-h-[max(15rem,100%-1rem)] supports-[position-area:bottom]:[position-area:bottom_span-left] supports-[position-area:bottom]:[position-try-fallbacks:flip-block]"
+      >
+        <div className="rounded-card border border-stone bg-panel p-2 text-ink shadow-[0_8px_24px] shadow-ink/14">
+          {years.map((option) => (
+            <button
+              key={option}
+              type="button"
+              aria-current={option === year || undefined}
+              onClick={() => {
+                menu.current?.hidePopover();
+                onChange(option);
+              }}
+              className="flex w-full cursor-pointer items-center justify-between rounded-control py-[7px] pr-2.5 pl-3 hover:bg-page aria-[current]:bg-cream aria-[current]:font-bold pointer-coarse:py-2.5"
+            >
+              {option}
+              {option === year && <IconCheck size={18} aria-hidden />}
+            </button>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export function ActivityGrid({
-  firstDay,
   today,
   activities,
 }: {
-  firstDay: string;
   today: string;
   activities: Activity[];
 }) {
+  const years = yearsWith(
+    activities.map(({ date }) => date),
+    today,
+  );
+  const lastDayOf = (year: string) =>
+    year === today.slice(0, 4) ? today : `${year}-12-31`;
+  const [year, setYear] = useState(years[0]);
   const [selected, setSelected] = useState<string | null>(null);
+  const lastDay = lastDayOf(year);
   // Hanya satu kotak yang masuk urutan Tab, sisanya dicapai dengan panah
-  const [tabStop, setTabStop] = useState(today);
+  const [tabStop, setTabStop] = useState(lastDay);
+  const box = useRef<HTMLDivElement>(null);
   const grid = useRef<HTMLDivElement>(null);
+
+  // Di layar sempit, hari terakhirnya yang terlihat lebih dulu
+  useLayoutEffect(() => {
+    const day = grid.current?.querySelector<HTMLElement>(
+      `[data-date="${lastDay}"]`,
+    );
+    if (!box.current || !day) return;
+    box.current.scrollLeft =
+      day.offsetLeft + 3 * day.offsetWidth - box.current.clientWidth;
+  }, [lastDay]);
 
   const counts = new Map<string, number>();
   for (const { date } of activities) {
     counts.set(date, (counts.get(date) ?? 0) + 1);
   }
-  const weeks = Array.from(
-    { length: Math.ceil((daysBetween(firstDay, today) + 1) / 7) },
-    (_, week) =>
-      Array.from({ length: 7 }, (_, day) =>
-        addDays(firstDay, week * 7 + day),
-      ).filter((date) => date <= today),
-  );
+  const total = activities.filter(({ date }) => date.startsWith(year)).length;
+  const weeks = weeksOf(year);
+  const yearStyle = year === today.slice(0, 4) ? undefined : "numeric";
 
   const focusDay = (date: string) =>
     grid.current?.querySelector<HTMLElement>(`[data-date="${date}"]`)?.focus();
@@ -201,27 +273,29 @@ export function ActivityGrid({
 
   return (
     <section className="mt-6 flex flex-col gap-[18px] rounded-card border border-line bg-panel px-5 pt-6 pb-[22px] lg:px-7">
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
-        <h2 className="flex-1 basis-60 text-subtitle">
-          {activities.length
-            ? `${activities.length} aktivitas dalam setahun terakhir`
-            : "Belum ada aktivitas"}
+      <div className="flex min-h-[34px] items-center gap-4">
+        <h2 className="flex-1 text-subtitle">
+          {total
+            ? `${total} aktivitas di ${year}`
+            : `Belum ada aktivitas di ${year}`}
         </h2>
-        <p className="flex items-center gap-1 text-ink-muted text-small">
-          Sedikit
-          {levels.map((level) => (
-            <span
-              key={level}
-              aria-hidden
-              className={`size-[15px] rounded-[3px] ${level}`}
-            />
-          ))}
-          Banyak
-        </p>
+        {years.length > 1 && (
+          <YearMenu
+            years={years}
+            year={year}
+            onChange={(next) => {
+              setYear(next);
+              setSelected(null);
+              setTabStop(lastDayOf(next));
+            }}
+          />
+        )}
       </div>
-      {/* Dibalik supaya layar sempit mulai dari hari ini. Ruang di atasnya untuk
-          keterangan kotak, di kanannya untuk nama bulan terakhir */}
-      <div className="-mt-5 -mr-5 -mb-1 flex flex-row-reverse overflow-x-auto pt-5 pr-5 pb-1 text-ink-muted text-small">
+      {/* Ruang di atasnya untuk keterangan kotak, di kanannya untuk nama bulan terakhir */}
+      <div
+        ref={box}
+        className="relative -mt-5 -mr-5 -mb-1 overflow-x-auto pt-5 pr-5 pb-1 text-ink-muted text-small"
+      >
         {/* biome-ignore lint/a11y/useSemanticElements: kumpulan tombol, bukan isian formulir */}
         <div
           ref={grid}
@@ -231,7 +305,7 @@ export function ActivityGrid({
           style={{
             gridTemplateColumns: `max-content repeat(${weeks.length}, minmax(12px, 1fr))`,
           }}
-          className="grid w-full min-w-min shrink-0 grid-rows-[20px_repeat(7,auto)] gap-[clamp(3px,.25vw,6px)]"
+          className="grid w-full min-w-min grid-rows-[20px_repeat(7,auto)] gap-[clamp(3px,.25vw,6px)]"
         >
           <div
             aria-hidden
@@ -249,28 +323,37 @@ export function ActivityGrid({
                 style={{ gridColumn: index + 2 }}
                 className="row-start-1 w-0 whitespace-nowrap"
               >
-                {index > 0 &&
-                  monthOf(week[0]) !== monthOf(weeks[index - 1][0]) &&
+                {(index === 0 ||
+                  monthOf(week[0]) !== monthOf(weeks[index - 1][0])) &&
                   dateText(week[0]).split(" ")[1].slice(0, 3)}
               </p>
-              {week.map((date, day) => {
+              {week.map((date) => {
+                const place = {
+                  gridColumn: index + 2,
+                  gridRow: rowOf(date) + 2,
+                };
+                if (date > today) {
+                  return (
+                    <span
+                      key={date}
+                      style={place}
+                      className="aspect-square rounded-[3px] border border-line"
+                    />
+                  );
+                }
                 const count = counts.get(date) ?? 0;
                 const isSelected = date === selected;
-                const year =
-                  date.slice(0, 4) === today.slice(0, 4)
-                    ? undefined
-                    : "numeric";
                 return (
                   <button
                     key={date}
                     type="button"
                     data-date={date}
-                    aria-label={`${countText(count)} pada ${dateText(date, year)}`}
+                    aria-label={`${countText(count)} pada ${dateText(date, yearStyle)}`}
                     aria-expanded={isSelected}
                     tabIndex={date === tabStop ? 0 : -1}
                     onFocus={() => setTabStop(date)}
                     onClick={() => setSelected(isSelected ? null : date)}
-                    style={{ gridColumn: index + 2, gridRow: day + 2 }}
+                    style={place}
                     className={`relative aspect-square w-full cursor-pointer rounded-[3px] outline-ink after:pointer-events-none after:absolute after:bottom-[calc(100%+6px)] after:z-10 after:hidden after:whitespace-nowrap after:rounded-control after:bg-ink after:px-3 after:py-2 after:font-bold after:text-panel after:content-[attr(aria-label)] hover:outline-2 hover:after:block focus-visible:after:block ${levels[Math.min(count, 4)]} ${index < weeks.length / 2 ? "after:left-0" : "after:right-0"} ${isSelected ? "outline-2" : selected ? "not-hover:not-focus-visible:opacity-40" : ""}`}
                   />
                 );
@@ -279,11 +362,24 @@ export function ActivityGrid({
           ))}
         </div>
       </div>
-      <p className="text-ink-muted text-small">
-        {activities.length
-          ? "Yang dihitung: menyimpan lowongan, melamar, dan mengubah status. Klik satu kotak untuk melihat rinciannya."
-          : "Kotaknya terisi setiap kali kamu menyimpan lowongan, melamar, atau mengubah status."}
-      </p>
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-ink-muted text-small">
+        <p className="flex-1 basis-60">
+          {total
+            ? "Yang dihitung: menyimpan lowongan, melamar, dan mengubah status. Klik satu kotak untuk melihat rinciannya."
+            : "Kotaknya terisi setiap kali kamu menyimpan lowongan, melamar, atau mengubah status."}
+        </p>
+        <p className="flex items-center gap-1">
+          Sedikit
+          {levels.map((level) => (
+            <span
+              key={level}
+              aria-hidden
+              className={`size-[15px] rounded-[3px] ${level}`}
+            />
+          ))}
+          Banyak
+        </p>
+      </div>
       {selected && (
         <DayDetail
           date={selected}

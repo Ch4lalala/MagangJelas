@@ -185,6 +185,7 @@ Letak: `/lamaran`
 | 3.2 | [lamaran-tulis-catatan](https://www.figma.com/design/JaJdVP2POYghJX4Z9OGVMG?node-id=69-5926) |  |
 | 3.3 | [lamaran-aktivitas-hover](https://www.figma.com/design/JaJdVP2POYghJX4Z9OGVMG?node-id=76-6246) |  |
 | 3.3 | [lamaran-aktivitas-rincian](https://www.figma.com/design/JaJdVP2POYghJX4Z9OGVMG?node-id=76-6814) | Setelah kotak diklik |
+| 3.3 | [lamaran-aktivitas-tahun](https://www.figma.com/design/JaJdVP2POYghJX4Z9OGVMG?node-id=186-9567) | Dropdown tahun terbuka |
 | 3.2 | [kosong-lamaran](https://www.figma.com/design/JaJdVP2POYghJX4Z9OGVMG?node-id=89-7877) |  |
 | 3.2 | [belum-masuk-lamaran](https://www.figma.com/design/JaJdVP2POYghJX4Z9OGVMG?node-id=87-8120) |  |
 | 3.2 | [urungkan-lamaran](https://www.figma.com/design/JaJdVP2POYghJX4Z9OGVMG?node-id=95-7355) |  |
