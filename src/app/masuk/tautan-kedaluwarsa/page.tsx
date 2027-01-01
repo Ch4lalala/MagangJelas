@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { EmptyState } from "@/components/empty-state";
 import { loginQuery, readLoginTarget } from "@/lib/login-target";
-import { readTypedEmail } from "../email-cookie";
+import { readTypedEmail } from "../login-cookies";
 import { NewLinkForm } from "../login-form";
 
 export const metadata: Metadata = { title: "Tautan masuk sudah tidak berlaku" };

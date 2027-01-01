@@ -2,7 +2,7 @@
 
 import { eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
-import { cookies, headers } from "next/headers";
+import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { db } from "@/db";
@@ -12,7 +12,7 @@ import { logError } from "@/lib/log-error";
 import { takeLoginSlot } from "@/lib/login-limit";
 import { loginQuery, readLoginTarget } from "@/lib/login-target";
 import { senderNetwork } from "@/lib/network";
-import { EMAIL_COOKIE } from "./email-cookie";
+import { writeGoogleQuery, writeTypedEmail } from "./login-cookies";
 
 const emailField = z.string().trim().toLowerCase().pipe(z.email().max(254));
 // PostgreSQL menolak huruf NUL di dalam teks
@@ -50,12 +50,7 @@ export async function requestLink(_previous: unknown, form: FormData) {
   const result = await send(form);
   if (result.status !== "sent") return result;
 
-  (await cookies()).set(EMAIL_COOKIE, result.email, {
-    httpOnly: true,
-    sameSite: "lax",
-    secure: process.env.NODE_ENV === "production",
-    maxAge: 60 * 60,
-  });
+  await writeTypedEmail(result.email);
   redirect(`/masuk/cek-email${readQuery(form)}`);
 }
 
@@ -75,6 +70,7 @@ export async function startGoogleLogin(_previous: unknown, form: FormData) {
         errorCallbackURL: `/masuk${query}`,
       },
     }));
+    await writeGoogleQuery(query);
   } catch (error) {
     logError("Masuk dengan Google gagal dimulai", error);
   }

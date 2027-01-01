@@ -2,8 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { loginQuery, readLoginTarget } from "@/lib/login-target";
-import { readTypedEmail } from "../email-cookie";
 import { LoginCard } from "../login-card";
+import { readTypedEmail } from "../login-cookies";
 import { ResendForm } from "../login-form";
 
 export const metadata: Metadata = { title: "Cek emailmu" };

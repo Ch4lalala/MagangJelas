@@ -11,6 +11,7 @@ import {
   users,
   verifications,
 } from "../src/db/schema";
+import { signInAs } from "./sign-in";
 
 const adminEmail = process.env.ADMIN_EMAIL ?? "";
 const startedAt = new Date();
@@ -300,6 +301,27 @@ test("tujuan setelah masuk tidak bisa dipakai situs lain", async ({ page }) => {
       and(eq(savedJobs.userId, user.id), eq(savedJobs.jobId, job.id)),
     ),
   ).toBe(0);
+});
+
+test("jawaban Google yang datang dua kali tetap sampai ke tujuan", async ({
+  page,
+  context,
+  baseURL,
+}) => {
+  const callback = "/api/auth/callback/google?code=uji&state=sudah-dipakai";
+  await context.addCookies([
+    {
+      name: "login_query",
+      value: encodeURIComponent("?kembali=/tersimpan"),
+      url: baseURL,
+    },
+  ]);
+  await page.goto(callback);
+  await expect(page).toHaveURL(/\/masuk\?error=/);
+
+  await signInAs(context, newEmail());
+  await page.goto(callback);
+  await expect(page).toHaveURL("/tersimpan");
 });
 
 test("kirim ulang menunggu 30 detik dan memberi tahu kalau internet putus", async ({
