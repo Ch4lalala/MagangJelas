@@ -8,6 +8,7 @@ import { useSetMessage } from "@/components/messages";
 import { datedSections, emptyCvItem, itemText, joinNames } from "@/lib/profile";
 import type { cvItemErrors } from "@/lib/profile-form";
 import type { CvItem, CvResult } from "@/lib/read-cv";
+import { track } from "@/lib/track";
 import { saveCv } from "./actions";
 import { SkillForm } from "./choices";
 import { EditForm, EditPanel } from "./edit-panel";
@@ -102,11 +103,15 @@ function UploadForm({
     if (!file || isReading) return;
     setIsReading(true);
     setError("");
+    track("scan CV mulai");
     const result = await readFile(file, listedSkills);
     if (!isShown.current) return;
     setIsReading(false);
     if (typeof result === "string") setError(result);
-    else onRead(result);
+    else {
+      track("scan CV selesai");
+      onRead(result);
+    }
   }
 
   return (

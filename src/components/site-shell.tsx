@@ -8,6 +8,7 @@ import { MessagesProvider } from "./messages";
 import { PageArea } from "./page-area";
 import { SiteFooter } from "./site-footer";
 import { SiteMenu } from "./site-menu";
+import { VisitTracker } from "./visit-tracker";
 
 export async function SiteShell({ children }: { children: ReactNode }) {
   const user = await getUser();
@@ -20,6 +21,8 @@ export async function SiteShell({ children }: { children: ReactNode }) {
 
   return (
     <div className="flex min-h-dvh flex-col max-lg:pb-16 lg:flex-row">
+      {/* Di depan, supaya halamannya sudah dikenali saat isinya mulai mencatat */}
+      <VisitTracker isAdmin={user?.role === "admin"} />
       <SiteMenu />
       <div className="flex min-w-0 flex-1 flex-col">
         <MessagesProvider>

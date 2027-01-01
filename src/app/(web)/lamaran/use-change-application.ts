@@ -4,6 +4,7 @@ import { startTransition } from "react";
 import { isDone } from "@/components/is-done";
 import { useSetMessage } from "@/components/messages";
 import { type Stage, stageText } from "@/lib/application-stage";
+import { track } from "@/lib/track";
 import { type ApplicationChange, changeApplication } from "./actions";
 
 export type MarkedJob = {
@@ -51,6 +52,7 @@ export function useChangeApplication(moveCard?: MoveCard) {
       });
       return;
     }
+    if (isStage(kind)) track("status lamaran diubah");
     onDone?.();
     if (kind === "delete") {
       setMessage(slug, {

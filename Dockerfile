@@ -5,6 +5,8 @@ RUN npm ci
 
 FROM deps AS build
 COPY . .
+# Dipasang ke JavaScript halaman saat build, jadi tidak bisa diisi di server
+ARG NEXT_PUBLIC_POSTHOG_TOKEN
 RUN npm run build
 
 FROM node:24-trixie-slim AS web

@@ -25,6 +25,7 @@ jobs:
       DATABASE_URL: postgres://magangjelas:magangjelas@localhost:5432/magangjelas
       BETTER_AUTH_SECRET: hanya-untuk-tes-di-github-actions
       ADMIN_EMAIL: admin@uji.example
+      NEXT_PUBLIC_POSTHOG_TOKEN: phc_uji
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -59,6 +60,7 @@ jobs:
         with:
           target: ${{ matrix.target }}
           push: true
+          build-args: NEXT_PUBLIC_POSTHOG_TOKEN=${{ vars.NEXT_PUBLIC_POSTHOG_TOKEN }}
           tags: ghcr.io/ch4lalala/magangjelas-${{ matrix.target }}:${{ github.sha }}
           cache-from: type=gha,scope=${{ matrix.target }}
           cache-to: type=gha,scope=${{ matrix.target }},mode=max

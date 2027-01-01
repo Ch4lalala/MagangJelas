@@ -19,6 +19,7 @@ const contentPolicy = (nonce: string) =>
     "style-src 'self'",
     "style-src-attr 'unsafe-inline'",
     "img-src 'self' data: https://*.googleusercontent.com",
+    "connect-src 'self' https://*.posthog.com",
     "object-src 'none'",
     "base-uri 'none'",
     "form-action 'self' https://accounts.google.com",

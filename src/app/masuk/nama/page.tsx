@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
+import { VisitTracker } from "@/components/visit-tracker";
 import { getUser } from "@/lib/auth";
 import { loginQuery, readLoginTarget } from "@/lib/login-target";
 import { LoginCard } from "../login-card";
@@ -15,6 +16,7 @@ export default async function NamePage({
 
   return (
     <LoginCard title="Akunmu sudah jadi" text="Kami panggil kamu siapa?">
+      <VisitTracker />
       <NameForm query={loginQuery({ kembali })} />
     </LoginCard>
   );

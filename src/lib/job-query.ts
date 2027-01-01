@@ -28,7 +28,14 @@ export const choices = {
   loker: ["sembunyi"],
 };
 
-const groups = ["posisi", "mode", "kota", "tayang", "lama", "loker"] as const;
+export const groups = [
+  "posisi",
+  "mode",
+  "kota",
+  "tayang",
+  "lama",
+  "loker",
+] as const;
 export type FilterGroup = (typeof groups)[number];
 
 export type JobQuery = Record<FilterGroup, string[]> & {

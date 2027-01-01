@@ -51,6 +51,32 @@ const storedData = [
   },
 ];
 
+const usageData = [
+  {
+    name: "Yang dicatat",
+    use: "Halaman dan lowongan yang dibuka, pencarian dan saringan dipakai (nama saringannya saja), tombol lamar ditekan dan tujuannya (LinkedIn, web perusahaan, atau email), lowongan disimpan, lamaran ditandai, status lamaran diubah, alert dibuat, CV mulai dan selesai dibaca, serta akun baru dibuat",
+  },
+  {
+    name: "Yang tidak pernah dikirim",
+    use: "Nama, email, nomor akun, kata yang kamu cari, isi CV dan profil, serta catatan lamaranmu. Halaman masuk tidak dicatat sama sekali",
+  },
+  {
+    name: "Tanpa cookie",
+    use: "PostHog tidak menyimpan apa pun di perangkatmu. Alamat IP dan jenis browsermu hanya dipakai untuk membuat kode acak yang berganti setiap hari, lalu dibuang",
+  },
+];
+
+const DataList = ({ items }: { items: typeof storedData }) => (
+  <dl className="divide-y divide-line">
+    {items.map(({ name, use }) => (
+      <div key={name} className="flex flex-col gap-x-6 py-4 lg:flex-row">
+        <dt className="shrink-0 font-bold lg:w-100">{name}</dt>
+        <dd>{use}</dd>
+      </div>
+    ))}
+  </dl>
+);
+
 export default function PrivacyPage() {
   return (
     <InfoPage
@@ -59,14 +85,16 @@ export default function PrivacyPage() {
     >
       <section className={`${cardStyle} pt-7 pb-4`}>
         <h2 className="text-title">Data yang kami simpan</h2>
-        <dl className="divide-y divide-line">
-          {storedData.map(({ name, use }) => (
-            <div key={name} className="flex flex-col gap-x-6 py-4 lg:flex-row">
-              <dt className="shrink-0 font-bold lg:w-100">{name}</dt>
-              <dd>{use}</dd>
-            </div>
-          ))}
-        </dl>
+        <DataList items={storedData} />
+      </section>
+      <section className={`${cardStyle} pt-7 pb-4`}>
+        <h2 className="text-title">Cara kami menghitung pemakaian web</h2>
+        <p className="mt-2">
+          Kami memakai PostHog, yang menyimpan datanya di Uni Eropa, untuk tahu
+          bagian web mana yang dipakai. Catatannya tidak dihubungkan dengan
+          akunmu.
+        </p>
+        <DataList items={usageData} />
       </section>
       <div
         className={`${cardStyle} grid gap-x-10 gap-y-7 pt-7 pb-8 lg:grid-cols-2`}
@@ -78,7 +106,8 @@ export default function PrivacyPage() {
           perusahaan.
         </Explanation>
         <Explanation title="Layanan lain yang kami pakai">
-          Google untuk masuk ke akun, dan Resend untuk mengirim email.
+          Google untuk masuk ke akun, Resend untuk mengirim email, dan PostHog
+          untuk menghitung pemakaian web.
         </Explanation>
         <Explanation title="Menghapus data">
           Akun dan semua datanya bisa kamu hapus sendiri di{" "}

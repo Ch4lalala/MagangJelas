@@ -3,6 +3,7 @@
 import { IconBookmark, IconBookmarkFilled } from "@tabler/icons-react";
 import { usePathname, useSearchParams } from "next/navigation";
 import { useActionState, useRef } from "react";
+import { track } from "@/lib/track";
 import { isDone } from "./is-done";
 import { LoginLink } from "./login-dialog";
 import { useSetMessage } from "./messages";
@@ -33,7 +34,11 @@ export function SaveButton({
 
   async function saveNow(form: FormData) {
     setMessage(slug);
-    if (await isDone(save, form)) return;
+    if (await isDone(save, form)) {
+      // Urungkan hapus juga lewat sini, tetapi bukan simpan yang baru
+      if (!isSaved) track("lowongan disimpan");
+      return;
+    }
     setMessage(slug, {
       kind: "failed",
       text: "Lowongan gagal disimpan",

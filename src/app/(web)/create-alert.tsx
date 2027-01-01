@@ -8,6 +8,7 @@ import { LoginLink } from "@/components/login-dialog";
 import { openDialog } from "@/components/open-dialog";
 import { SidePanel } from "@/components/side-panel";
 import { type JobQuery, jobListHref } from "@/lib/job-query";
+import { track } from "@/lib/track";
 import {
   type AlertFormState,
   type ReplacedAlert,
@@ -64,7 +65,11 @@ async function sendFromBrowser(
   form: FormData,
 ): Promise<AlertFormState> {
   try {
-    return await sendAlertForm(previous, form);
+    const answer = await sendAlertForm(previous, form);
+    if (answer?.status === "created" || answer?.status === "replaced") {
+      track("alert dibuat");
+    }
+    return answer;
   } catch (error) {
     unstable_rethrow(error);
     return { ...previous, status: "failed", name: form.get("name") };

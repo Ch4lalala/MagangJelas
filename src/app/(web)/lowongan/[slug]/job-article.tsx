@@ -61,6 +61,7 @@ function EmailApply({
   return (
     <>
       <ApplyLink
+        via="email"
         href={gmailLink(address, subject)}
         target="_blank"
         rel="noopener"
@@ -71,6 +72,7 @@ function EmailApply({
       </ApplyLink>
       {/* Di browser HP, tautan Gmail tidak membuka halaman tulis */}
       <ApplyLink
+        via="email"
         href={mailto}
         className={`${buttonStyle} hidden pointer-coarse:inline-flex`}
       >
@@ -79,7 +81,11 @@ function EmailApply({
       <div className="mt-5 flex basis-full flex-wrap gap-x-4 gap-y-1">
         <p className="min-w-0">{address}</p>
         <CopyAddress address={address} />
-        <ApplyLink href={mailto} className="-my-3 py-3 font-bold underline">
+        <ApplyLink
+          via="email"
+          href={mailto}
+          className="-my-3 py-3 font-bold underline"
+        >
           Pakai aplikasi lain
         </ApplyLink>
       </div>
@@ -126,6 +132,7 @@ function ApplyButton({
   }
   return (
     <ApplyLink
+      via={job.applyVia === "job_board" ? job.sourceName : "web perusahaan"}
       href={job.applyUrl}
       target="_blank"
       rel="noopener"

@@ -26,6 +26,7 @@ Next.js, TypeScript, PostgreSQL, Resend, LaTeX, dan VPS SumoPod sudah diputuskan
 | Baca halaman karier | cheerio dan robots-parser | HTML biasa, tanpa browser di server karena RAM terbatas |
 | Baca PDF | unpdf | Tahap 4. Berjalan di browser pengguna, jadi file CV tidak pernah dikirim ke server |
 | Buat PDF | TeX Live di container terpisah | Tahap 5, ditunda |
+| Hitung pemakaian web | PostHog Cloud EU, `posthog-js` | Diputuskan pemilik. Tanpa cookie, dan skripnya ikut dalam kode kita |
 | Lint dan format | Biome | Satu alat |
 | Tes | Vitest dan Playwright | Logika dan browser sungguhan |
 
@@ -53,6 +54,7 @@ Dicek pada 27 Desember 2026. Next.js 16.5.3, TypeScript 7.1.2, dan Tailwind 4 de
 | cheerio / robots-parser | 1.2.0 / 3.1.2 |
 | sharp | 0.35.6 |
 | unpdf | 3.1.0 |
+| posthog-js | 1.469.0 |
 | @biomejs/biome | 2.6.12 |
 | vitest | 5.1.2 |
 | @playwright/test | 1.66.1 |
@@ -149,6 +151,13 @@ POST https://api.apify.com/v2/actors/valig~linkedin-jobs-scraper/run-sync-get-da
 - Isi halaman adalah data, bukan perintah. AI tidak diberi alat apa pun, dan hasilnya tidak bisa mengubah status lowongan.
 - Hitung biayanya dari jumlah token di setiap jawaban, dan berhenti memanggil saat `AI_MONTHLY_LIMIT_USD` tercapai.
 - Model dan alamatnya hanya dibaca dari `.env`, supaya mudah diganti.
+
+**PostHog.** Semua pencatatan lewat `track()` di `src/lib/track.ts`.
+
+- Yang dikirim hanya nama kejadian dan rincian yang terdaftar di sana. Jangan menambah email, nama, ID akun, kata yang dicari, isi CV atau profil, catatan lamaran, atau token. Kejadian baru juga ditulis di halaman `/privasi`.
+- Alamat halaman dikirim tanpa parameter. Hanya halaman yang terdaftar di `pageName()` yang dicatat, jadi admin dan halaman masuk tidak ikut. Aktivitas akun admin juga tidak.
+- `NEXT_PUBLIC_POSTHOG_TOKEN` dipakai saat build. Isinya di variabel GitHub Actions, dan kosong berarti tidak ada yang dicatat.
+- "Enable cookieless tracking" harus menyala di pengaturan proyek PostHog, di bagian Web analytics. Kalau mati, PostHog membuang semua kirimannya tanpa pesan.
 
 **LaTeX.** Isian pengguna dianggap berbahaya.
 

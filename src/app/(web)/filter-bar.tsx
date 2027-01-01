@@ -27,6 +27,7 @@ import linkedInLogo from "@/../design/logo/linkedin.png";
 import type { FilterOptions } from "@/db/jobs";
 import {
   choices,
+  groups as filterGroups,
   isFiltered,
   type JobQuery,
   jobListHref,
@@ -38,6 +39,7 @@ import {
   toggle,
 } from "@/lib/job-query";
 import { roleGroupText, workModeText } from "@/lib/job-text";
+import { track } from "@/lib/track";
 import { FilterMenu } from "./filter-menu";
 
 const CITY_SEARCH_FROM = 9;
@@ -96,11 +98,18 @@ export function FilterBar({
   // Pilihan langsung terlihat, dan klik berikutnya tidak menghapus klik yang masih dimuat
   const [query, setQuery] = useOptimistic(savedQuery);
 
-  const show = (next: JobQuery) =>
+  const show = (next: JobQuery) => {
+    if (next.cari && next.cari !== query.cari) track("pencarian dipakai");
+    for (const group of filterGroups) {
+      if (next[group].some((value) => !query[group].includes(value))) {
+        track("saringan dipakai", { saringan: group });
+      }
+    }
     startTransition(() => {
       setQuery(next);
       router.push(jobListHref(next), { scroll: false });
     });
+  };
 
   const link = (next: JobQuery) =>
     ({

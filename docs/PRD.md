@@ -353,6 +353,8 @@ Data pribadi yang disimpan dibuat sesedikit mungkin, dan pengguna bisa menghapus
 
 File CV yang di-scan dihapus setelah dibaca, dan nomor HP serta alamat di dalamnya tidak ikut disimpan. Isi lamaran dan dokumen hanya bisa dilihat pemiliknya.
 
+Pemakaian web dihitung dengan PostHog di Uni Eropa, tanpa cookie dan tanpa dihubungkan dengan akun. Yang dicatat hanya kejadian yang ditulis di halaman `/privasi`. Halaman admin, halaman masuk, dan akun admin tidak ikut.
+
 | Data | Isi |
 | --- | --- |
 | Lowongan | Nama posisi, kelompok posisi, perusahaan, kota, mode kerja, lama magang, bayaran minimal dan maksimal, mata uang, periode bayaran, label bayaran, syarat, keahlian, tanggal tayang, tanggal tutup, sumber, tempat melamar, alamat dan subjek email lamaran, tautan asli, status tampil, terakhir dicek, bahasa asli, penjelasan dalam bahasa Indonesia, teks asli kalau diterjemahkan |

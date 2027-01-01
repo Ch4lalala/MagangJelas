@@ -43,7 +43,7 @@ export default async function JobPage({
 
   const { teks } = await searchParams;
   return (
-    <ApplicationProvider>
+    <ApplicationProvider slug={job.slug}>
       <JobArticle
         job={job}
         showOriginal={teks === "asli"}

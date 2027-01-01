@@ -12,6 +12,7 @@ import {
 } from "react";
 import { isDone } from "@/components/is-done";
 import { useSetMessage } from "@/components/messages";
+import { track } from "@/lib/track";
 import { apply } from "./actions";
 
 const AskedContext = createContext<[boolean, (isAsked: boolean) => void]>([
@@ -20,15 +21,31 @@ const AskedContext = createContext<[boolean, (isAsked: boolean) => void]>([
 ]);
 
 // Tombol lamar dan pertanyaan "Sudah melamar?" letaknya berjauhan
-export function ApplicationProvider({ children }: { children: ReactNode }) {
+export function ApplicationProvider({
+  slug,
+  children,
+}: {
+  slug: string;
+  children: ReactNode;
+}) {
+  useEffect(() => track("lowongan dibuka", { lowongan: slug }), [slug]);
+
   return <AskedContext value={useState(false)}>{children}</AskedContext>;
 }
 
-export function ApplyLink({ href, ...props }: ComponentProps<"a">) {
+export function ApplyLink({
+  href,
+  via,
+  ...props
+}: ComponentProps<"a"> & { via: string }) {
   const [, setIsAsked] = useContext(AskedContext);
+  const open = () => {
+    track("Lamar sekarang ditekan", { lewat: via });
+    setIsAsked(true);
+  };
   // Pertanyaannya sudah menunggu saat pengguna kembali. Aplikasi email tidak
   // memberi tahu browser kapan pengguna pergi dan kembali
-  return <a {...props} href={href} onClick={() => setIsAsked(true)} />;
+  return <a {...props} href={href} onClick={open} />;
 }
 
 export function MarkApplied({
@@ -49,7 +66,10 @@ export function MarkApplied({
 
   async function applyNow(form: FormData) {
     setMessage(slug);
-    if (await isDone(apply, form)) return;
+    if (await isDone(apply, form)) {
+      track("ditandai melamar");
+      return;
+    }
     setMessage(slug, {
       kind: "failed",
       text: "Lamaran gagal ditandai",

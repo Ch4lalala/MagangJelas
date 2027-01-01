@@ -8,7 +8,13 @@ const changesJobs = ["admin.spec.ts", "alerts.spec.ts"];
 
 export default defineConfig({
   testDir: "e2e",
-  use: { baseURL },
+  use: {
+    baseURL,
+    // Tes tidak pernah mengirim ke PostHog, dan web harus tetap jalan tanpanya
+    launchOptions: {
+      args: ["--host-resolver-rules=MAP *.posthog.com ~NOTFOUND"],
+    },
+  },
   // Tes admin dan alert mengubah daftar lowongan, jadi jalan setelah tes yang menghitung isinya
   projects: [
     { name: "umum", testIgnore: changesJobs },

@@ -206,7 +206,12 @@ for (const javaScriptEnabled of [true, false]) {
     await page.goto(link);
     await page.getByLabel("Nama lengkap").fill("Sari");
     await page.getByRole("button", { name: "Mulai cari magang" }).click();
-    await expect(page).toHaveURL("/?mode=wfo&urut=tutup");
+    // Tanpa JavaScript, catatan untuk VisitTracker tetap menempel di alamatnya
+    await expect(page).toHaveURL(
+      javaScriptEnabled
+        ? "/?mode=wfo&urut=tutup"
+        : "/?mode=wfo&urut=tutup#baru=simpan,akun",
+    );
     await expect(
       page
         .getByRole("button", { name: `Hapus ${title} dari Tersimpan` })
