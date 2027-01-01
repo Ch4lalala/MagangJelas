@@ -82,7 +82,7 @@ Dibuat oleh Better Auth. Tambahkan `role` (`student`, `admin`) di tabel pengguna
 ## Tahap 2
 
 - **saved_jobs:** `user_id`, `job_id`, `created_at`, `deleted_at`. Unik per pengguna dan lowongan.
-- **alerts:** `id` (acak, ikut di tautan berhenti di email), `user_id`, `name`, `filters` (jsonb, bentuknya sama dengan saringan di alamat halaman), `active`, `created_at`, `last_sent_at`, `deleted_at`.
+- **alerts:** `id` (acak, ikut di tautan berhenti di email), `user_id`, `name`, `filters` (jsonb, bentuknya sama dengan saringan di alamat halaman), `active`, `created_at`, `last_sent_at`, `deleted_at`. Mengganti alert memperbarui barisnya dan `created_at`, sedangkan `last_sent_at` tetap, supaya emailnya paling banyak satu per hari.
 - **email_log:** `id`, `kind` (`login`, `alert`), `user_id`, `sent_at`, `status`. Dipakai untuk batas 80 alert per hari dan mencegah email dobel.
 
 ## Tahap 3

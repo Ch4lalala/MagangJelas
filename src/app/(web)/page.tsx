@@ -10,6 +10,7 @@ import { Count } from "@/components/count";
 import { EmptyState } from "@/components/empty-state";
 import { JobCard } from "@/components/job-card";
 import { SaveJob } from "@/components/save-job";
+import { getReplacedAlert } from "@/db/alerts";
 import { listOpenJobs } from "@/db/jobs";
 import { listOwnedSkills } from "@/db/profile";
 import { getUser, isGoogleReady } from "@/lib/auth";
@@ -35,12 +36,17 @@ export default async function JobsPage({ searchParams }: PageProps<"/">) {
   const params = await searchParams;
   const query = parseJobQuery(params);
   const user = await getUser();
-  const ownedSkills = user
-    ? await listOwnedSkills(user.id).catch((error) => {
-        logError("Keahlian di profil gagal dibaca", error);
-        return [];
-      })
-    : undefined;
+  const [ownedSkills, replacedAlert] = user
+    ? await Promise.all([
+        listOwnedSkills(user.id).catch((error) => {
+          logError("Keahlian di profil gagal dibaca", error);
+          return [];
+        }),
+        getReplacedAlert(user.id).catch((error) =>
+          logError("Alert yang sekarang gagal dibaca", error),
+        ),
+      ])
+    : [];
   const sortOptions = sortsFor(Boolean(ownedSkills));
   const list = await listOpenJobs(
     query,
@@ -182,6 +188,7 @@ export default async function JobsPage({ searchParams }: PageProps<"/">) {
           key={jobListHref(alertQuery(query))}
           query={alertQuery(query)}
           email={user.email}
+          replacedAlert={replacedAlert ?? undefined}
           startsOpen={params.alert === "buat"}
         />
       ) : null}

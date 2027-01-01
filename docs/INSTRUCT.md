@@ -223,12 +223,13 @@ Pesan "Urungkan" dibuat di sini, lalu dipakai ulang di semua tahap.
 
 **Desain di Figma**
 
-- Layar: [alert-buat](https://www.figma.com/design/JaJdVP2POYghJX4Z9OGVMG?node-id=27-1534), [alert-email](https://www.figma.com/design/JaJdVP2POYghJX4Z9OGVMG?node-id=17-718), [pengaturan](https://www.figma.com/design/JaJdVP2POYghJX4Z9OGVMG?node-id=56-4623), [pengaturan-hapus-akun](https://www.figma.com/design/JaJdVP2POYghJX4Z9OGVMG?node-id=78-7256), [kosong-pengaturan](https://www.figma.com/design/JaJdVP2POYghJX4Z9OGVMG?node-id=89-9145), [belum-masuk-pengaturan](https://www.figma.com/design/JaJdVP2POYghJX4Z9OGVMG?node-id=87-8858), [urungkan-alert](https://www.figma.com/design/JaJdVP2POYghJX4Z9OGVMG?node-id=95-8556)
+- Layar: [alert-buat](https://www.figma.com/design/JaJdVP2POYghJX4Z9OGVMG?node-id=27-1534), [alert-ganti](https://www.figma.com/design/JaJdVP2POYghJX4Z9OGVMG?node-id=190-8534), [alert-email](https://www.figma.com/design/JaJdVP2POYghJX4Z9OGVMG?node-id=17-718), [pengaturan](https://www.figma.com/design/JaJdVP2POYghJX4Z9OGVMG?node-id=56-4623), [pengaturan-hapus-akun](https://www.figma.com/design/JaJdVP2POYghJX4Z9OGVMG?node-id=78-7256), [kosong-pengaturan](https://www.figma.com/design/JaJdVP2POYghJX4Z9OGVMG?node-id=89-9145), [belum-masuk-pengaturan](https://www.figma.com/design/JaJdVP2POYghJX4Z9OGVMG?node-id=87-8858), [urungkan-alert](https://www.figma.com/design/JaJdVP2POYghJX4Z9OGVMG?node-id=95-8556)
 - Bagian: [Panel samping](https://www.figma.com/design/JaJdVP2POYghJX4Z9OGVMG?node-id=27-1573), [Kotak dialog](https://www.figma.com/design/JaJdVP2POYghJX4Z9OGVMG?node-id=78-7304), [Pil sakelar](https://www.figma.com/design/JaJdVP2POYghJX4Z9OGVMG?node-id=29-1798)
 
 **Buktikan:**
 - Buat alert, tambahkan lowongan yang cocok, jalankan pekerjaannya, lalu buka emailnya.
 - Jalankan lagi, tidak ada email kedua.
+- Buat alert kedua, dialog penggantian muncul, dan alertnya tetap satu walaupun dua permintaan dikirim bersamaan.
 - Tautan berhenti di email bekerja tanpa login.
 - Alert ke-81 dalam sehari tidak terkirim, tetapi email login tetap terkirim.
 - Hapus akun, lalu pastikan tidak ada baris miliknya yang tersisa.

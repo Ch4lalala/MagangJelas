@@ -3,11 +3,16 @@
 import Link from "next/link";
 import { unstable_rethrow } from "next/navigation";
 import { type ReactNode, useActionState, useEffect, useState } from "react";
+import { ConfirmDialog } from "@/components/confirm-dialog";
 import { LoginLink } from "@/components/login-dialog";
 import { openDialog } from "@/components/open-dialog";
 import { SidePanel } from "@/components/side-panel";
 import { type JobQuery, jobListHref } from "@/lib/job-query";
-import { type AlertStatus, sendAlertForm } from "./alert-actions";
+import {
+  type AlertFormState,
+  type ReplacedAlert,
+  sendAlertForm,
+} from "./alert-actions";
 import { groups, optionLabels } from "./filter-bar";
 
 const PANEL_ID = "alert-panel";
@@ -54,23 +59,28 @@ export function AlertButton({
   );
 }
 
-type FormState = Awaited<ReturnType<typeof sendAlertForm>> | null;
-
-async function sendFromBrowser(previous: FormState, form: FormData) {
+async function sendFromBrowser(
+  previous: AlertFormState,
+  form: FormData,
+): Promise<AlertFormState> {
   try {
     return await sendAlertForm(previous, form);
   } catch (error) {
     unstable_rethrow(error);
-    return { status: "failed", name: form.get("name") } as const;
+    return { ...previous, status: "failed", name: form.get("name") };
   }
 }
 
 // Di server aksinya dipakai langsung, supaya formulirnya jalan tanpa JavaScript
 const action = typeof window === "undefined" ? sendAlertForm : sendFromBrowser;
 
-const errorText: Record<Exclude<AlertStatus, "created">, string> = {
+const doneTitle = {
+  created: "Alert sudah dibuat",
+  replaced: "Alert sudah diganti",
+};
+
+const errorText = {
   nameless: "Alertnya belum dibuat. Isi namanya dulu.",
-  full: "Kamu sudah punya 5 alert. Hapus salah satu di Pengaturan, lalu coba lagi.",
   limited:
     "Terlalu banyak alert dibuat dari jaringanmu. Coba lagi satu jam lagi.",
   failed:
@@ -82,29 +92,37 @@ const shownGroups = ["posisi", "mode", "kota", "lama"] as const;
 export function AlertPanel({
   query,
   email,
+  replacedAlert,
   startsOpen,
 }: {
   query: JobQuery;
   email: string;
+  replacedAlert: ReplacedAlert;
   startsOpen: boolean;
 }) {
-  const [state, formAction, isSending] = useActionState<FormState, FormData>(
-    action,
-    null,
-  );
+  const [state, formAction, isSending] = useActionState<
+    AlertFormState,
+    FormData
+  >(action, null);
   // Tanpa JavaScript, jawaban kirimannya datang bersama halaman yang baru
   const [isOpenAtFirst] = useState(startsOpen || state !== null);
-  const isCreated = state?.status === "created";
+  const status = state?.status;
+  const isDone = status === "created" || status === "replaced";
+  const replaced = state?.replaced ?? replacedAlert;
   const listHref = jobListHref(query);
 
   useEffect(() => {
-    if (!startsOpen) return;
+    if (!startsOpen && !status) return;
     const panel = document.getElementById(PANEL_ID) as HTMLDialogElement;
-    panel.close();
-    panel.showModal();
+    // Panel dan dialognya bergantian, dan yang baru muncul belum terbuka
+    if (!panel.matches(":modal")) {
+      panel.close();
+      panel.showModal();
+    }
+    if (!startsOpen) return;
     // Supaya panelnya tidak terbuka lagi saat halamannya dimuat ulang
     window.history.replaceState(null, "", listHref);
-  }, [startsOpen, listHref]);
+  }, [startsOpen, status, listHref]);
 
   const chosen = shownGroups.map((group) =>
     query[group].map((value) => optionLabels[group]?.[value] ?? value),
@@ -121,24 +139,57 @@ export function AlertPanel({
     ["LinkedIn", query.loker.length > 0 ? "Tidak termasuk" : "Termasuk"],
   ];
 
+  const name = state?.name?.toString() ?? defaultName.slice(0, MAX_NAME_LENGTH);
+  const filters = (
+    <input type="hidden" name="filters" value={listHref.split("?")[1] ?? ""} />
+  );
+  const error = (
+    <p role="status" className="font-bold text-danger empty:hidden">
+      {!isSending && status && status in errorText
+        ? errorText[status as keyof typeof errorText]
+        : null}
+    </p>
+  );
+
+  if (replaced && !isDone) {
+    return (
+      <ConfirmDialog
+        id={PANEL_ID}
+        open={isOpenAtFirst}
+        title="Ganti alert lamamu?"
+        action={formAction}
+        submitText={isSending ? "Mengganti…" : "Ganti alert"}
+        isPending={isSending}
+      >
+        {error}
+        <p>
+          Satu akun bisa punya satu alert. Yang lama akan diganti dengan
+          saringan yang sedang kamu pakai.
+        </p>
+        <div className="rounded-[10px] bg-page p-4">
+          <p className="text-ink-muted text-small">Alert sekarang</p>
+          <p className="mt-0.5 font-bold">{replaced.name}</p>
+        </div>
+        {filters}
+        <input type="hidden" name="name" value={name} />
+        <input type="hidden" name="replacedId" value={replaced.id} />
+      </ConfirmDialog>
+    );
+  }
+
   return (
     <SidePanel
       id={PANEL_ID}
       open={isOpenAtFirst}
-      title={isCreated ? "Alert sudah dibuat" : "Buat alert"}
+      title={isDone ? doneTitle[status] : "Buat alert"}
       text={
-        isCreated
+        isDone
           ? `Kami kirim email ke ${email} saat ada lowongan baru yang cocok.`
           : "Satu email per hari, hanya kalau ada lowongan baru yang cocok."
       }
     >
-      <p role="status" className="font-bold text-danger empty:hidden">
-        {state &&
-          !isSending &&
-          state.status !== "created" &&
-          errorText[state.status]}
-      </p>
-      {isCreated ? (
+      {error}
+      {isDone ? (
         <>
           <form method="dialog">
             <button
@@ -183,20 +234,13 @@ export function AlertPanel({
             </button>
           </form>
           <form action={formAction} className="flex flex-col gap-6">
-            <input
-              type="hidden"
-              name="filters"
-              value={listHref.split("?")[1] ?? ""}
-            />
+            {filters}
             <label className="font-bold text-small">
               Nama alert
               <input
                 name="name"
                 required
-                defaultValue={
-                  state?.name?.toString() ??
-                  defaultName.slice(0, MAX_NAME_LENGTH)
-                }
+                defaultValue={name}
                 maxLength={MAX_NAME_LENGTH}
                 autoComplete="off"
                 className="mt-1.5 h-[50px] w-full rounded-control border-[1.5px] border-field px-3.5 font-normal text-body"

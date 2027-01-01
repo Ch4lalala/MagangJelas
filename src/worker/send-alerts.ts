@@ -18,9 +18,13 @@ const MAX_AGE_MS = 7 * 86_400_000;
 
 async function sendAlert(alert: DueAlert) {
   const now = new Date();
-  const lastSentAt = alert.lastSentAt ?? alert.createdAt;
   const since = new Date(
-    Math.max(lastSentAt.getTime(), now.getTime() - MAX_AGE_MS),
+    Math.max(
+      // Alert yang baru diganti dimulai lagi dari waktu penggantiannya
+      alert.createdAt.getTime(),
+      alert.lastSentAt?.getTime() ?? 0,
+      now.getTime() - MAX_AGE_MS,
+    ),
   );
   const query = parseJobQuery(alert.filters);
   const jobs = await listNewJobs(query, since);

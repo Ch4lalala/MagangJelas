@@ -106,6 +106,7 @@ Kalau dinyalakan, hanya lowongan yang dilamar lewat LinkedIn yang disembunyikan.
 ### Alert email
 
 - Alert dibuat dari saringan yang sedang dipakai, lewat tombol “Buat alert”.
+- Satu akun punya satu alert. Yang dimatikan tetap dihitung, yang dihapus tidak. Kalau sudah punya, “Buat alert” menawarkan untuk mengganti alert lamanya dengan saringan yang sedang dipakai. Alert lamanya tetap ada sampai penggantinya tersimpan.
 - Isinya satu rangkuman per hari, dikirim hanya kalau ada lowongan baru yang cocok.
 - Setiap email punya tautan untuk mematikan alert. Pengaturannya ada di menu Pengaturan.
 

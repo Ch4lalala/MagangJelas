@@ -87,6 +87,7 @@ Letak: `/`
 | 1.2 | [belum-masuk-lowongan](https://www.figma.com/design/JaJdVP2POYghJX4Z9OGVMG?node-id=87-7509) | Tahap 1 hanya menu yang sudah jadi |
 | 2.1 | [masuk-kotak-simpan](https://www.figma.com/design/JaJdVP2POYghJX4Z9OGVMG?node-id=102-7848) | Menekan simpan tanpa akun |
 | 2.3 | [alert-buat](https://www.figma.com/design/JaJdVP2POYghJX4Z9OGVMG?node-id=27-1534) | Panel kanan |
+| 2.3 | [alert-ganti](https://www.figma.com/design/JaJdVP2POYghJX4Z9OGVMG?node-id=190-8534) | Kalau sudah punya alert |
 | 4.3 | [kosong-lowongan](https://www.figma.com/design/JaJdVP2POYghJX4Z9OGVMG?node-id=89-7051) | Akun baru, ajakan isi keahlian |
 
 ### Detail lowongan

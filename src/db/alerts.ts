@@ -14,35 +14,46 @@ import { type JobQuery, jobQueryParams } from "../lib/job-query.ts";
 import { db } from "./index.ts";
 import { alerts, emailLog, users } from "./schema.ts";
 
-// Jatah kirim dipakai bersama, jadi satu akun tidak boleh menghabiskannya
-export const MAX_ALERTS = 5;
+// Kalau dinaikkan, kalimat di dialog “Ganti alert lamamu?” ikut diubah
+const MAX_ALERTS = 1;
 
 const isOwnedBy = (userId: string) =>
   and(eq(alerts.userId, userId), isNull(alerts.deletedAt));
 
 type Transaction = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
-const addIfRoom = (
-  userId: string,
-  add: (tx: Transaction) => Promise<{ rowCount: number | null }>,
-) =>
-  db.transaction(async (tx) => {
-    // Tanpa kunci ini, permintaan yang datang bersamaan sama-sama mengira masih ada tempat
-    await tx
-      .select({ id: users.id })
-      .from(users)
-      .where(eq(users.id, userId))
-      .for("no key update");
-    if ((await tx.$count(alerts, isOwnedBy(userId))) >= MAX_ALERTS)
-      return false;
-    return (await add(tx)).rowCount === 1;
-  });
+// Tanpa kunci ini, permintaan yang datang bersamaan sama-sama mengira masih ada tempat
+const lockAlerts = (tx: Transaction, userId: string) =>
+  tx
+    .select({ id: users.id })
+    .from(users)
+    .where(eq(users.id, userId))
+    .for("no key update");
 
-export function createAlert(userId: string, name: string, query: JobQuery) {
+const hasRoom = async (tx: Transaction, userId: string) =>
+  (await tx.$count(alerts, isOwnedBy(userId))) < MAX_ALERTS;
+
+export function saveAlert(
+  userId: string,
+  name: string,
+  query: JobQuery,
+  replacedId?: string,
+) {
   const filters = jobQueryParams(query) as typeof alerts.$inferInsert.filters;
-  return addIfRoom(userId, (tx) =>
-    tx.insert(alerts).values({ userId, name, filters }),
-  );
+  return db.transaction(async (tx) => {
+    await lockAlerts(tx, userId);
+    if (replacedId) {
+      // lastSentAt tidak diubah, supaya emailnya tetap paling banyak satu per hari
+      const { rowCount } = await tx
+        .update(alerts)
+        .set({ name, filters, active: true, createdAt: new Date() })
+        .where(and(isOwnedBy(userId), eq(alerts.id, replacedId)));
+      if (rowCount) return "replaced";
+    }
+    if (!(await hasRoom(tx, userId))) return "full";
+    await tx.insert(alerts).values({ userId, name, filters });
+    return "created";
+  });
 }
 
 export const listAlerts = (userId: string) =>
@@ -52,7 +63,13 @@ export const listAlerts = (userId: string) =>
     .where(isOwnedBy(userId))
     .orderBy(desc(alerts.createdAt));
 
-export type Alert = typeof alerts.$inferSelect;
+// Kosong kalau alert baru masih bisa ditambahkan
+export async function getReplacedAlert(userId: string) {
+  const owned = await listAlerts(userId);
+  if (owned.length < MAX_ALERTS) return;
+  const [{ id, name }] = owned;
+  return { id, name };
+}
 
 const isAlertOf = (userId: string, id: string) =>
   and(eq(alerts.id, id), eq(alerts.userId, userId));
@@ -64,12 +81,15 @@ export const deleteAlert = (userId: string, id: string) =>
   db.update(alerts).set({ deletedAt: new Date() }).where(isAlertOf(userId, id));
 
 export const restoreAlert = (userId: string, id: string) =>
-  addIfRoom(userId, (tx) =>
-    tx
+  db.transaction(async (tx) => {
+    await lockAlerts(tx, userId);
+    if (!(await hasRoom(tx, userId))) return false;
+    const { rowCount } = await tx
       .update(alerts)
       .set({ deletedAt: null })
-      .where(and(isAlertOf(userId, id), isNotNull(alerts.deletedAt))),
-  );
+      .where(and(isAlertOf(userId, id), isNotNull(alerts.deletedAt)));
+    return rowCount === 1;
+  });
 
 // Tanpa pemilik, untuk tautan berhenti di email
 export async function getActiveAlertName(id: string) {

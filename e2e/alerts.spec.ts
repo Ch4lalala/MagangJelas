@@ -7,9 +7,9 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { promisify } from "node:util";
 import { type BrowserContext, expect, type Page, test } from "@playwright/test";
-import { eq, like, sql } from "drizzle-orm";
+import { and, eq, isNull, like, sql } from "drizzle-orm";
 import { db } from "../src/db";
-import { createAlert } from "../src/db/alerts";
+import { saveAlert } from "../src/db/alerts";
 import {
   listApplications,
   markApplied,
@@ -163,33 +163,91 @@ test("tanpa akun kembali ke formulir dengan saringan yang sama", async ({
   });
 });
 
-test("alert bisa dibuat tanpa JavaScript, paling banyak lima", async ({
+test("satu akun satu alert, juga saat dua permintaan datang bersamaan", async ({
   browser,
 }) => {
   const context = await browser.newContext({ javaScriptEnabled: false });
   const userId = await signIn(context);
-  for (let count = 0; count < 4; count++) await insertAlert(userId);
+  const query = parseJobQuery({ cari: mark });
+  const results = await Promise.all(
+    Array.from({ length: 20 }, () => saveAlert(userId, "Bersamaan", query)),
+  );
+  expect(results.filter((result) => result === "created")).toHaveLength(1);
+
+  // Yang dimatikan tetap dihitung, yang dihapus tidak
+  await db
+    .update(alerts)
+    .set({ active: false })
+    .where(eq(alerts.userId, userId));
+  expect(await saveAlert(userId, "Kedua", query)).toBe("full");
+  await db
+    .update(alerts)
+    .set({ deletedAt: new Date() })
+    .where(eq(alerts.userId, userId));
+
   const page = await context.newPage();
   await page.goto("/?posisi=game&alert=buat");
+  const secondTab = await context.newPage();
+  await secondTab.goto("/?posisi=data&alert=buat");
   await panel(page).getByRole("button", { name: "Buat alert" }).click();
   await expect(page.getByText("Alert sudah dibuat")).toBeVisible();
-  await page.goto("/?posisi=data&alert=buat");
-  await panel(page).getByRole("button", { name: "Buat alert" }).click();
-  await expect(page.getByText("Kamu sudah punya 5 alert")).toBeVisible();
-  expect(await db.$count(alerts, eq(alerts.userId, userId))).toBe(5);
+  await panel(secondTab).getByRole("button", { name: "Buat alert" }).click();
+  const dialog = secondTab.getByRole("dialog", { name: "Ganti alert lamamu?" });
+  await expect(dialog).toContainText("Alert sekarangGame");
+  const isShown = and(eq(alerts.userId, userId), isNull(alerts.deletedAt));
+  expect(await db.$count(alerts, isShown)).toBe(1);
+  await dialog.getByRole("button", { name: "Ganti alert" }).click();
+  await expect(secondTab.getByText("Alert sudah diganti")).toBeVisible();
+  expect(await db.select().from(alerts).where(isShown)).toMatchObject([
+    { name: "Data", filters: { posisi: ["data"] } },
+  ]);
   await context.close();
 });
 
-test("permintaan bersamaan tidak menembus batas lima alert", async ({
+test("alert lama baru hilang setelah penggantinya tersimpan", async ({
+  page,
   context,
 }) => {
-  const userId = await signIn(context);
-  const query = parseJobQuery({ cari: mark });
-  const results = await Promise.all(
-    Array.from({ length: 20 }, () => createAlert(userId, "Bersamaan", query)),
+  const lastSentAt = new Date(Date.now() - 30_000);
+  const old = await insertAlert(await signIn(context), {
+    active: false,
+    lastSentAt,
+  });
+  await page.goto("/?posisi=data&kota=Depok");
+  const open = () =>
+    page.getByRole("button", { name: "Buat alert" }).first().click();
+  const dialog = page.getByRole("dialog", { name: "Ganti alert lamamu?" });
+  await open();
+  await expect(dialog).toContainText("Alert sekarangGame <i>, hybrid");
+  await dialog.getByRole("button", { name: "Batal" }).click();
+  await expect(dialog).toBeHidden();
+
+  await open();
+  await context.setOffline(true);
+  await dialog.getByRole("button", { name: "Ganti alert" }).click();
+  await expect(dialog).toContainText("Alertnya belum dibuat");
+  expect(await savedAlert(old.id)).toEqual(old);
+
+  await context.setOffline(false);
+  await dialog.getByRole("button", { name: "Ganti alert" }).click();
+  await expect(page.getByText("Alert sudah diganti")).toBeVisible();
+  const replaced = await savedAlert(old.id);
+  expect(replaced).toMatchObject({
+    name: "Data, Depok",
+    active: true,
+    filters: { posisi: ["data"], kota: ["Depok"] },
+    lastSentAt,
+  });
+  expect(replaced.createdAt.getTime()).toBeGreaterThan(old.createdAt.getTime());
+
+  // Alert milik akun lain tidak bisa ikut diganti
+  const other = await insertAlert(
+    await signIn((await context.browser()?.newContext()) ?? context),
   );
-  expect(results.filter(Boolean)).toHaveLength(5);
-  expect(await db.$count(alerts, eq(alerts.userId, userId))).toBe(5);
+  expect(
+    await saveAlert(old.userId, "Curang", parseJobQuery({}), other.id),
+  ).toBe("full");
+  expect(await savedAlert(other.id)).toEqual(other);
 });
 
 test("satu email per hari, dan tautan berhentinya jalan tanpa login", async ({
