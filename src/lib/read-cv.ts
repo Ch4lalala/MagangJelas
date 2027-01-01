@@ -10,7 +10,12 @@ import {
   skillWord,
   skillWords,
 } from "../worker/read-text.ts";
-import { type Heading, headingOf, isPersonal } from "./cv-headings.ts";
+import {
+  type Heading,
+  headingOf,
+  isPersonal,
+  isPrivateTitle,
+} from "./cv-headings.ts";
 import { type DatedKind, emptyCvItem } from "./profile.ts";
 
 export type CvLine = {
@@ -799,9 +804,6 @@ function readSkills(written: string, listed: string[]) {
   ];
 }
 
-const notSection =
-  /(?<!\p{L})(?:alamat|address|domisili|domicile|refer\p{L}*)(?!\p{L})/iu;
-
 // Judul bagian punya huruf dan ukuran yang sama. Dari situ “Leadership” di daftar keahlian
 // bisa dibedakan dari judul, dan judul yang tidak ada di daftar tetap dikenali sebagai judul
 function sectionsOf(lines: CvLine[], nameLine: CvLine): Section[] {
@@ -855,7 +857,7 @@ function sectionsOf(lines: CvLine[], nameLine: CvLine): Section[] {
         text !== nameLine.text &&
         !isWork(text) &&
         !isPlace(text) &&
-        !notSection.test(text);
+        !isPrivateTitle(text);
       open({ kinds: [isOwnSection ? "custom" : "other"], name: text });
     } else sections.at(-1)?.lines.push(line);
   }

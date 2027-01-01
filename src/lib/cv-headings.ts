@@ -67,6 +67,25 @@ export const isPersonal = (text: string) =>
     pattern.test(spacedPattern.test(text) ? text.replace(/\s/g, "") : text),
   );
 
+// Keluarga, pemberi rekomendasi, dan data diri. Dicocokkan tanpa spasi, supaya judul
+// yang hurufnya renggang juga kena
+const privateTitles =
+  "keluarga|family|families|orangtua|parents?|darurat|emergency|rekomendasi|recommendations?|testimoni|testimonials?|endorsements?|identitas|identity|status|agama|religion";
+const privateHeading = new RegExp(
+  `^(?:data|susunan|latarbelakang|riwayat|informasi|info|kontak|surat)?(?:${privateTitles})(?:background|information|info|details?|members?|contacts?|contactperson)?$`,
+);
+const privateWord = new RegExp(
+  `${privateTitles}|alamat|address|domisili|domicile|kontak|contact|narahubung|refer|wali|saudara|sibling|spouse|pasangan|suami|recommend|rekomend|endorse|testimon|nikah|marital|kewarganegaraan|nationality`,
+);
+const lettersOf = (text: string) =>
+  text.toLowerCase().replace(/[^\p{L}]/gu, "");
+
+export const isPrivateTitle = (text: string) =>
+  privateWord.test(lettersOf(text)) ||
+  /(?<!\p{L})(?:ayah|ibu|istri|kakak|adik|father|mother|brothers?|sisters?)(?!\p{L})/iu.test(
+    text,
+  );
+
 function splitWords(letters: string): string[] | null {
   if (!letters) return [];
   for (const word of allWords) {
@@ -85,8 +104,11 @@ export function headingOf(line: string): Heading | null {
   if (/[\d\t:]/.test(text)) return null;
   const lower = text.toLowerCase();
   const isSpaced = spacedPattern.test(text);
+  if (privateHeading.test(lettersOf(text))) {
+    return { kinds: ["other"], name: text.trim() };
+  }
   const words = isSpaced
-    ? splitWords(lower.replace(/[^\p{L}]/gu, ""))
+    ? splitWords(lettersOf(text))
     : lower.split(/[^\p{L}]+/u).filter(Boolean);
   if (!words || words.length > 6) return null;
   if (words.some((word) => !allWords.includes(word))) return null;

@@ -631,3 +631,60 @@ Karang Tengah, Wonosari`
     { heading: "Alamat Rumah", lines: ["Karang Tengah, Wonosari"] },
   ]);
 });
+
+test.each([
+  "Data Keluarga",
+  "Susunan Keluarga Inti",
+  "D A T A K E L U A R G A",
+  "Orang Tua",
+  "Parents",
+  "Family Background",
+  "Kontak Darurat",
+  "Emergency Contact",
+  "Contact Information",
+  "Rekomendasi",
+  "Recommendations",
+  "Testimonials",
+  "Identitas",
+  "Status",
+])("isi bagian %s ditampilkan, tidak disimpan", (title) => {
+  const lines = `
+# Pendidikan
+Universitas Rekaan >> 2023 - 2026
+# Bahasa
+Indonesia (Aktif)
+# Keahlian
+Git
+# Penelitian
+Curah Hujan Kampus >> Mei 2025
+# ${title}
+Ani Rekaan, Guru`
+    .trim()
+    .split("\n")
+    .map((line) => ({
+      text: line.replace("# ", "").replace(" >> ", "\t"),
+      x: 0,
+      style: line.startsWith("# ") ? "tebal" : "biasa",
+    }));
+  const { items, unclear } = readCv(lines, []);
+
+  expect(items.map(({ section, title }) => [section, title])).toEqual([
+    ["", "Universitas Rekaan"],
+    ["", "Indonesia"],
+    ["Penelitian", "Curah Hujan Kampus"],
+  ]);
+  expect(unclear).toEqual([{ heading: title, lines: ["Ani Rekaan, Guru"] }]);
+});
+
+test("keluarga di bawah hobi tidak ikut disimpan, walaupun judulnya tidak bergaya", () => {
+  const { items, unclear } = read(`
+Hobi
+Membaca
+Data Keluarga
+Ayah: Budi Rekaan`);
+
+  expect(items.map(({ title }) => title)).toEqual(["Membaca"]);
+  expect(unclear).toEqual([
+    { heading: "Data Keluarga", lines: ["Ayah: Budi Rekaan"] },
+  ]);
+});
