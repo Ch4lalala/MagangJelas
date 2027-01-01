@@ -87,6 +87,8 @@ Kalau ada yang tidak bisa dijalankan, misalnya kunci API belum ada, tulis "belum
 - Menghapus data, mengubah tabel yang sudah berisi data asli, atau memasang ke VPS.
 - Mengirim email ke alamat selain alamat pemilik.
 
+Hanya kalimat persis **"setuju pasang"** dari pemilik yang berarti boleh memasang ke server. Jawaban "setuju" saja berarti pemilik setuju dengan isi pekerjaannya, bukan dengan pemasangannya. Kalau ragu, tanya dulu.
+
 Hal kecil yang tidak disebut di PRD boleh diputuskan sendiri, lalu dicatat di laporan.
 
 ## Kebiasaan kode

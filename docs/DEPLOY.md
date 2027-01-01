@@ -13,7 +13,7 @@ VPS SumoPod: Ubuntu 24.04, RAM 4 GB, penyimpanan 60 GB. Agent menyiapkan filenya
 
 ## Aturan bekerja di server
 
-1. Sebelum mengubah apa pun, tunjukkan daftar langkah beserta perintahnya, lalu tunggu pemilik menulis "setuju". Perintah yang hanya membaca boleh dijalankan.
+1. Sebelum mengubah apa pun, tunjukkan daftar langkah beserta perintahnya, lalu tunggu pemilik menulis persis "setuju pasang". Jawaban "setuju" saja belum cukup. Perintah yang hanya membaca boleh dijalankan.
 2. Jangan mematikan login kata sandi sebelum login kunci terbukti dari jendela kedua dan pemilik setuju.
 3. Jangan meminta, menampilkan, atau mencatat kunci rahasia. Siapkan `.env` di server dengan isian kosong, lalu beri tahu pemilik cara mengisinya. Pemeriksaannya cukup menyebut mana yang masih kosong.
 4. Periksa akun apa saja yang ada di server, dan apakah port 80 dan 443 perlu dibuka di panel SumoPod. Laporkan sebelum mengubahnya.
