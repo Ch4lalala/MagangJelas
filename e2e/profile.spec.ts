@@ -328,7 +328,9 @@ test("setiap hapusan bisa diurungkan ke tempat semula", async ({
   await press(page, "Ubah bahasa");
   await press(page, "Hapus Inggris");
   await press(page, "Batal");
-  expect(await titles(userId, "language")).toEqual(["Indonesia", "Inggris"]);
+  await expect
+    .poll(() => titles(userId, "language"))
+    .toEqual(["Indonesia", "Inggris"]);
   await press(page, "Ubah bahasa");
   await press(page, "Hapus Inggris");
   await save(page);
@@ -339,8 +341,10 @@ test("setiap hapusan bisa diurungkan ke tempat semula", async ({
   await press(page, "Hapus Inggris");
   await save(page);
   await undo("Indonesia dan Inggris dihapus");
-  await expect(page.getByText("Indonesia dan Inggris")).toBeVisible();
-  expect(await titles(userId, "language")).toEqual(["Indonesia", "Inggris"]);
+  await expect
+    .poll(() => titles(userId, "language"))
+    .toEqual(["Indonesia", "Inggris"]);
+  await expect(shown(page, "Indonesia dan Inggris")).toBeVisible();
 });
 
 test("panel menampilkan isi terbaru tanpa memuat ulang halaman", async ({
