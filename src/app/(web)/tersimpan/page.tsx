@@ -8,7 +8,10 @@ import { listOwnedSkills } from "@/db/profile";
 import { listSavedJobs } from "@/db/saved-jobs";
 import { getSession } from "@/lib/auth";
 
-export const metadata: Metadata = { title: "Tersimpan" };
+export const metadata: Metadata = {
+  title: "Tersimpan",
+  robots: { index: false },
+};
 
 export default async function SavedJobsPage() {
   const login = await getSession();

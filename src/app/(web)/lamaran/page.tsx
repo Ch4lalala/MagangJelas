@@ -11,7 +11,10 @@ import { ActivityGrid } from "./activity";
 import { Board } from "./board";
 import { Journey } from "./journey";
 
-export const metadata: Metadata = { title: "Lamaran saya" };
+export const metadata: Metadata = {
+  title: "Lamaran saya",
+  robots: { index: false },
+};
 
 async function Applications({ userId }: { userId: string }) {
   const today = dateInWib(new Date());

@@ -26,7 +26,7 @@ import { growingButton } from "./growing-button";
 import { Pill, pillButtonStyle } from "./pill";
 import { editStyle, Row, trashStyle } from "./row";
 
-export const metadata: Metadata = { title: "Profil" };
+export const metadata: Metadata = { title: "Profil", robots: { index: false } };
 
 const cardStyle =
   "flex flex-col gap-6 rounded-card border border-line bg-panel px-5 pt-7 pb-8 lg:px-8";

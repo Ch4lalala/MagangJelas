@@ -14,7 +14,10 @@ import { parseJobQuery } from "@/lib/job-query";
 import { AlertRow } from "./alert-row";
 import { DeleteAccount } from "./delete-account";
 
-export const metadata: Metadata = { title: "Pengaturan" };
+export const metadata: Metadata = {
+  title: "Pengaturan",
+  robots: { index: false },
+};
 
 const WEEK_MS = 7 * 86_400_000;
 const cardStyle = "rounded-card border border-line bg-panel px-5 pt-7 lg:px-7";
