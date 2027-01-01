@@ -141,11 +141,9 @@ Bersepeda`,
         subtitle: "Kursus Rekaan",
         startMonth: "2025-08",
       },
+      { ...item, kind: "custom", section: "Hobi", title: "Bersepeda" },
     ],
-    unclear: [
-      { heading: "", lines: ["Calon Frontend Developer"] },
-      { heading: "Hobi", lines: ["Bersepeda"] },
-    ],
+    unclear: [{ heading: "", lines: ["Calon Frontend Developer"] }],
   });
 });
 
@@ -226,16 +224,16 @@ Rekaan Library
     {
       ...item,
       kind: "custom",
-      section: "Sertifikat",
+      section: "Certifications",
       title: "Cloud Basics",
       subtitle: "Example Academy",
       startMonth: "2025-03",
     },
-    { ...item, kind: "custom", section: "Sertifikat", title: "Web Design" },
+    { ...item, kind: "custom", section: "Certifications", title: "Web Design" },
     {
       ...item,
       kind: "custom",
-      section: "Relawan",
+      section: "Volunteer Experience",
       title: "Reading Tutor",
       subtitle: "Rekaan Library",
       startMonth: "2023-08",
@@ -533,7 +531,7 @@ ber 2025`).items,
     {
       ...item,
       kind: "custom",
-      section: "Prestasi",
+      section: "Penghargaan",
       title: "Juara Harapan 1 Lomba Aplikasi",
       subtitle: "Universitas Rekaan",
       startMonth: "2025-11",
@@ -592,4 +590,44 @@ Git, Sastra Inggris
 Bandung, Indonesia`);
   expect(skills).toEqual(["Git", "Sastra Inggris"]);
   expect(items).toEqual([]);
+});
+
+test("judul yang tidak dikenal menjadi bagian baru, kecuali alamat dan nama proyek", () => {
+  const { items, unclear } = readCv(
+    `
+# Pendidikan
+Universitas Rekaan >> 2023 - 2026
+# Proyek
+# Aplikasi Kasir
+• Mencatat penjualan
+# Peta Kampus
+• Menunjukkan ruang kelas
+# Bahasa
+Indonesia (Aktif)
+# Keahlian
+Git
+# Penelitian
+Curah Hujan Kampus >> Mei 2025
+# Alamat Rumah
+Karang Tengah, Wonosari`
+      .trim()
+      .split("\n")
+      .map((line) => ({
+        text: line.replace("# ", "").replace(" >> ", "\t"),
+        x: 0,
+        style: line.startsWith("# ") ? "tebal" : "biasa",
+      })),
+    [],
+  );
+
+  expect(items.map(({ section, title }) => [section, title])).toEqual([
+    ["", "Universitas Rekaan"],
+    ["", "Indonesia"],
+    ["Penelitian", "Curah Hujan Kampus"],
+  ]);
+  expect(unclear).toEqual([
+    { heading: "Aplikasi Kasir", lines: ["Mencatat penjualan"] },
+    { heading: "Peta Kampus", lines: ["Menunjukkan ruang kelas"] },
+    { heading: "Alamat Rumah", lines: ["Karang Tengah, Wonosari"] },
+  ]);
 });

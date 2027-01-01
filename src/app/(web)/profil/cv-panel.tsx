@@ -468,7 +468,9 @@ function ReviewForm({
               <p className="text-ink-muted text-small">
                 {heading ? `Di bagian ${heading}` : "Tanpa judul bagian"}
               </p>
-              <p className="whitespace-pre-line">{lines.join("\n")}</p>
+              <p className="whitespace-pre-line">
+                {lines.join("\n") || "Isinya tidak terbaca."}
+              </p>
             </div>
           ))}
         </section>

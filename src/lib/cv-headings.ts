@@ -12,18 +12,7 @@ export type SectionKind =
 
 export type Heading = { kinds: SectionKind[]; name: string };
 
-const customNames = {
-  Sertifikat:
-    "sertifikat sertifikasi certificate certificates certification certifications lisensi license licenses",
-  Prestasi:
-    "prestasi pencapaian penghargaan achievement achievements accomplishments award awards honor honors honours",
-  Pelatihan:
-    "pelatihan training trainings kursus course courses seminar workshop workshops bootcamp",
-  Relawan: "relawan kerelawanan volunteer volunteers volunteering",
-  Publikasi: "publikasi publication publications",
-};
-
-const wordsOf: Record<Exclude<SectionKind, "custom">, string> = {
+const wordsOf: Record<SectionKind, string> = {
   education: "pendidikan education educations educational",
   project: "proyek project projects portofolio portfolio",
   organization:
@@ -33,26 +22,19 @@ const wordsOf: Record<Exclude<SectionKind, "custom">, string> = {
     "keahlian skill skills kemampuan keterampilan kompetensi competency competencies expertise tools technologies teknologi stack",
   summary: "ringkasan summary profil profile tentang about objective overview",
   contact: "kontak contact contacts",
-  other:
-    "hobi minat interest interests hobby hobbies referensi reference references",
+  custom:
+    "sertifikat sertifikasi certificate certificates certification certifications lisensi license licenses prestasi pencapaian penghargaan achievement achievements accomplishments award awards honor honors honours pelatihan training trainings kursus course courses seminar workshop workshops bootcamp relawan kerelawanan volunteer volunteers volunteering publikasi publication publications hobi minat interest interests hobby hobbies",
+  // Berisi nama dan kontak orang lain, jadi tidak ikut disimpan
+  other: "referensi reference references",
   experience:
     "pengalaman experience experiences employment pekerjaan magang internship internships karier karir",
 };
 
-const kindOf = new Map<string, [SectionKind, string?]>([
-  ...Object.entries(wordsOf).flatMap(([kind, words]) =>
-    words
-      .split(" ")
-      .map((word) => [word, [kind as SectionKind]] as [string, [SectionKind]]),
+const kindOf = new Map(
+  Object.entries(wordsOf).flatMap(([kind, words]) =>
+    words.split(" ").map((word) => [word, kind as SectionKind] as const),
   ),
-  ...Object.entries(customNames).flatMap(([name, words]) =>
-    words
-      .split(" ")
-      .map(
-        (word) => [word, ["custom", name]] as [string, [SectionKind, string]],
-      ),
-  ),
-]);
+);
 
 // “Academic Projects” berisi proyek, sedangkan “Academic” sendirian berarti pendidikan
 const weakWords: Record<string, SectionKind> = {
@@ -109,34 +91,23 @@ export function headingOf(line: string): Heading | null {
   if (!words || words.length > 6) return null;
   if (words.some((word) => !allWords.includes(word))) return null;
 
-  // Pendidikan nonformal berisi kursus, bukan kampus
-  if (/^pendidikan non-?\s?formal$/.test(lower)) {
-    return { kinds: ["custom"], name: "Pelatihan" };
-  }
-
-  const found = words.flatMap((word) => {
-    const kind = kindOf.get(word);
-    return kind ? [kind] : [];
-  });
-  if (found.length === 0) {
+  const found = new Set(words.flatMap((word) => kindOf.get(word) ?? []));
+  if (found.size === 0) {
     const weak = words.find((word) => word in weakWords);
     return weak ? { kinds: [weakWords[weak]], name: "" } : null;
   }
-  const kinds = [...new Set(found.map(([kind]) => kind))];
-  const customs = [...new Set(found.flatMap(([, name]) => name ?? []))];
-  const written =
-    isSpaced || text === text.toUpperCase()
-      ? words.join(" ")
-      : text.trim().replace(/\s+/g, " ");
+  const written = isSpaced
+    ? words.join(" ")
+    : (text === text.toUpperCase() ? lower : text).trim().replace(/\s+/g, " ");
+  const kinds = [...found];
   return {
-    // “Pengalaman Organisasi” berisi organisasi, bukan pekerjaan
-    kinds:
-      kinds.length > 1 && !workPattern.test(text)
+    // Pendidikan nonformal berisi kursus, bukan kampus
+    kinds: /^pendidikan non-?\s?formal$/.test(lower)
+      ? ["custom"]
+      : // “Pengalaman Organisasi” berisi organisasi, bukan pekerjaan
+        kinds.length > 1 && !workPattern.test(text)
         ? kinds.filter((kind) => kind !== "experience")
         : kinds,
-    name:
-      customs.length === 1 && !kinds.includes("organization")
-        ? customs[0]
-        : written.charAt(0).toUpperCase() + written.slice(1),
+    name: written.charAt(0).toUpperCase() + written.slice(1),
   };
 }

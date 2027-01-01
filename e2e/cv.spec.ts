@@ -38,8 +38,8 @@ const cv = `
   <p>Indonesia (Bahasa ibu), Inggris (Menengah) | 0812-3456-7890</p>
   <h2>Certifications</h2>
   <p>Dasar Web, Kursus Rekaan, Agu 2025</p>
-  <h2>Hobi</h2>
-  <p>Bersepeda, hubungi 0812-3456-7890</p>
+  <h2>Referensi</h2>
+  <p>Ani Rekaan, hubungi 0812-3456-7890</p>
   <h2>Data Pribadi</h2>
   <p>Tempat, Tanggal Lahir: Bogor, 12 Mei 2003</p>
   <p>Perum Griya Asri Blok C2, Cibinong</p>
@@ -97,7 +97,7 @@ test("CV dibaca, diperiksa, baru disimpan tanpa nomor HP dan alamat", async ({
     "Karang Tengah 14, Wonosari, Gunungkidul",
     "Himpunan Rekaan, di CV tertulis 2024 (tidak ikut disimpan)",
     "Kursus Rekaan, Agu 2025",
-    "Bersepeda, hubungi",
+    "Ani Rekaan, hubungi",
     "Ringkasan tidak ditemukan. Kamu bisa mengisinya nanti di Profil.",
   ]) {
     await expect(panel(page).getByText(text, { exact: true })).toBeVisible();
@@ -182,7 +182,7 @@ test("CV dibaca, diperiksa, baru disimpan tanpa nomor HP dan alamat", async ({
     { kind: "language", title: "Inggris", subtitle: "Menengah" },
     {
       kind: "custom",
-      section: "Sertifikat",
+      section: "Certifications",
       title: "Dasar Web",
       startMonth: "2025-08-01",
       endMonth: null,
@@ -213,11 +213,124 @@ test("CV dibaca, diperiksa, baru disimpan tanpa nomor HP dan alamat", async ({
     "2003",
     "Griya",
     "Wonosari",
-    "Bersepeda",
+    "Ani Rekaan",
   ]) {
     expect(everything).not.toContain(secret);
   }
 });
+
+const style = `<style>
+  * { margin: 0; padding: 0 } body { font: 11px Arial } ul { padding-left: 16px }
+  h1 { font-size: 24px } h2 { margin-top: 14px; font-size: 15px; color: #246 }
+  .kolom { display: grid; grid-template-columns: 190px 1fr; gap: 32px }
+</style>`;
+const samples = [
+  {
+    name: "bahasa Indonesia",
+    html: `${style}<h1>Sari Rekaan</h1>
+      <h2>Pendidikan</h2><p>Universitas Rekaan | Agu 2023 - Sekarang</p><p>S1 Informatika</p>
+      <h2>Pengalaman Magang</h2><p>Web Developer Intern | Jan 2026 - Jun 2026</p><p>PT Contoh</p>
+      <ul><li>Membuat halaman pendaftaran</li></ul>
+      <h2>Sertifikasi</h2><p>Dasar Jaringan, Kursus Rekaan, Agu 2025</p>
+      <h2>Penelitian</h2><p>Peta Banjir Kampus | Mar 2025 - Mei 2025</p>
+      <ul><li>Mengolah data curah hujan</li></ul>
+      <h2>Relawan</h2><p>Pengajar Coding, Komunitas Rekaan, Feb 2024</p>
+      <h2>Keahlian</h2><p>Git, Figma</p>
+      <h2>Publikasi</h2>`,
+    experience: "Web Developer Intern",
+    sections: {
+      Sertifikasi: "Dasar Jaringan",
+      Penelitian: "Peta Banjir Kampus",
+      Relawan: "Pengajar Coding",
+    },
+    unclear: "Di bagian PublikasiIsinya tidak terbaca.",
+  },
+  {
+    name: "bahasa Inggris",
+    html: `${style}<h1>Sari Rekaan</h1>
+      <h2>EDUCATION</h2><p>Example University | Aug 2023 - Present</p><p>Bachelor of Computer Science</p>
+      <h2>WORK EXPERIENCE</h2><p>Data Analyst Intern | Jan 2026 - Jun 2026</p><p>Example Inc</p>
+      <ul><li>Built sales dashboards</li></ul>
+      <h2>SKILLS</h2><p>Python, SQL</p>
+      <h2>CERTIFICATIONS</h2><p>Cloud Basics, Example Academy, Aug 2025</p>
+      <h2>HONORS &amp; AWARDS</h2><p>Second Place, Example Hackathon, Nov 2025</p>
+      <h2>PUBLICATIONS</h2><p>Flood Maps for Small Campuses | May 2025</p>
+      <h2>REFERENCES</h2><p>Ani Rekaan, Example Inc</p>`,
+    experience: "Data Analyst Intern",
+    sections: {
+      Certifications: "Cloud Basics",
+      "Honors & awards": "Second Place",
+      Publications: "Flood Maps for Small Campuses",
+    },
+    unclear: "Di bagian ReferencesAni Rekaan, Example Inc",
+  },
+  {
+    name: "dua kolom",
+    html: `${style}<h1>Sari Rekaan</h1><div class="kolom"><div>
+      <h2>Kontak</h2><p>sari@example.com</p>
+      <h2>Keahlian</h2><p>Git</p><p>Figma</p>
+      <h2>Bahasa</h2><p>Indonesia (Aktif)</p>
+      <h2>Hobi</h2><p>Bersepeda</p><p>Membaca novel</p></div><div>
+      <h2>Work Experience</h2><p>QA Intern | Jan 2026 - Jun 2026</p><p>PT Contoh</p>
+      <ul><li>Menguji aplikasi kasir</li></ul>
+      <h2>Kompetisi</h2><p>Finalis Lomba Aplikasi | Nov 2025</p><p>Universitas Rekaan</p>
+      <h2>Pendidikan</h2><p>Universitas Rekaan | Agu 2023 - Sekarang</p><p>S1 Informatika</p></div></div>`,
+    experience: "QA Intern",
+    sections: { Hobi: "Bersepeda", Kompetisi: "Finalis Lomba Aplikasi" },
+    unclear: null,
+  },
+];
+
+for (const { name, html, experience, sections, unclear } of samples) {
+  test(`bagian lain di CV ${name} memakai judul aslinya`, async ({
+    page,
+    context,
+  }) => {
+    const file = await pdfOf(page, html);
+    const userId = await signIn(context);
+    await page.goto("/profil", { waitUntil: "networkidle" });
+    await openPanel(page);
+    await upload(page, file);
+
+    const section = (title: string) =>
+      panel(page)
+        .locator("section")
+        .filter({
+          has: page.getByRole("heading", { name: title, exact: true }),
+        });
+    await expect(section("Pengalaman kerja")).toContainText(experience);
+    for (const [title, item] of Object.entries(sections)) {
+      await expect(section(title)).toContainText(item);
+    }
+    const rest = section("Belum jelas masuk bagian mana");
+    if (unclear) await expect(rest).toContainText(unclear);
+    else await expect(rest).toHaveCount(0);
+
+    const [[kept, item], [removed, gone]] = Object.entries(sections);
+    await press(page, `Ubah ${item}`);
+    await inner(page).getByLabel("Judul").fill("Judul Baru");
+    await inner(page).getByRole("button", { name: "Simpan" }).click();
+    await press(page, `Hapus ${gone}`);
+    await press(page, "Simpan profil");
+    await expect(panel(page)).toBeHidden();
+
+    await page.reload({ waitUntil: "networkidle" });
+    await expect(
+      page.getByRole("heading", { name: kept, exact: true }),
+    ).toBeVisible();
+    await expect(page.getByText("Judul Baru", { exact: true })).toBeVisible();
+    await expect(
+      page.getByRole("heading", { name: removed, exact: true }),
+    ).toHaveCount(0);
+    await page.getByRole("button", { name: "Hapus Judul Baru" }).click();
+    await expect(page.getByText("Judul Baru dihapus")).toBeVisible();
+    const saved = (await itemsOf(userId)).filter(
+      ({ kind }) => kind === "custom",
+    );
+    expect(saved.map(({ title }) => title)).not.toContain("Judul Baru");
+    expect(JSON.stringify(saved)).not.toContain("Ani Rekaan");
+  });
+}
 
 test("proyek tanpa bulan lengkap tersimpan, dan keahlian yang sama digabung", async ({
   page,

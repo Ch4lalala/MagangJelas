@@ -490,7 +490,8 @@ function readEntry(
     const [role, ...place] = names[0].split(/,\s*/);
     const isSplit =
       kind === "custom"
-        ? place.length === 1
+        ? place.length === 1 &&
+          (period !== null || placeOfWork.test(place.join()))
         : roleOfWork.test(role) && placeOfWork.test(place.join());
     if (isSplit) names.splice(0, 1, role, place.join(", "));
   }
@@ -798,9 +799,12 @@ function readSkills(written: string, listed: string[]) {
   ];
 }
 
+const notSection =
+  /(?<!\p{L})(?:alamat|address|domisili|domicile|refer\p{L}*)(?!\p{L})/iu;
+
 // Judul bagian punya huruf dan ukuran yang sama. Dari situ “Leadership” di daftar keahlian
 // bisa dibedakan dari judul, dan judul yang tidak ada di daftar tetap dikenali sebagai judul
-function sectionsOf(lines: CvLine[]): Section[] {
+function sectionsOf(lines: CvLine[], nameLine: CvLine): Section[] {
   const isHeading = (line: CvLine) =>
     !bullet.test(line.text) && headingOf(line.text) !== null;
   const counts = new Map<string | undefined, number>();
@@ -817,6 +821,8 @@ function sectionsOf(lines: CvLine[]): Section[] {
 
   const sections: Section[] = [];
   let right = 0;
+  // Nama proyek tepat di bawah “Projects” juga bisa bergaya judul, dan itu bukan bagian baru
+  let isNested = true;
   const open = (heading: Heading | null, own: CvLine[] = []) =>
     sections.push({ heading, lines: own, right });
 
@@ -829,18 +835,28 @@ function sectionsOf(lines: CvLine[]): Section[] {
       const column = lines.slice(index, next < 0 ? undefined : next);
       right = Math.max(...column.map(({ endX = 0 }) => endX));
       open(null);
+      isNested = index === 0;
     }
     if (pageLabel.test(text)) continue;
     if (isPersonal(text)) open({ kinds: ["contact"], name: "" }, [line]);
     else if (isHeading(line) && (count < 2 || line.style === style)) {
       open(headingOf(text));
+      isNested = false;
     } else if (
       isAlwaysHeading &&
       line.style === style &&
       !/[\t\d]/.test(text) &&
       text.split(" ").length <= 5
     ) {
-      open({ kinds: ["other"], name: text });
+      const above = sections.at(-1);
+      isNested ||= Boolean(above?.heading) && above?.lines.length === 0;
+      const isOwnSection =
+        !isNested &&
+        text !== nameLine.text &&
+        !isWork(text) &&
+        !isPlace(text) &&
+        !notSection.test(text);
+      open({ kinds: [isOwnSection ? "custom" : "other"], name: text });
     } else sections.at(-1)?.lines.push(line);
   }
   return sections;
@@ -875,9 +891,14 @@ export function readCv(lines: CvLine[], listedSkills: string[]): CvResult {
 
   const [nameLine] = lines.toSorted((a, b) => (b.size ?? 0) - (a.size ?? 0));
 
-  for (const section of sectionsOf(lines)) {
+  for (const section of sectionsOf(lines, nameLine)) {
     const { heading } = section;
-    if (section.lines.length === 0) continue;
+    if (section.lines.length === 0) {
+      if (heading?.kinds.includes("custom")) {
+        unclear.push({ heading: heading.name, lines: [] });
+      }
+      continue;
+    }
     if (!heading) {
       leave("", readTop(section, nameLine));
       continue;
