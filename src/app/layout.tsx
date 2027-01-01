@@ -10,9 +10,10 @@ const plusJakartaSans = Plus_Jakarta_Sans({
 });
 
 export async function generateMetadata(): Promise<Metadata> {
-  // SITE_LAUNCHED baru ada saat aplikasinya berjalan, tidak saat build
+  // APP_URL dan SITE_LAUNCHED baru ada saat aplikasinya berjalan, tidak saat build
   await connection();
   return {
+    metadataBase: new URL(process.env.APP_URL ?? "http://localhost:3000"),
     title: { default: "MagangJelas", template: "%s | MagangJelas" },
     description:
       "Papan magang IT untuk mahasiswa Indonesia yang hanya menampilkan magang yang membayar pesertanya.",

@@ -21,6 +21,13 @@ const nextConfig: NextConfig = {
       })),
     },
   ],
+  redirects: async () => [
+    {
+      source: "/lowongan/system-analyst-intern-partner-dot-co-id",
+      destination: "/lowongan/system-analyst-intern-dot-indonesia",
+      permanent: true,
+    },
+  ],
   output: "standalone",
   // Logonya sudah WebP kecil. Cloudflare tidak menyimpan /_next/image, tetapi menyimpan filenya langsung
   images: { unoptimized: true },

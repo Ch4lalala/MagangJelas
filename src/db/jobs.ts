@@ -150,6 +150,7 @@ export const cardColumns = {
   id: jobs.id,
   slug: jobs.slug,
   title: jobs.title,
+  roleGroups: jobs.roleGroups,
   city: jobs.city,
   workMode: jobs.workMode,
   durationMinMonths: jobs.durationMinMonths,
@@ -215,7 +216,6 @@ export async function getPublishedJob(slug: string) {
   const [job] = await db
     .select({
       ...cardColumns,
-      roleGroups: jobs.roleGroups,
       sourceLanguage: jobs.sourceLanguage,
       description: jobs.description,
       descriptionOriginal: jobs.descriptionOriginal,

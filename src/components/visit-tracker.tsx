@@ -4,13 +4,9 @@ import { usePathname } from "next/navigation";
 import { useEffect } from "react";
 import { pageName, setTrackedPage, track } from "@/lib/track";
 
-const loginResults = {
-  akun: "akun baru",
-  simpan: "lowongan disimpan",
-  lamar: "ditandai melamar",
-} as const;
 // Halaman isi nama tidak dicatat, jadi hasilnya menunggu halaman sesudahnya
 const waiting = new Set<string>();
+let savedJob = { lowongan: "", posisi: "" };
 
 export function VisitTracker({ isAdmin = false }: { isAdmin?: boolean }) {
   const path = usePathname();
@@ -20,15 +16,19 @@ export function VisitTracker({ isAdmin = false }: { isAdmin?: boolean }) {
     track("$pageview");
 
     // Ditulis /masuk/selesai
-    const [, results] = location.hash.match(/^#baru=([a-z,]+)$/) ?? [];
+    const [, results, lowongan, posisi] =
+      location.hash.match(
+        /^#baru=([a-z,]+)(?:&lowongan=([a-z0-9-]+)&posisi=([a-z_,]*))?$/,
+      ) ?? [];
     if (results) {
       for (const key of results.split(",")) waiting.add(key);
+      if (lowongan) savedJob = { lowongan, posisi };
       history.replaceState(null, "", location.pathname + location.search);
     }
     if (pageName(path)) {
-      for (const [key, name] of Object.entries(loginResults)) {
-        if (waiting.delete(key)) track(name);
-      }
+      if (waiting.delete("akun")) track("akun baru");
+      if (waiting.delete("simpan")) track("lowongan disimpan", savedJob);
+      if (waiting.delete("lamar")) track("ditandai melamar");
     }
     return () => setTrackedPage(null);
   }, [path, isAdmin]);

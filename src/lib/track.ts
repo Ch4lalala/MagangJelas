@@ -2,14 +2,17 @@ import type { FilterGroup } from "./job-query";
 
 const token = process.env.NEXT_PUBLIC_POSTHOG_TOKEN;
 
+// Posisinya dipisah koma, misalnya "data,ai_ml"
+export type TrackedJob = { lowongan: string; posisi: string };
+
 type Details = {
   $pageview: undefined;
   "akun baru": undefined;
   "pencarian dipakai": undefined;
   "saringan dipakai": { saringan: FilterGroup };
-  "lowongan dibuka": { lowongan: string };
-  "Lamar sekarang ditekan": { lewat: string };
-  "lowongan disimpan": undefined;
+  "lowongan dibuka": TrackedJob;
+  "Lamar sekarang ditekan": TrackedJob & { lewat: string };
+  "lowongan disimpan": TrackedJob;
   "ditandai melamar": undefined;
   "status lamaran diubah": undefined;
   "alert dibuat": undefined;
@@ -17,7 +20,7 @@ type Details = {
   "scan CV selesai": undefined;
 };
 
-const sentDetails = ["saringan", "lowongan", "lewat"];
+const sentDetails = ["saringan", "lowongan", "posisi", "lewat"];
 // Dibutuhkan PostHog untuk menerima kiriman dan menghitung pengunjung tanpa cookie
 const requiredProperties = [
   "token",

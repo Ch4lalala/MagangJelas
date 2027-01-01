@@ -7,12 +7,13 @@ import {
   useActionState,
   useContext,
   useEffect,
+  useMemo,
   useRef,
   useState,
 } from "react";
 import { isDone } from "@/components/is-done";
 import { useSetMessage } from "@/components/messages";
-import { track } from "@/lib/track";
+import { type TrackedJob, track } from "@/lib/track";
 import { apply } from "./actions";
 
 const AskedContext = createContext<[boolean, (isAsked: boolean) => void]>([
@@ -20,17 +21,26 @@ const AskedContext = createContext<[boolean, (isAsked: boolean) => void]>([
   () => {},
 ]);
 
+const JobContext = createContext<TrackedJob>({ lowongan: "", posisi: "" });
+
 // Tombol lamar dan pertanyaan "Sudah melamar?" letaknya berjauhan
 export function ApplicationProvider({
   slug,
+  roles,
   children,
 }: {
   slug: string;
+  roles: string;
   children: ReactNode;
 }) {
-  useEffect(() => track("lowongan dibuka", { lowongan: slug }), [slug]);
+  const job = useMemo(() => ({ lowongan: slug, posisi: roles }), [slug, roles]);
+  useEffect(() => track("lowongan dibuka", job), [job]);
 
-  return <AskedContext value={useState(false)}>{children}</AskedContext>;
+  return (
+    <JobContext value={job}>
+      <AskedContext value={useState(false)}>{children}</AskedContext>
+    </JobContext>
+  );
 }
 
 export function ApplyLink({
@@ -39,8 +49,9 @@ export function ApplyLink({
   ...props
 }: ComponentProps<"a"> & { via: string }) {
   const [, setIsAsked] = useContext(AskedContext);
+  const job = useContext(JobContext);
   const open = () => {
-    track("Lamar sekarang ditekan", { lewat: via });
+    track("Lamar sekarang ditekan", { ...job, lewat: via });
     setIsAsked(true);
   };
   // Pertanyaannya sudah menunggu saat pengguna kembali. Aplikasi email tidak

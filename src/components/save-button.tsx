@@ -12,6 +12,7 @@ import { save, unsave } from "./save-actions";
 export function SaveButton({
   slug,
   title,
+  roles,
   isLoggedIn,
   isSaved,
   hasGoogle,
@@ -19,6 +20,7 @@ export function SaveButton({
 }: {
   slug: string;
   title: string;
+  roles: string;
   isLoggedIn: boolean;
   isSaved: boolean;
   hasGoogle: boolean;
@@ -36,7 +38,8 @@ export function SaveButton({
     setMessage(slug);
     if (await isDone(save, form)) {
       // Urungkan hapus juga lewat sini, tetapi bukan simpan yang baru
-      if (!isSaved) track("lowongan disimpan");
+      if (!isSaved)
+        track("lowongan disimpan", { lowongan: slug, posisi: roles });
       return;
     }
     setMessage(slug, {

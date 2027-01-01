@@ -54,7 +54,7 @@ const storedData = [
 const usageData = [
   {
     name: "Yang dicatat",
-    use: "Halaman dan lowongan yang dibuka, pencarian dan saringan dipakai (nama saringannya saja), tombol lamar ditekan dan tujuannya (LinkedIn, web perusahaan, atau email), lowongan disimpan, lamaran ditandai, status lamaran diubah, alert dibuat, CV mulai dan selesai dibaca, serta akun baru dibuat",
+    use: "Halaman yang dibuka, pencarian dan saringan dipakai (nama saringannya saja), lowongan yang dibuka, disimpan, atau ditekan tombol lamarnya (lowongan yang mana dan kelompok posisinya), tujuan tombol lamar (LinkedIn, web perusahaan, atau email), lamaran ditandai, status lamaran diubah, alert dibuat, CV mulai dan selesai dibaca, serta akun baru dibuat",
   },
   {
     name: "Yang tidak pernah dikirim",

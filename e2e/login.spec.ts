@@ -210,7 +210,7 @@ for (const javaScriptEnabled of [true, false]) {
     await expect(page).toHaveURL(
       javaScriptEnabled
         ? "/?mode=wfo&urut=tutup"
-        : "/?mode=wfo&urut=tutup#baru=simpan,akun",
+        : /\/\?mode=wfo&urut=tutup#baru=simpan,akun&lowongan=[a-z0-9-]+&posisi=[a-z_,]+$/,
     );
     await expect(
       page

@@ -10,7 +10,7 @@ export const isSavedBy = (userId: string) =>
 // Yang sudah tutup tetap bisa disimpan, supaya hapusannya bisa diurungkan
 export async function saveJob(userId: string, slug: string) {
   const job = await getPublishedJob(slug);
-  if (!job) return false;
+  if (!job) return;
 
   const item = { userId, jobId: job.id };
   await db.transaction(async (tx) => {
@@ -30,7 +30,7 @@ export async function saveJob(userId: string, slug: string) {
         and(eq(savedJobs.userId, userId), eq(savedJobs.jobId, item.jobId)),
       );
   });
-  return true;
+  return job;
 }
 
 export const deleteSavedJob = (userId: string, slug: string) =>

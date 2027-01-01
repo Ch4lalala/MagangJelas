@@ -152,12 +152,23 @@ test("yang dikirim hanya kejadian di daftar, tanpa data pribadi", async ({
   );
   const origin = new URL(page.url()).origin;
   for (const { event, properties } of sent) {
-    const { $pathname, $current_url, saringan, lowongan, lewat, ...rest } =
-      properties;
+    const {
+      $pathname,
+      $current_url,
+      saringan,
+      lowongan,
+      posisi,
+      lewat,
+      ...rest
+    } = properties;
+    const isSaved = event === "lowongan disimpan";
+    const isJob =
+      event === "lowongan dibuka" || event === "Lamar sekarang ditekan";
     expect($current_url, event).toBe(`${origin}${$pathname}`);
-    expect({ saringan, lowongan, lewat }).toEqual({
+    expect({ saringan, lowongan, posisi, lewat }).toEqual({
       saringan: event === "saringan dipakai" ? "kota" : undefined,
-      lowongan: event === "lowongan dibuka" ? job : undefined,
+      lowongan: isSaved ? otherJob : isJob ? job : undefined,
+      posisi: isSaved ? "game" : isJob ? "software_engineer" : undefined,
       lewat: event === "Lamar sekarang ditekan" ? "web perusahaan" : undefined,
     });
     expect(rest).toEqual({

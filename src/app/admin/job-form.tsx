@@ -52,6 +52,7 @@ function readCard(
     id: 0,
     slug: "",
     title: text("title") || "Nama posisi",
+    roleGroups: [],
     companyName,
     companyLogoPath:
       suggestions.companies.find(

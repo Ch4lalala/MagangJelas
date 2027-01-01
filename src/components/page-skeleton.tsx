@@ -7,6 +7,7 @@ const job: ListedJob = {
   id: 0,
   slug: "",
   title: "Software Engineer Intern",
+  roleGroups: [],
   companyName: "Perusahaan",
   companyLogoPath: null,
   city: "Jakarta Selatan",

@@ -19,11 +19,15 @@ export async function GET(request: NextRequest) {
   // Tautan dari situs lain ke alamat ini tidak boleh ikut menyimpan atau menandai lowongan
   const isJustLoggedIn = Date.now() - session.createdAt.getTime() < JUST_NOW_MS;
   const results: string[] = [];
+  let savedJob = "";
   if (target.simpan && isJustLoggedIn) {
-    const isSaved = await saveJob(user.id, target.simpan).catch((error) =>
+    const job = await saveJob(user.id, target.simpan).catch((error) =>
       logError("Lowongan gagal disimpan setelah masuk", error),
     );
-    if (isSaved) results.push("simpan");
+    if (job) {
+      results.push("simpan");
+      savedJob = `&lowongan=${job.slug}&posisi=${job.roleGroups}`;
+    }
   }
   if (target.lamar && isJustLoggedIn) {
     const isMarked = await markApplied(user.id, target.lamar).catch((error) =>
@@ -38,7 +42,7 @@ export async function GET(request: NextRequest) {
     session.createdAt.getTime() - user.createdAt.getTime() < JUST_NOW_MS;
   if (isNewAccount && isJustLoggedIn) results.push("akun");
   // Dibaca dan dihapus lagi oleh VisitTracker
-  const hash = results.length > 0 ? `#baru=${results}` : "";
+  const hash = results.length > 0 ? `#baru=${results}${savedJob}` : "";
   if (!user.name && isNewAccount) {
     redirect(`/masuk/nama${loginQuery({ kembali: target.kembali })}${hash}`);
   }
