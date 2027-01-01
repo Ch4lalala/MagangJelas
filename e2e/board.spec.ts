@@ -74,12 +74,12 @@ const reloadWhenSaved = async (page: Page, userId: string, status: string) => {
 
 async function drag(page: Page, fromColumn: string, toColumn: string) {
   await waitUntilReady(page);
-  const from = await cardIn(page, fromColumn)
+  // Klik sebelumnya bisa menggulir kartunya ke luar layar, dan hover mengembalikannya
+  await cardIn(page, fromColumn)
     .getByRole("link", { name: title })
-    .boundingBox();
+    .hover({ position: { x: 20, y: 10 } });
   const to = await column(page, toColumn).boundingBox();
-  if (!from || !to) throw new Error("Papan tidak tampil");
-  await page.mouse.move(from.x + 20, from.y + 10);
+  if (!to) throw new Error("Papan tidak tampil");
   await page.mouse.down();
   await page.mouse.move(to.x + 60, to.y + 120, { steps: 10 });
   await page.mouse.up();
