@@ -12,6 +12,9 @@ import {
 import { parseWebAddress } from "./job-input.ts";
 import { type DatedKind, datedSections } from "./profile.ts";
 
+// Zod mencoba eval supaya lebih cepat, dan di browser itu tercatat sebagai pelanggaran CSP
+z.config({ jitless: true });
+
 const webAddress = (example: string) =>
   line(300).transform((text, context) => {
     const url = text && parseWebAddress(text);
