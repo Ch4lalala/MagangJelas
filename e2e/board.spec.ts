@@ -59,7 +59,8 @@ async function choose(page: Page, stage: string, choice: string) {
   await page.getByRole("button", { name: choice, exact: true }).click();
 }
 
-// Sebelum JavaScript siap, pilihan status dikirim sebagai formulir biasa dan halamannya dimuat ulang
+// Sebelum JavaScript siap, kartu belum bisa digeser, dan pilihan status dikirim
+// sebagai formulir biasa lalu halamannya dimuat ulang
 const waitUntilReady = (page: Page) =>
   page.locator('[id^="DndLiveRegion"]').waitFor({ state: "attached" });
 
@@ -72,6 +73,7 @@ const reloadWhenSaved = async (page: Page, userId: string, status: string) => {
 };
 
 async function drag(page: Page, fromColumn: string, toColumn: string) {
+  await waitUntilReady(page);
   const from = await cardIn(page, fromColumn)
     .getByRole("link", { name: title })
     .boundingBox();
