@@ -170,8 +170,9 @@ test("alert ke-21 dari satu jaringan dijawab 429", async ({
   });
   await page.goto("/?alert=buat", { waitUntil: "networkidle" });
   const panel = page.getByRole("dialog", { name: "alert" });
-  const create = panel.getByRole("button", { name: "Buat alert" });
-  const request = await sentBy(page, () => create.click());
+  const request = await sentBy(page, () =>
+    panel.getByRole("button", { name: "Buat alert" }).click(),
+  );
   const statuses: number[] = [];
   for (let sent = 1; sent < 20; sent++) {
     statuses.push((await resend(page.request, request)).status());
@@ -182,7 +183,8 @@ test("alert ke-21 dari satu jaringan dijawab 429", async ({
   const answer = page.waitForResponse(
     (response) => response.request().method() === "POST",
   );
-  await create.click();
+  // Alertnya sudah ada, jadi yang dikirim kali ini penggantinya
+  await panel.getByRole("button", { name: "Ganti alert" }).click();
   expect((await answer).status()).toBe(429);
   await expect(panel.getByText("Terlalu banyak alert")).toBeVisible();
 });
