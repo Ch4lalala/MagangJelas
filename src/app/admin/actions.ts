@@ -59,12 +59,21 @@ const reportTo =
 
 const applyFields = {
   applyVia: z.enum(applyVia.enumValues, "Pilih tempat melamarnya."),
+  applyUrl: line(2000).default(""),
   applyEmail: line(254).default(""),
   applySubject: line(300).default(""),
 };
 type ApplyInput = z.infer<z.ZodObject<typeof applyFields>>;
 
-function checkEmail(job: ApplyInput, report: ReturnType<typeof reportTo>) {
+function checkApply(job: ApplyInput, report: ReturnType<typeof reportTo>) {
+  if (job.applyVia === "form" && !parseWebAddress(job.applyUrl)) {
+    report(
+      "applyUrl",
+      job.applyUrl
+        ? "Alamatnya belum benar. Contohnya forms.gle/abc123."
+        : "Isi tautan formulirnya.",
+    );
+  }
   if (job.applyVia !== "email") return;
   if (!job.applyEmail) {
     report("applyEmail", "Isi alamat emailnya.");
@@ -77,10 +86,12 @@ function checkEmail(job: ApplyInput, report: ReturnType<typeof reportTo>) {
   if (!job.applySubject) report("applySubject", "Isi subjeknya.");
 }
 
-const applyValues = ({ applyVia, applyEmail, applySubject }: ApplyInput) =>
-  applyVia === "email"
-    ? { applyVia, applyEmail, applySubject }
-    : { applyVia, applyEmail: null, applySubject: null };
+const applyValues = (job: ApplyInput) => ({
+  applyVia: job.applyVia,
+  formUrl: job.applyVia === "form" ? parseWebAddress(job.applyUrl) : null,
+  applyEmail: job.applyVia === "email" ? job.applyEmail : null,
+  applySubject: job.applyVia === "email" ? job.applySubject : null,
+});
 
 const jobForm = z
   .object({
@@ -123,7 +134,7 @@ const jobForm = z
     (job, context) => {
       const today = dateInWib(new Date());
       const report = reportTo(context);
-      checkEmail(job, report);
+      checkApply(job, report);
       const amountHint = "Tulis angkanya saja, misalnya 2.500.000.";
       if (!job.isPayUnstated) {
         if (job.payMin === undefined) report("payMin", amountHint);
@@ -161,7 +172,7 @@ const jobForm = z
     if (jobBoardOf(job.sourceUrl) && job.applyVia === "company") {
       report(
         "applyVia",
-        "Tautannya dari aplikasi loker. Pilih Aplikasi loker atau Email.",
+        "Tautannya dari aplikasi loker. Pilih Aplikasi loker, Formulir, atau Email.",
       );
     }
   });
@@ -285,7 +296,7 @@ const choicesForm = z.object({
   isPaid: isTicked,
 });
 const approvalForm = choicesForm.superRefine((job, context) =>
-  checkEmail(job, reportTo(context)),
+  checkApply(job, reportTo(context)),
 );
 
 const readChoices = (form: FormData) => ({

@@ -7,7 +7,7 @@ import { isOnLinkedIn, jobBoardOf } from "@/lib/job-input";
 import { workModeText } from "@/lib/job-text";
 import { ActionDialog } from "./action-dialog";
 import { submitApproval, submitChoices, submitRejection } from "./actions";
-import { EmailFields } from "./email-fields";
+import { ApplyFields } from "./apply-fields";
 import { buttonStyle, Checkbox, Choices, FieldError, TextArea } from "./fields";
 import { RoleGroupPicker } from "./role-group-picker";
 import { type FormState, useAdminForm } from "./use-admin-form";
@@ -33,6 +33,7 @@ export function ReviewForm({
     | "roleGroups"
     | "skills"
     | "applyVia"
+    | "applyUrl"
     | "applyEmail"
     | "applySubject"
     | "sourceUrl"
@@ -122,10 +123,15 @@ export function ReviewForm({
             name="applyVia"
             options={
               jobBoardOf(job.sourceUrl)
-                ? { job_board: "Aplikasi loker", email: "Email" }
+                ? {
+                    job_board: "Aplikasi loker",
+                    form: "Formulir",
+                    email: "Email",
+                  }
                 : {
                     company: "Web perusahaan",
                     job_board: "Aplikasi loker",
+                    form: "Formulir",
                     email: "Email",
                   }
             }
@@ -133,8 +139,8 @@ export function ReviewForm({
             onChange={(event) => setApplyVia(event.target.value)}
           />
         </div>
-        <EmailFields
-          isShown={applyVia === "email"}
+        <ApplyFields
+          via={applyVia}
           title={job.title}
           job={job}
           errors={state?.fields}

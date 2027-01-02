@@ -57,7 +57,12 @@ export const workMode = pgEnum("work_mode", [
 ]);
 export const payPeriod = pgEnum("pay_period", ["hour", "month", "total"]);
 export const language = pgEnum("language", ["id", "en"]);
-export const applyVia = pgEnum("apply_via", ["company", "job_board", "email"]);
+export const applyVia = pgEnum("apply_via", [
+  "company",
+  "job_board",
+  "email",
+  "form",
+]);
 export const jobStatus = pgEnum("job_status", [
   "pending",
   "published",

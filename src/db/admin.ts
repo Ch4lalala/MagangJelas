@@ -129,13 +129,14 @@ export type JobInput = Pick<
   sourceUrl: string;
   companyName: string;
   publishedOn: string;
+  formUrl: string | null;
   isFree: boolean;
   isApproved: boolean;
 };
 
 export const saveJob = (
   id: number | null,
-  { companyName, publishedOn, isFree, isApproved, ...input }: JobInput,
+  { companyName, publishedOn, formUrl, isFree, isApproved, ...input }: JobInput,
 ) =>
   db.transaction(async (tx) => {
     const saved =
@@ -202,7 +203,7 @@ export const saveJob = (
         ? saved.slug
         : await freeSlug(tx, id, `${input.title} ${company.name}`),
       sourceName: sourceNameOf(input.sourceUrl, input.applyVia, company.name),
-      applyUrl: input.sourceUrl,
+      applyUrl: formUrl ?? input.sourceUrl,
       payPeriod: saved?.payPeriod ?? ("month" as const),
       // Terjemahan boleh diperbaiki tanpa mengubah bahasa aslinya
       sourceLanguage: saved?.descriptionOriginal
@@ -246,9 +247,15 @@ export async function setJobShown(id: number, isShown: boolean) {
 }
 
 export type JobChoices = Pick<NewJob, "roleGroups" | "workMode"> &
-  Partial<Pick<NewJob, "applyVia" | "applyEmail" | "applySubject">>;
+  Partial<Pick<NewJob, "applyVia" | "applyEmail" | "applySubject">> & {
+    formUrl?: string | null;
+  };
 
-async function saveChoices(tx: Transaction, id: number, choices: JobChoices) {
+async function saveChoices(
+  tx: Transaction,
+  id: number,
+  { formUrl, ...choices }: JobChoices,
+) {
   const saved = await lockJob(tx, id, eq(jobs.status, "pending"));
   if (!saved) return undefined;
   const chosen = choices.applyVia ?? saved.applyVia;
@@ -263,6 +270,8 @@ async function saveChoices(tx: Transaction, id: number, choices: JobChoices) {
     .set({
       ...choices,
       applyVia,
+      // Tidak ada kalau tempat melamarnya belum lengkap, jadi yang tersimpan dibiarkan
+      ...(formUrl !== undefined && { applyUrl: formUrl ?? saved.sourceUrl }),
       sourceName: sourceNameOf(saved.sourceUrl, applyVia, company.name),
     })
     .where(eq(jobs.id, id))

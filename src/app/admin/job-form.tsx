@@ -10,8 +10,8 @@ import { cleanLine, parseAmount, parseDuration } from "@/lib/job-input";
 import { durationText, workModeText } from "@/lib/job-text";
 import { dateInWib } from "@/lib/wib";
 import { submitJob } from "./actions";
+import { ApplyFields } from "./apply-fields";
 import { currencyText } from "./currencies";
-import { EmailFields } from "./email-fields";
 import {
   buttonStyle,
   Checkbox,
@@ -157,6 +157,7 @@ export function JobForm({
               options={{
                 company: "Web perusahaan",
                 job_board: "Aplikasi loker",
+                form: "Formulir",
                 email: "Email",
               }}
               defaultValue={job?.applyVia ?? "company"}
@@ -164,8 +165,8 @@ export function JobForm({
               onChange={(event) => setApplyVia(event.target.value)}
             />
           </div>
-          <EmailFields
-            isShown={applyVia === "email"}
+          <ApplyFields
+            via={applyVia}
             title={shown.title}
             job={job}
             errors={errors}

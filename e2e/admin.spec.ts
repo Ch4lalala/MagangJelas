@@ -223,7 +223,7 @@ test("isian yang kurang atau berbahaya ditolak di server tanpa menghapus isinya"
   await source.fill("https://id.linkedin.com/jobs/view/1");
   await page.getByRole("button", { name: "Simpan ke Antrean" }).click();
   await expect(
-    page.getByText("Pilih Aplikasi loker atau Email."),
+    page.getByText("Pilih Aplikasi loker, Formulir, atau Email."),
   ).toBeVisible();
   await expect(page.getByLabel("Yang akan dikerjakan, poin 1")).toHaveValue(
     "Membuat API",
@@ -874,6 +874,92 @@ test("alamat email dari admin dipakai di tombol lamar, di laptop dan HP", async 
   await expect(
     page.getByRole("link", { name: "Lamar sekarang" }),
   ).toBeVisible();
+});
+
+test("tautan formulir dari admin dipakai di tombol lamar", async ({
+  page,
+  browser,
+}) => {
+  await signIn(page);
+  await fillJob(page, "Formulir");
+  await page.getByText("Formulir", { exact: true }).click();
+  const address = page.getByLabel("Tautan formulir");
+  const save = page.getByRole("button", { name: "Simpan ke Antrean" });
+  await save.click();
+  await expect(page.getByText("Isi tautan formulirnya.")).toBeVisible();
+  await address.fill("javascript:alert(1)");
+  await save.click();
+  await expect(page.getByText("Contohnya forms.gle/abc123.")).toBeVisible();
+  await address.fill("forms.gle/magang");
+  await save.click();
+  await expect(page).toHaveURL(/\/admin\?lowongan=\d+/);
+  const id = Number(new URL(page.url()).searchParams.get("lowongan"));
+  await expect(address).toHaveValue("https://forms.gle/magang");
+  await address.fill("https://forms.gle/baru?a=1&b=2");
+  await approve(page);
+  await expect(page).toHaveURL("/admin");
+  const { slug } = await savedJob(id);
+
+  const context = await browser.newContext();
+  await signInAs(context, `${randomUUID()}@pelamar.example`);
+  const visitor = await context.newPage();
+  await visitor.goto(`/lowongan/${slug}`);
+  await expect(visitor.getByText("Lamar lewat formulir")).toBeVisible();
+  const apply = visitor.getByRole("link", { name: "Lamar sekarang" });
+  await expect(apply).toHaveAttribute("href", "https://forms.gle/baru?a=1&b=2");
+  await expect(apply).toHaveAttribute("target", "_blank");
+  await context.close();
+
+  await page.goto(`/admin/lowongan/${id}`);
+  await expect(address).toHaveValue("https://forms.gle/baru?a=1&b=2");
+  await page.getByText("Web perusahaan", { exact: true }).click();
+  await expect(address).toBeHidden();
+  await page.getByRole("button", { name: "Simpan perubahan" }).click();
+  await expect(page).toHaveURL(`/admin/tampil?lowongan=${id}`);
+  expect(await savedJob(id)).toMatchObject({
+    applyVia: "company",
+    applyUrl: addressOf("Formulir"),
+  });
+});
+
+test("formulir di antrean tersimpan, dan tidak ditimpa worker", async ({
+  page,
+}) => {
+  const linkedIn = `https://id.linkedin.com/jobs/view/${randomInt(1e9)}`;
+  const job = await insertJob("Isian", {
+    sourceUrl: linkedIn,
+    applyUrl: linkedIn,
+    applyVia: "job_board",
+    sourceName: "LinkedIn",
+  });
+  await signIn(page);
+  await page.goto(`/admin?lowongan=${job.id}`);
+  await page.getByText("Formulir", { exact: true }).click();
+  await page.getByLabel("Tautan formulir").fill("forms.gle/isian");
+  await page.getByLabel("Tautan formulir").blur();
+  const chosen = { applyVia: "form", applyUrl: "https://forms.gle/isian" };
+  await expect
+    .poll(async () => await savedJob(job.id))
+    .toMatchObject({ ...chosen, sourceUrl: linkedIn, sourceName: "LinkedIn" });
+
+  const sourceUrl = `https://isian.example/${randomUUID()}`;
+  await addFoundJob(
+    {
+      title: "Web Intern",
+      company: {
+        name: companyName("Isian"),
+        websiteUrl: "https://isian.example/",
+        careersUrl: null,
+      },
+      publishedOn: null,
+      sourceUrl,
+      sourceJobId: sourceUrl,
+      sourceLanguage: "id",
+      replaces: job.id,
+    },
+    [],
+  );
+  expect(await savedJob(job.id)).toMatchObject({ ...chosen, sourceUrl });
 });
 
 test("email di antrean wajib lengkap, dan tidak ditimpa worker", async ({

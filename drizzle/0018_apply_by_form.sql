@@ -1,0 +1,1 @@
+ALTER TYPE "public"."apply_via" ADD VALUE 'form';

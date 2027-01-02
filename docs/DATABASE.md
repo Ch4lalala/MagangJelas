@@ -37,7 +37,7 @@ Ini rancangan awal dari bagian "Data" di PRD. Nama tabel dan kolom boleh disesua
 | `description_original` | Teks asli bahasa Inggris. Terisi hanya kalau `description` hasil terjemahan, dan itulah yang memunculkan tombol "Lihat teks asli" |
 | `skills` | Diisi AI, 3 sampai 8 nama keahlian. Penulisannya diseragamkan, tetapi yang tidak dikenal tetap disimpan |
 | `source_name`, `source_url`, `source_job_id` | Selalu terisi. Pasangan nama sumber dan nomornya unik. Yang dibuang dicatat di `skipped_postings` |
-| `apply_url`, `apply_via` | `company`, `job_board`, atau `email`. Sakelar "Tanpa LinkedIn" hanya menyembunyikan `job_board` yang `source_name`-nya LinkedIn |
+| `apply_url`, `apply_via` | `company`, `job_board`, `email`, atau `form`. `apply_url` berisi tautan formulir kalau `form`, selain itu sama dengan `source_url`. Tautan formulir diisi admin, dan tidak ditimpa worker. Sakelar "Tanpa LinkedIn" hanya menyembunyikan `job_board` yang `source_name`-nya LinkedIn |
 | `apply_email`, `apply_subject` | Wajib terisi kalau `apply_via` berisi `email`, selain itu kosong. Diisi admin, dan tidak ditimpa worker |
 | `status` | `pending`, `published`, `rejected`, `hidden`, `removed` |
 | `reject_reason` | Wajib kalau ditolak |

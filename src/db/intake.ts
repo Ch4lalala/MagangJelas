@@ -452,9 +452,15 @@ export const addFoundJob = (
       }),
       companyId: company.id,
       sourceName: sourceNameOf(found.sourceUrl, applyVia, company.name),
-      applyUrl: found.sourceUrl,
-      // Alamat email diisi admin sendiri, jadi tidak ditimpa
-      applyVia: waitingTwin?.applyVia === "email" ? "email" : applyVia,
+      // Alamat email dan formulir diisi admin sendiri, jadi tidak ditimpa
+      applyUrl:
+        waitingTwin?.applyVia === "form"
+          ? waitingTwin.applyUrl
+          : found.sourceUrl,
+      applyVia:
+        waitingTwin && ["email", "form"].includes(waitingTwin.applyVia)
+          ? waitingTwin.applyVia
+          : applyVia,
       postedAt:
         publishedOn && publishedOn <= dateInWib(now)
           ? new Date(`${publishedOn}T00:00:00+07:00`)

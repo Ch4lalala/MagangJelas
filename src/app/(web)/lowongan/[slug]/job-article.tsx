@@ -39,6 +39,14 @@ const applyButton =
 const appliedButton =
   "h-12 items-center rounded-control border-[1.5px] border-ink px-5 font-bold";
 
+const applyViaText = ({ applyVia, sourceName }: JobDetail) =>
+  ({
+    company: "web perusahaan",
+    job_board: sourceName,
+    email: "email",
+    form: "formulir",
+  })[applyVia];
+
 function EmailApply({
   address,
   subject,
@@ -132,7 +140,7 @@ function ApplyButton({
   }
   return (
     <ApplyLink
-      via={job.applyVia === "job_board" ? job.sourceName : "web perusahaan"}
+      via={applyViaText(job)}
       href={job.applyUrl}
       target="_blank"
       rel="noopener"
@@ -235,7 +243,7 @@ export function JobArticle({
     },
     {
       Icon: IconApps,
-      text: `Lamar lewat ${{ company: "web perusahaan", job_board: job.sourceName, email: "email" }[job.applyVia]}`,
+      text: `Lamar lewat ${applyViaText(job)}`,
     },
   ];
 
