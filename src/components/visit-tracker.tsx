@@ -1,7 +1,7 @@
 "use client";
 
 import { usePathname } from "next/navigation";
-import { useEffect } from "react";
+import { useEffect, useLayoutEffect } from "react";
 import { pageName, setTrackedPage, track } from "@/lib/track";
 
 // Halaman isi nama tidak dicatat, jadi hasilnya menunggu halaman sesudahnya
@@ -11,8 +11,13 @@ let savedJob = { lowongan: "", posisi: "" };
 export function VisitTracker({ isAdmin = false }: { isAdmin?: boolean }) {
   const path = usePathname();
 
-  useEffect(() => {
+  // Tombol sudah bisa diklik sebelum useEffect jalan, dan kejadian tanpa halaman dibuang
+  useLayoutEffect(() => {
     setTrackedPage(isAdmin ? null : path);
+    return () => setTrackedPage(null);
+  }, [path, isAdmin]);
+
+  useEffect(() => {
     track("$pageview");
 
     // Ditulis /masuk/selesai
@@ -30,8 +35,7 @@ export function VisitTracker({ isAdmin = false }: { isAdmin?: boolean }) {
       if (waiting.delete("simpan")) track("lowongan disimpan", savedJob);
       if (waiting.delete("lamar")) track("ditandai melamar");
     }
-    return () => setTrackedPage(null);
-  }, [path, isAdmin]);
+  }, [path]);
 
   return null;
 }
