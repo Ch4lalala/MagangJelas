@@ -174,6 +174,7 @@ Semua fitur admin masuk tahap 1. Karena login mahasiswa baru ada di tahap 2, tah
 | D6 | Posisi dan keahlian lowongan | Setiap lowongan punya kelompok posisi (kalau ada yang cocok) dan daftar keahlian sebelum disetujui, karena dipakai di filter, kartu, dan pencocokan profil. Keduanya diisi AI dari isi lowongan aslinya, termasuk dari LinkedIn. Admin boleh mengubahnya, tetapi tidak wajib mengisi |
 | D7 | Logo dan penjelasan perusahaan | Logo dan penjelasan dua atau tiga kalimat diisi sekali per perusahaan, lalu dipakai di semua lowongannya. Penjelasannya ditulis admin dari situs resmi perusahaan. Logonya diambil otomatis dari situs itu, dan admin bisa menggantinya |
 | D8 | Lowongan yang sudah tampil | Admin bisa mengubah isinya tanpa menariknya, dengan alamat yang tetap sama. Admin juga bisa menariknya dari web, lalu menampilkannya lagi |
+| D9 | Jumlah pengguna | Admin melihat jumlah akun, dibagi menurut cara daftarnya (Google atau email) dan tanggalnya. Halamannya hanya berisi angka, tanpa nama dan email pengguna |
 
 ### Pengambilan otomatis (scraping)
 
@@ -283,7 +284,7 @@ Pembatasan ini diperiksa di server, bukan hanya disembunyikan di tampilan. Di ta
 | --- | --- | --- | --- |
 | Daftar dan detail lowongan | Lowongan | Tidak | 1 |
 | Aturan lowongan dan kebijakan privasi | Bagian bawah halaman | Tidak | 1 |
-| Antrean pemeriksaan, laporan, dan perusahaan pantauan | Halaman admin terpisah | Ya | 1 |
+| Antrean pemeriksaan, laporan, perusahaan pantauan, dan jumlah pengguna | Halaman admin terpisah | Ya | 1 |
 | Masuk | Muncul saat dibutuhkan | Tidak | 2 |
 | Lowongan yang disimpan | Tersimpan | Ya | 2 |
 | Alert, ubah nama, keluar, dan hapus akun | Pengaturan | Ya | 2 |

@@ -8,6 +8,7 @@ const menu = [
   { href: "/admin/tampil", label: "Sudah tampil" },
   { href: "/admin/laporan", label: "Laporan" },
   { href: "/admin/perusahaan", label: "Perusahaan pantauan" },
+  { href: "/admin/pengguna", label: "Pengguna" },
   { href: "/admin/tambah", label: "Tambah lowongan" },
 ] as const;
 

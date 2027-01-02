@@ -25,7 +25,7 @@ import { freeSlug, isUsedByOther, type Transaction } from "./free-slug.ts";
 import { db } from "./index.ts";
 import { sameTitle, saveLogo } from "./intake.ts";
 import { isCurrent, isOpen } from "./jobs.ts";
-import { companies, jobs, logos, reports } from "./schema.ts";
+import { accounts, companies, jobs, logos, reports, users } from "./schema.ts";
 
 type NewJob = typeof jobs.$inferInsert;
 
@@ -542,3 +542,29 @@ export async function getLogo(path: string) {
   const [logo] = await db.select().from(logos).where(eq(logos.path, path));
   return logo?.content;
 }
+
+// Akun yang dibuat lewat email bisa disambungkan ke Google belakangan
+const signedUpWithGoogle = exists(
+  db
+    .select()
+    .from(accounts)
+    .where(
+      and(
+        eq(accounts.userId, users.id),
+        eq(accounts.providerId, "google"),
+        sql`${accounts.createdAt} < ${users.createdAt} + interval '1 minute'`,
+      ),
+    ),
+);
+
+export const countSignups = () =>
+  db
+    .select({
+      day: sql<string>`(${users.createdAt} at time zone 'Asia/Jakarta')::date::text`,
+      google: sql<number>`(count(*) filter (where ${signedUpWithGoogle}))::int`,
+      total: sql<number>`count(*)::int`,
+    })
+    .from(users)
+    .where(ne(users.role, "admin"))
+    .groupBy(sql`1`)
+    .orderBy(sql`1 desc`);

@@ -4,6 +4,7 @@ import { eq, inArray, like } from "drizzle-orm";
 import { db } from "../src/db";
 import { addFoundJob, listLiveJobs } from "../src/db/intake";
 import {
+  accounts,
   companies,
   jobs,
   logos,
@@ -1353,6 +1354,46 @@ test("tombol yang diklik sebelum halamannya siap tetap dikerjakan", async ({
     .toBe("removed");
 });
 
+test("pengguna dihitung per tanggal WIB menurut cara daftarnya, tanpa nama dan email", async ({
+  page,
+}) => {
+  // Di WIB ketiganya sudah 5 Januari
+  const createdAt = new Date("2020-01-04T17:30:00Z");
+  const names = ["google", "surel", "disambungkan"];
+  const [google, , linked] = await db
+    .insert(users)
+    .values(
+      names.map((name) => ({
+        id: randomUUID(),
+        name: `${mark} ${name}`,
+        email: `${randomUUID()}@pelamar.example`,
+        createdAt,
+      })),
+    )
+    .returning();
+  await db.insert(accounts).values(
+    [
+      { userId: google.id, createdAt },
+      { userId: linked.id, createdAt: new Date() },
+    ].map((account) => ({
+      ...account,
+      id: randomUUID(),
+      accountId: randomUUID(),
+      providerId: "google",
+    })),
+  );
+  await signIn(page);
+  await page.goto("/admin");
+  await page.getByRole("link", { name: "Pengguna" }).click();
+  await expect(
+    page.getByRole("row", { name: "5 Januari 2020" }).getByRole("cell"),
+  ).toHaveText(["5 Januari 2020", "1", "2", "3"]);
+  const html = await (await page.request.get("/admin/pengguna")).text();
+  expect(html).toContain("5 Januari 2020");
+  expect(html).not.toContain(mark);
+  expect(html).not.toContain("@pelamar.example");
+});
+
 test("tanpa login semua halaman dan aksi admin menjawab 404, juga dengan cookie lama", async ({
   page,
   playwright,
@@ -1393,6 +1434,7 @@ test("tanpa login semua halaman dan aksi admin menjawab 404, juga dengan cookie 
       "/admin/tambah",
       "/admin/perusahaan",
       "/admin/perusahaan/tambah",
+      "/admin/pengguna",
       `/admin/perusahaan/${job.companyId}`,
       `/admin/lowongan/${job.id}`,
     ]) {
