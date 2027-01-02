@@ -149,7 +149,7 @@ Semua hasil melewati pemeriksaan data dobel, dibaca AI dan diterjemahkan kalau b
 - Pencarian ke-31 dalam sehari tidak dijalankan.
 - Jalankan Apify sungguhan sekali. Laporkan berapa hasilnya, berapa yang dibuang dan alasannya, berapa yang ketemu di situs resmi, berapa yang menulis bayaran, dan biayanya.
 - Periksa database dan log, tidak ada nama perekrut dan isi lowongan LinkedIn.
-- Setujui lowongan "Hanya di LinkedIn" tanpa mencentang. Tombolnya mati, dan permintaan langsung ke server juga ditolak. Setelah dicentang dan disetujui, halamannya hanya menampilkan data dan tautan ke LinkedIn.
+- Setujui lowongan "Hanya di LinkedIn" tanpa mencentang. Tombolnya mati, dan permintaan langsung ke server juga ditolak. Setelah dicentang dan disetujui, halamannya menampilkan data dan tautan ke LinkedIn, ditambah penjelasan kalau admin menulisnya sendiri.
 - Ambil 10 lowongan sungguhan, 5 di antaranya dari LinkedIn. Keahliannya terisi tanpa bantuan admin dan sesuai dengan halaman aslinya.
 - Setujui lowongan yang keahlian dan logonya kosong. Bisa, dan di halaman publik bagian keahliannya tidak ditampilkan.
 - Beri halaman uji berisi "paid internship fee" dan "uang saku". Aturan A1 dan A3 lolos.
