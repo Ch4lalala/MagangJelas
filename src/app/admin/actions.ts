@@ -28,7 +28,6 @@ import {
 } from "@/lib/form-input";
 import {
   guessLanguage,
-  isOnLinkedIn,
   jobBoardOf,
   parseAmount,
   parseDuration,
@@ -163,15 +162,6 @@ const jobForm = z
       report(
         "applyVia",
         "Tautannya dari aplikasi loker. Pilih Aplikasi loker atau Email.",
-      );
-    }
-    const hasText =
-      Boolean(job.description) ||
-      [...job.tasks, ...job.requirements].some(Boolean);
-    if (isOnLinkedIn(job.sourceUrl) && hasText) {
-      report(
-        job.id ? "description" : "tasks",
-        "Isi lowongan di LinkedIn tidak boleh disalin. Kosongkan penjelasannya.",
       );
     }
   });

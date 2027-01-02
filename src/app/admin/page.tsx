@@ -200,7 +200,7 @@ function ShownDescription({
     ? "Versi Indonesianya diterjemahkan otomatis dari bahasa Inggris."
     : !job.description
       ? isOnLinkedIn(job.sourceUrl)
-        ? "Isi LinkedIn tidak disalin. Mahasiswa melihat data di atas, lalu membaca penjelasan lengkapnya di LinkedIn."
+        ? "Belum diisi. Mahasiswa melihat data di atas, lalu membaca penjelasan lengkapnya di LinkedIn."
         : "Belum diisi. Mahasiswa hanya melihat tautan ke sumbernya."
       : job.sourceLanguage === "en" &&
         "Tampil dalam bahasa Inggris, karena belum diterjemahkan.";

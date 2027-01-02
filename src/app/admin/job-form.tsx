@@ -349,8 +349,7 @@ export function JobForm({
                 error={errors.requirements}
               />
               <p className="text-ink-muted text-small">
-                Tulis dalam bahasa aslinya. Untuk lowongan LinkedIn, kosongkan
-                keduanya.
+                Tulis dalam bahasa aslinya.
               </p>
             </>
           )}

@@ -33,7 +33,7 @@ Ini rancangan awal dari bagian "Data" di PRD. Nama tabel dan kolom boleh disesua
 | `duration_min_months`, `duration_max_months` | Boleh kosong |
 | `pay_min`, `pay_max`, `pay_currency`, `pay_period` | Angkanya boleh kosong. Tanpa angka, tampil "Dibayar" |
 | `source_language` | `id` atau `en` |
-| `description` | Tanggung jawab, syarat, dan nilai tambah yang tampil di halaman. Kosong untuk lowongan yang hanya ada di LinkedIn |
+| `description` | Tanggung jawab, syarat, dan nilai tambah yang tampil di halaman. Worker mengosongkannya untuk lowongan yang hanya ada di LinkedIn, dan admin boleh mengisinya sendiri |
 | `description_original` | Teks asli bahasa Inggris. Terisi hanya kalau `description` hasil terjemahan, dan itulah yang memunculkan tombol "Lihat teks asli" |
 | `skills` | Diisi AI, 3 sampai 8 nama keahlian. Penulisannya diseragamkan, tetapi yang tidak dikenal tetap disimpan |
 | `source_name`, `source_url`, `source_job_id` | Selalu terisi. Pasangan nama sumber dan nomornya unik. Yang dibuang dicatat di `skipped_postings` |

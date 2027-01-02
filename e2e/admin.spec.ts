@@ -225,7 +225,6 @@ test("isian yang kurang atau berbahaya ditolak di server tanpa menghapus isinya"
   await expect(
     page.getByText("Pilih Aplikasi loker atau Email."),
   ).toBeVisible();
-  await expect(page.getByText("tidak boleh disalin")).toBeVisible();
   await expect(page.getByLabel("Yang akan dikerjakan, poin 1")).toHaveValue(
     "Membuat API",
   );
@@ -315,6 +314,17 @@ test("biaya dan LinkedIn harus dipastikan sebelum disetujui", async ({
   const saved = await savedJob(job.id);
   expect(saved).toMatchObject({ status: "published", workMode: "unknown" });
   expect(saved.verifiedByAdminAt).not.toBeNull();
+
+  await page.goto(`/admin/lowongan/${job.id}`);
+  await page
+    .getByLabel("Penjelasan")
+    .fill("Yang akan kamu kerjakan\n- Merapikan data transaksi");
+  await page.getByLabel("peserta tidak membayar apa pun").check();
+  await page.getByRole("button", { name: "Simpan perubahan" }).click();
+  await expect(page).toHaveURL(`/admin/tampil?lowongan=${job.id}`);
+  await page.goto(`/lowongan/${job.slug}`);
+  await expect(page.getByText("Merapikan data transaksi")).toBeVisible();
+  await expect(page.getByText("Sumber: LinkedIn")).toBeVisible();
 });
 
 test("lowongan tanpa keahlian, logo, dan mode kerja tetap bisa disetujui", async ({

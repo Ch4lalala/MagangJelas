@@ -63,7 +63,7 @@ Lowongan tampil hanya kalau memenuhi semua aturan ini, dari sumber mana pun asal
 | --- | --- | --- | --- |
 | M1 | Daftar lowongan | 1 | Lowongan tampil sebagai kartu, 12 per halaman dengan nomor halaman, dan bisa dibaca tanpa login |
 | M2 | Cari dan saring | 1 | Bisa disaring menurut posisi, mode kerja, kota, waktu tayang (24 jam, 7 hari, atau 30 hari terakhir), lama magang (sampai 3 bulan, 4–6 bulan, atau lebih dari 6 bulan), dan sakelar “Tanpa LinkedIn”, lalu diurutkan menurut terbaru atau tanggal tutup. Setiap saringan bisa direset sendiri atau sekaligus |
-| M3 | Halaman detail | 1 | Setiap lowongan punya alamat sendiri yang bisa dibagikan, lengkap dengan syarat, keahlian, penjelasan singkat perusahaan, sumber, dan kapan terakhir dicek. Lowongan yang hanya ada di LinkedIn menampilkan datanya dan tautan untuk membaca penjelasan lengkapnya |
+| M3 | Halaman detail | 1 | Setiap lowongan punya alamat sendiri yang bisa dibagikan, lengkap dengan syarat, keahlian, penjelasan singkat perusahaan, sumber, dan kapan terakhir dicek. Lowongan yang hanya ada di LinkedIn menampilkan datanya dan tautan untuk membaca penjelasan lengkapnya, kecuali admin menulis penjelasannya sendiri |
 | M4 | Melamar | 1 | Tombolnya membuka halaman apply perusahaan, atau sumber aslinya kalau perusahaan tidak punya halaman sendiri. Kalau lamarannya lewat email, tombolnya menjadi “Lamar lewat email” dan membuka email baru yang sudah berisi alamat dan subjek: Gmail di laptop, aplikasi email di HP. Di bawahnya ada “Salin alamat” dan “Pakai aplikasi lain”. Mulai tahap 3, tombol ini butuh akun |
 | M5 | Login dan simpan | 2 | Mahasiswa masuk atau daftar di halaman yang sama dengan akun Google atau email. Lewat email, tautan masuk dikirim dan berlaku 15 menit, tanpa kata sandi. Akun dibuat otomatis saat pertama kali masuk, dan lowongan yang disimpan muncul di halaman Tersimpan dari perangkat mana pun |
 | M6 | Lapor lowongan | 1 | Siapa pun bisa melaporkan lowongan yang bermasalah, dengan alasan: meminta uang, mencurigakan atau penipuan, infonya salah atau tidak sesuai, sudah tutup, atau alasan lain |
@@ -217,7 +217,7 @@ Cara web memakai petunjuk dari LinkedIn:
 - Sekali sehari web meminta lowongan magang IT di Indonesia yang tayang dalam 7 hari terakhir lewat Apify, paling banyak 100.
 - AI membaca isinya sekali untuk mengambil data: posisi, kota, mode kerja, lama magang, bayaran, dan keahlian. Yang bukan IT, unpaid, atau memungut biaya langsung dibuang. Isi aslinya dan nama perekrut tidak disimpan.
 - Kalau lamarannya lewat situs perusahaan, web mencari halaman resminya. Kalau ketemu, halaman itulah yang dibaca dan masuk antrean, lalu perusahaannya ikut dipantau setelah disetujui.
-- Kalau tidak ketemu, lowongannya masuk antrean dengan tanda “Hanya di LinkedIn”. Tombol setujunya aktif setelah admin membuka halamannya dan mencentang bahwa magangnya benar-benar dibayar. Yang tampil hanya datanya, dengan tautan ke LinkedIn untuk penjelasan lengkapnya.
+- Kalau tidak ketemu, lowongannya masuk antrean dengan tanda “Hanya di LinkedIn”. Tombol setujunya aktif setelah admin membuka halamannya dan mencentang bahwa magangnya benar-benar dibayar. Yang tampil hanya datanya, dengan tautan ke LinkedIn untuk penjelasan lengkapnya. Admin bebas menulis penjelasannya sendiri.
 - Web tetap berjalan normal kalau sumber ini dimatikan atau rusak.
 
 AI dipakai hanya di belakang layar, untuk membaca lowongan sebelum masuk antrean:
