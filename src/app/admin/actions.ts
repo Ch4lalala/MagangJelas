@@ -164,18 +164,19 @@ const jobForm = z
       if (!job.id && !job.isFree) {
         report("isFree", "Centang setelah kamu mengeceknya.");
       }
+      if (
+        job.applyVia === "company" &&
+        URL.canParse(job.sourceUrl) &&
+        jobBoardOf(job.sourceUrl)
+      ) {
+        report(
+          "applyVia",
+          "Tautannya dari aplikasi loker. Pilih Aplikasi loker, Formulir, atau Email.",
+        );
+      }
     },
     { when: () => true },
-  )
-  .superRefine((job, context) => {
-    const report = reportTo(context);
-    if (jobBoardOf(job.sourceUrl) && job.applyVia === "company") {
-      report(
-        "applyVia",
-        "Tautannya dari aplikasi loker. Pilih Aplikasi loker, Formulir, atau Email.",
-      );
-    }
-  });
+  );
 
 function writeDescription(tasks: string[], requirements: string[]) {
   const language = guessLanguage([...tasks, ...requirements].join(" "));

@@ -213,6 +213,9 @@ test("isian yang kurang atau berbahaya ditolak di server tanpa menghapus isinya"
 
   await fillJob(page, "Bahaya");
   const source = page.getByLabel("Tautan halaman lowongan");
+  await source.fill("");
+  await page.getByRole("button", { name: "Simpan ke Antrean" }).click();
+  await expect(page.getByText("Isi tautan halaman lowongannya.")).toBeVisible();
   for (const address of ["javascript:alert(1)", "ftp://a.com/x"]) {
     await source.fill(address);
     await page.getByRole("button", { name: "Simpan ke Antrean" }).click();
