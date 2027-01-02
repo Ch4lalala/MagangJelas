@@ -205,10 +205,6 @@ export function JobArticle({
     ? job.description
     : (job.descriptionOriginal ?? job.description);
 
-  const source =
-    job.sourceName === job.companyName
-      ? `Karier ${job.companyName}`
-      : job.sourceName;
   const keyInfo = [
     { Icon: IconMapPin, text: location.place },
     { Icon: IconBuilding, text: location.mode },
@@ -336,16 +332,6 @@ export function JobArticle({
               </ul>
             </section>
           )}
-          {!description && (
-            <p>
-              <a
-                href={job.sourceUrl}
-                className="-my-3 py-3 font-bold underline"
-              >
-                Baca penjelasan lengkap di {source}
-              </a>
-            </p>
-          )}
           {(job.companyDescription || job.companyWebsiteUrl) && (
             <section className="flex flex-col items-start gap-2.5">
               <h2 className="text-subtitle">Tentang {job.companyName}</h2>
@@ -364,12 +350,7 @@ export function JobArticle({
 
         <div className="flex flex-wrap justify-between gap-4 border-line border-t pt-5">
           <p className="text-ink-muted">
-            Sumber:{" "}
-            <a href={job.sourceUrl} className="-my-3 py-3 underline">
-              {source}
-            </a>
-            . Terakhir dicek {dateText(dateInWib(job.lastCheckedAt), "numeric")}
-            .
+            Terakhir dicek {dateText(dateInWib(job.lastCheckedAt), "numeric")}.
           </p>
           {job.isOpen && (
             <Report

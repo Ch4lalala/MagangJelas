@@ -220,7 +220,6 @@ export async function getPublishedJob(slug: string) {
       description: jobs.description,
       descriptionOriginal: jobs.descriptionOriginal,
       sourceName: jobs.sourceName,
-      sourceUrl: jobs.sourceUrl,
       applyUrl: jobs.applyUrl,
       applyVia: jobs.applyVia,
       applyEmail: jobs.applyEmail,

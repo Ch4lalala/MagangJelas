@@ -56,8 +56,7 @@ export default function JobRulesPage() {
       >
         <Explanation title="Dari mana lowongannya?">
           Kami mencari di halaman karier perusahaan dan aplikasi loker, lalu
-          memeriksanya satu per satu. Sumbernya selalu tertulis di halaman
-          detail. Logo perusahaan bukan tanda kerja sama.
+          memeriksanya satu per satu. Logo perusahaan bukan tanda kerja sama.
         </Explanation>
         <Explanation title="Ada yang bermasalah?">
           Tekan “Laporkan lowongan ini” di halaman lowongannya. Kami periksa

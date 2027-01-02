@@ -115,16 +115,14 @@ test("lowongan berbahasa Indonesia tidak punya keterangan dan tombol terjemahan"
   }
 });
 
-test("lowongan yang hanya ada di LinkedIn menautkan penjelasannya", async ({
+test("pengunjung tidak melihat sumber lowongan dan tautannya", async ({
   page,
 }) => {
-  await page.goto("/lowongan/android-engineer-intern-harbor-finch");
-  await expect(
-    page.getByRole("link", { name: "Baca penjelasan lengkap di LinkedIn" }),
-  ).toHaveAttribute(
-    "href",
-    "https://linkedin.example/android-engineer-intern-harbor-finch",
-  );
+  const path = "/lowongan/android-engineer-intern-harbor-finch";
+  const response = await page.goto(path);
+  expect(await response?.text()).not.toContain("linkedin.example");
+  await expect(page.getByText("Terakhir dicek")).toBeVisible();
+  await expect(page.getByText(/Sumber|Baca penjelasan/)).toHaveCount(0);
   await expect(page.getByText("Yang akan kamu kerjakan")).toHaveCount(0);
   await expect(page.getByText("Diterjemahkan")).toHaveCount(0);
 });

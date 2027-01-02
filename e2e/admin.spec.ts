@@ -328,7 +328,6 @@ test("biaya dan LinkedIn harus dipastikan sebelum disetujui", async ({
   await expect(page).toHaveURL(`/admin/tampil?lowongan=${job.id}`);
   await page.goto(`/lowongan/${job.slug}`);
   await expect(page.getByText("Merapikan data transaksi")).toBeVisible();
-  await expect(page.getByText("Sumber: LinkedIn")).toBeVisible();
 });
 
 test("lowongan tanpa keahlian, logo, dan mode kerja tetap bisa disetujui", async ({

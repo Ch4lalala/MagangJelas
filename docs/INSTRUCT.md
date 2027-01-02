@@ -70,13 +70,13 @@ Lima saringan, sakelar "Tanpa LinkedIn", reset satu per satu dan sekaligus.
 - Layar: [detail](https://www.figma.com/design/JaJdVP2POYghJX4Z9OGVMG?node-id=16-552), [detail-diterjemahkan](https://www.figma.com/design/JaJdVP2POYghJX4Z9OGVMG?node-id=158-14814), [detail-hanya-di-linkedin](https://www.figma.com/design/JaJdVP2POYghJX4Z9OGVMG?node-id=163-11188), [error-410-lowongan-tutup](https://www.figma.com/design/JaJdVP2POYghJX4Z9OGVMG?node-id=92-8441)
 - Bagian: [Isi detail lowongan](https://www.figma.com/design/JaJdVP2POYghJX4Z9OGVMG?node-id=46-3763), [Tombol lamar](https://www.figma.com/design/JaJdVP2POYghJX4Z9OGVMG?node-id=45-3838)
 
-Isi lengkap, sumber, tombol lamar, pilihan lihat teks asli, dan halaman 410.
+Isi lengkap, tombol lamar, pilihan lihat teks asli, dan halaman 410.
 
 **Buktikan:**
 - Tombol lamar membuka alamat yang benar di tab baru.
 - Lowongan tutup menjawab kode 410, diperiksa dengan `curl -I`, dan halamannya menawarkan lowongan lain.
 - Lowongan berbahasa Inggris tampil dalam bahasa Indonesia, lalu tombol "Lihat teks asli" menampilkan aslinya. Pada lowongan berbahasa Indonesia, keterangan dan tombolnya tidak ada.
-- Lowongan yang hanya ada di LinkedIn menampilkan keahlian dan tautan "Baca penjelasan lengkap di LinkedIn", dan halamannya tetap rapi tanpa penjelasan.
+- Lowongan yang hanya ada di LinkedIn menampilkan keahlian tanpa keterangan dan tautan sumbernya, dan halamannya tetap rapi tanpa penjelasan.
 
 ### 1.5 Lapor lowongan
 
