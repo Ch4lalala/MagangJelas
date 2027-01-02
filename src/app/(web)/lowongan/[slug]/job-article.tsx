@@ -31,7 +31,6 @@ import {
 import { MAX_NOTE_LENGTH } from "@/lib/request-limit";
 import { dateInWib, daysBetween } from "@/lib/wib";
 import { ApplyLink, MarkApplied } from "./application";
-import { CopyAddress } from "./copy-address";
 import { Report } from "./report";
 
 const applyButton =
@@ -56,7 +55,6 @@ function EmailApply({
   subject: string;
   isApplied: boolean;
 }) {
-  const mailto = mailtoLink(address, subject);
   const buttonStyle = isApplied ? appliedButton : applyButton;
   const label = isApplied ? (
     "Kirim email lagi"
@@ -81,25 +79,11 @@ function EmailApply({
       {/* Di browser HP, tautan Gmail tidak membuka halaman tulis */}
       <ApplyLink
         via="email"
-        href={mailto}
+        href={mailtoLink(address, subject)}
         className={`${buttonStyle} hidden pointer-coarse:inline-flex`}
       >
         {label}
       </ApplyLink>
-      <div className="mt-5 flex basis-full flex-wrap gap-x-4 gap-y-1">
-        <p className="min-w-0">{address}</p>
-        <CopyAddress address={address} />
-        <ApplyLink
-          via="email"
-          href={mailto}
-          className="-my-3 py-3 font-bold underline"
-        >
-          Pakai aplikasi lain
-        </ApplyLink>
-      </div>
-      <p className="mt-1 basis-full text-ink-muted">
-        Lampirkan CV-mu sebelum mengirim.
-      </p>
     </>
   );
 }

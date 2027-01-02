@@ -812,7 +812,6 @@ test("alamat email dari admin dipakai di tombol lamar, di laptop dan HP", async 
     const context = await browser.newContext({
       isMobile: isPhone,
       hasTouch: isPhone,
-      permissions: ["clipboard-read", "clipboard-write"],
     });
     const visitor = await context.newPage();
     const jobPage = `/lowongan/${slug}`;
@@ -823,14 +822,11 @@ test("alamat email dari admin dipakai di tombol lamar, di laptop dan HP", async 
     await visitor.goto(jobPage);
     const apply = visitor.getByRole("link", { name: "Lamar lewat email" });
     const link = new URL((await apply.getAttribute("href")) ?? "");
-    const mailto = await visitor
-      .getByRole("link", { name: "Pakai aplikasi lain" })
-      .getAttribute("href");
-    expect(mailto).toBe(
-      `mailto:${address}?subject=${encodeURIComponent(subject)}`,
-    );
+    await expect(visitor.getByText(address)).toHaveCount(0);
     if (isPhone) {
-      expect(link.href).toBe(mailto);
+      expect(link.href).toBe(
+        `mailto:${address}?subject=${encodeURIComponent(subject)}`,
+      );
       await expect(apply).not.toHaveAttribute("target");
     } else {
       expect(link.origin + link.pathname).toBe("https://mail.google.com/mail/");
@@ -843,11 +839,6 @@ test("alamat email dari admin dipakai di tombol lamar, di laptop dan HP", async 
       expect(link.hash).toBe("");
       await expect(apply).toHaveAttribute("target", "_blank");
     }
-    await visitor.getByRole("button", { name: "Salin alamat" }).click();
-    await expect(visitor.getByText("Alamat tersalin")).toBeVisible();
-    expect(await visitor.evaluate(() => navigator.clipboard.readText())).toBe(
-      address,
-    );
     await context.close();
   }
 
