@@ -14,7 +14,7 @@ import {
   saveJobChoices,
   setJobShown,
 } from "@/db/admin";
-import { applyVia, roleGroup, workMode } from "@/db/schema";
+import { applicant, applyVia, roleGroup, workMode } from "@/db/schema";
 import { auth, requireAdmin } from "@/lib/auth";
 import { convertLogo } from "@/lib/convert-logo";
 import {
@@ -112,6 +112,7 @@ const jobForm = z
     roleGroups: z.array(z.enum(roleGroup.enumValues)),
     city: line(60).transform((city) => city || null),
     workMode: z.enum(workMode.enumValues, "Pilih mode kerjanya."),
+    applicants: z.array(z.enum(applicant.enumValues)),
     payMin: z.string().default("").transform(parseAmount),
     payMax: z.string().default("").transform(parseAmount),
     payCurrency: z.string().default("IDR"),
@@ -215,6 +216,7 @@ export async function submitJob(
   const parsed = jobForm.safeParse({
     ...Object.fromEntries(form),
     roleGroups: form.getAll("roleGroups"),
+    applicants: form.getAll("applicants"),
     skills: form.getAll("skills"),
     tasks: form.getAll("tasks"),
     requirements: form.getAll("requirements"),
@@ -238,6 +240,7 @@ export async function submitJob(
       roleGroups: job.roleGroups,
       city: job.city,
       workMode: job.workMode,
+      applicants: job.applicants,
       ...job.duration,
       ...pay,
       payCurrency: job.payCurrency,
@@ -293,6 +296,7 @@ const choicesForm = z.object({
   roleGroups: z.array(z.enum(roleGroup.enumValues)),
   ...applyFields,
   workMode: z.enum(workMode.enumValues).optional(),
+  applicants: z.array(z.enum(applicant.enumValues)),
   isFree: isTicked,
   isPaid: isTicked,
 });
@@ -303,19 +307,21 @@ const approvalForm = choicesForm.superRefine((job, context) =>
 const readChoices = (form: FormData) => ({
   ...Object.fromEntries(form),
   roleGroups: form.getAll("roleGroups"),
+  applicants: form.getAll("applicants"),
 });
 
 export async function submitChoices(form: FormData): Promise<FormState> {
   await requireAdmin();
   const parsed = choicesForm.safeParse(readChoices(form));
   if (!parsed.success) return NOT_SAVED;
-  const { id, roleGroups, workMode } = parsed.data;
+  const { id, roleGroups, workMode, applicants } = parsed.data;
   // Alamat yang belum selesai diketik tidak menghalangi pilihan lain tersimpan
   const isComplete = approvalForm.safeParse(readChoices(form)).success;
   try {
     const isSaved = await saveJobChoices(id, {
       roleGroups,
       workMode,
+      applicants,
       ...(isComplete && applyValues(parsed.data)),
     });
     if (!isSaved) return PROCESSED;
@@ -334,8 +340,13 @@ export async function submitApproval(
   await requireAdmin();
   const parsed = approvalForm.safeParse(readChoices(form));
   if (!parsed.success) return asFields(parsed.error);
-  const { id, isFree, isPaid, roleGroups, workMode } = parsed.data;
-  const choices = { roleGroups, workMode, ...applyValues(parsed.data) };
+  const { id, isFree, isPaid, roleGroups, workMode, applicants } = parsed.data;
+  const choices = {
+    roleGroups,
+    workMode,
+    applicants,
+    ...applyValues(parsed.data),
+  };
 
   let refused: Awaited<ReturnType<typeof approveJob>>;
   try {

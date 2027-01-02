@@ -9,6 +9,7 @@ export type Fields = Pick<
   | "roleGroups"
   | "city"
   | "workMode"
+  | "applicants"
   | "durationMinMonths"
   | "durationMaxMonths"
   | "payMin"
@@ -596,6 +597,7 @@ export function readFields(title: string, text: string, now: Date): Fields {
     city:
       cityIn(title) ?? cityIn(placeLines.join("\n")) ?? cityIn(text) ?? null,
     workMode: workModeIn(`${title}\n${text}`),
+    applicants: applicantsIn(text),
     durationMinMonths: isDuration ? from : null,
     durationMaxMonths: isDuration ? to : null,
     ...(isPayClear ? pay.pay : noPay),
@@ -614,6 +616,24 @@ export const noPay = {
   payCurrency: null,
   payPeriod: null,
 };
+
+const applicantWords: [Job["applicants"][number], string][] = [
+  [
+    "student",
+    "mahasiswa(\\/i|\\/mahasiswi)? (aktif|tingkat|semester|jurusan|d[34]|s1)|semester (\\d|akhir)|(active|current|final[- ]year|penultimate[- ]year|undergraduate) (\\w+ )?students?|currently (enrolled|pursuing|studying)",
+  ],
+  [
+    "fresh_graduate",
+    "(fresh|recent|new)(ly)?[- ]?grad(uate)?s?|lulusan baru|baru lulus",
+  ],
+];
+// Misalnya “tidak menerima fresh graduate”
+const refusal = "(?<!\\b(tidak|bukan|not|no)\\b[^.,;!?\\n]{0,30})";
+
+export const applicantsIn = (text: string) =>
+  applicantWords.flatMap(([applicant, words]) =>
+    new RegExp(`${refusal}\\b(${words})\\b`, "i").test(text) ? applicant : [],
+  );
 
 export function workModeIn(text: string): Job["workMode"] {
   const modes = (

@@ -7,6 +7,7 @@ import { isOnLinkedIn, jobBoardOf } from "@/lib/job-input";
 import { workModeText } from "@/lib/job-text";
 import { ActionDialog } from "./action-dialog";
 import { submitApproval, submitChoices, submitRejection } from "./actions";
+import { ApplicantPicker } from "./applicant-picker";
 import { ApplyFields } from "./apply-fields";
 import { buttonStyle, Checkbox, Choices, FieldError, TextArea } from "./fields";
 import { RoleGroupPicker } from "./role-group-picker";
@@ -31,6 +32,7 @@ export function ReviewForm({
     | "title"
     | "workMode"
     | "roleGroups"
+    | "applicants"
     | "skills"
     | "applyVia"
     | "applyUrl"
@@ -96,6 +98,10 @@ export function ReviewForm({
         <div className={row}>
           <p>Kelompok posisi</p>
           <RoleGroupPicker defaultValue={job.roleGroups} />
+        </div>
+        <div className={row}>
+          <p>Terbuka untuk</p>
+          <ApplicantPicker defaultValue={job.applicants} />
         </div>
         <div className={row}>
           <p>Keahlian yang dibutuhkan</p>

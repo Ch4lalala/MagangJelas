@@ -4,6 +4,7 @@ import { payPeriod, roleGroup, workMode } from "../db/schema.ts";
 import { cleanLine } from "../lib/job-input.ts";
 import { logError } from "../lib/log-error.ts";
 import {
+  applicantsIn,
   cityIn,
   compact,
   datesIn,
@@ -251,6 +252,7 @@ function check(
     ),
     city: city && source.includes(plain(answer.city ?? "")) ? city : null,
     workMode: answer.workMode,
+    applicants: applicantsIn(content),
     durationMinMonths: isDuration ? (from ?? to) : null,
     durationMaxMonths: isDuration ? (to ?? from) : null,
     ...(found && period ? { ...found, payPeriod: period } : noPay),

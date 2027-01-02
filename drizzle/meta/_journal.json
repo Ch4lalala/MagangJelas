@@ -134,6 +134,13 @@
       "when": 1798868640566,
       "tag": "0018_apply_by_form",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1798899193681,
+      "tag": "0019_job_applicants",
+      "breakpoints": true
     }
   ]
 }

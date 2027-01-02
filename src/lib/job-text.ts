@@ -94,6 +94,11 @@ export const workModeText: Record<Job["workMode"], string> = {
   unknown: "mode kerja belum ditulis",
 };
 
+export const applicantText: Record<Job["applicants"][number], string> = {
+  student: "Mahasiswa aktif",
+  fresh_graduate: "Fresh graduate",
+};
+
 export function locationText({
   city,
   workMode,

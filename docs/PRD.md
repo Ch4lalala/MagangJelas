@@ -62,7 +62,7 @@ Lowongan tampil hanya kalau memenuhi semua aturan ini, dari sumber mana pun asal
 | Kode | Fitur | Tahap | Selesai kalau |
 | --- | --- | --- | --- |
 | M1 | Daftar lowongan | 1 | Lowongan tampil sebagai kartu, 12 per halaman dengan nomor halaman, dan bisa dibaca tanpa login |
-| M2 | Cari dan saring | 1 | Bisa disaring menurut posisi, mode kerja, kota, waktu tayang (24 jam, 7 hari, atau 30 hari terakhir), lama magang (sampai 3 bulan, 4–6 bulan, atau lebih dari 6 bulan), dan sakelar “Tanpa LinkedIn”, lalu diurutkan menurut terbaru atau tanggal tutup. Setiap saringan bisa direset sendiri atau sekaligus |
+| M2 | Cari dan saring | 1 | Bisa disaring menurut posisi, mode kerja, kota, waktu tayang (24 jam, 7 hari, atau 30 hari terakhir), lama magang (sampai 3 bulan, 4–6 bulan, atau lebih dari 6 bulan), peserta (mahasiswa aktif atau fresh graduate), dan sakelar “Tanpa LinkedIn”, lalu diurutkan menurut terbaru atau tanggal tutup. Setiap saringan bisa direset sendiri atau sekaligus |
 | M3 | Halaman detail | 1 | Setiap lowongan punya alamat sendiri yang bisa dibagikan, lengkap dengan syarat, keahlian, penjelasan singkat perusahaan, dan kapan terakhir dicek. Sumbernya tidak ditampilkan, supaya pengunjung melamar lewat tombol lamar. Lowongan yang hanya ada di LinkedIn menampilkan datanya, ditambah penjelasan yang ditulis sendiri oleh admin |
 | M4 | Melamar | 1 | Tombolnya membuka halaman apply perusahaan, atau sumber aslinya kalau perusahaan tidak punya halaman sendiri. Kalau perusahaan meminta pelamar mengisi formulir, misalnya Google Forms, tombolnya membuka formulir itu. Kalau lamarannya lewat email, tombolnya menjadi “Lamar lewat email” dan membuka email baru yang sudah berisi alamat dan subjek: Gmail di laptop, aplikasi email di HP. Mulai tahap 3, tombol ini butuh akun |
 | M5 | Login dan simpan | 2 | Mahasiswa masuk atau daftar di halaman yang sama dengan akun Google atau email. Lewat email, tautan masuk dikirim dan berlaku 15 menit, tanpa kata sandi. Akun dibuat otomatis saat pertama kali masuk, dan lowongan yang disimpan muncul di halaman Tersimpan dari perangkat mana pun |
@@ -92,6 +92,8 @@ Setiap kartu cukup lengkap untuk memutuskan apakah lowongannya perlu dibuka.
 ### Filter Posisi
 
 Pilihannya kelompok besar, bukan nama jabatan: Software Engineer (termasuk frontend, backend, fullstack, dan web), Mobile, Game, AI/ML, Data, DevOps/Cloud, Cyber Security, UI/UX, QA, IT Support, dan Product. Pengguna bisa memilih lebih dari satu, dan yang lebih khusus dicari lewat kolom cari. Lowongan IT yang tidak cocok dengan satu pun tetap tampil selama saringan ini tidak dipakai. Daftar yang sama dipakai untuk alert.
+
+Satu lowongan bisa terbuka untuk mahasiswa aktif, fresh graduate, atau keduanya, dan yang untuk keduanya muncul di kedua pilihan. Web membacanya dari isi lowongan, lalu admin bisa mengubahnya. Yang tidak menulisnya dikosongkan, dan tidak ikut muncul saat saringan Peserta dipakai.
 
 Di semua saringan, pilihan yang sedang tidak punya lowongan disembunyikan, dan muncul lagi sendiri saat lowongannya ada. Pilihan yang sedang dipakai tetap terlihat supaya bisa dimatikan. Alert dibuat untuk lowongan yang akan datang, jadi setelah menekan “Ubah saringan” di formulir alert, semua pilihan tampil.
 
@@ -358,7 +360,7 @@ Pemakaian web dihitung dengan PostHog di Uni Eropa, tanpa cookie dan tanpa dihub
 
 | Data | Isi |
 | --- | --- |
-| Lowongan | Nama posisi, kelompok posisi, perusahaan, kota, mode kerja, lama magang, bayaran minimal dan maksimal, mata uang, periode bayaran, label bayaran, syarat, keahlian, tanggal tayang, tanggal tutup, sumber, tempat melamar, alamat dan subjek email lamaran, tautan asli, status tampil, terakhir dicek, bahasa asli, penjelasan dalam bahasa Indonesia, teks asli kalau diterjemahkan |
+| Lowongan | Nama posisi, kelompok posisi, perusahaan, kota, mode kerja, peserta, lama magang, bayaran minimal dan maksimal, mata uang, periode bayaran, label bayaran, syarat, keahlian, tanggal tayang, tanggal tutup, sumber, tempat melamar, alamat dan subjek email lamaran, tautan asli, status tampil, terakhir dicek, bahasa asli, penjelasan dalam bahasa Indonesia, teks asli kalau diterjemahkan |
 | Perusahaan | Nama, logo, penjelasan singkat, situs web, halaman karier, cara pengambilan, terakhir dicek |
 | Akun | Nama, email, foto dari Google (kalau ada), peran (mahasiswa atau admin) |
 | Tersimpan | Akun, lowongan, tanggal disimpan |

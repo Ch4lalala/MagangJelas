@@ -55,6 +55,7 @@ export const workMode = pgEnum("work_mode", [
   "wfh_global",
   "unknown",
 ]);
+export const applicant = pgEnum("applicant", ["student", "fresh_graduate"]);
 export const payPeriod = pgEnum("pay_period", ["hour", "month", "total"]);
 export const language = pgEnum("language", ["id", "en"]);
 export const applyVia = pgEnum("apply_via", [
@@ -125,6 +126,8 @@ export const jobs = pgTable(
     roleGroups: roleGroup().array().notNull().default([]),
     city: text(),
     workMode: workMode().notNull().default("unknown"),
+    // Kosong berarti tidak tertulis
+    applicants: applicant().array().notNull().default([]),
     durationMinMonths: integer(),
     durationMaxMonths: integer(),
     payMin: integer(),

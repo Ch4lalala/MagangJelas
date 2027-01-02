@@ -8,6 +8,7 @@ import {
   IconClock,
   IconCode,
   IconMapPin,
+  IconSchool,
   IconSearch,
   IconX,
 } from "@tabler/icons-react";
@@ -38,7 +39,7 @@ import {
   shownSort,
   toggle,
 } from "@/lib/job-query";
-import { roleGroupText, workModeText } from "@/lib/job-text";
+import { applicantText, roleGroupText, workModeText } from "@/lib/job-text";
 import { track } from "@/lib/track";
 import { FilterMenu } from "./filter-menu";
 
@@ -50,6 +51,7 @@ export const groups = {
   kota: { Icon: IconMapPin, label: "Kota" },
   tayang: { Icon: IconClock, label: "Tayang" },
   lama: { Icon: IconCalendar, label: "Lama magang" },
+  peserta: { Icon: IconSchool, label: "Peserta" },
 };
 
 export const optionLabels: Record<string, Record<string, string>> = {
@@ -65,6 +67,7 @@ export const optionLabels: Record<string, Record<string, string>> = {
     "4-6": "4–6 bulan",
     "lebih-6": "Lebih dari 6 bulan",
   },
+  peserta: applicantText,
 };
 
 const sortLabels = {
@@ -270,6 +273,7 @@ export function FilterBar({
       <div className="flex flex-wrap items-center gap-2.5 border-stone border-b pb-[18px]">
         <div className={`${row} max-lg:w-[calc(100%+0.5rem)]`}>
           {menu("lama")}
+          {menu("peserta")}
           <Link
             {...link(toggle(query, "loker", "sembunyi"))}
             role="switch"

@@ -1,5 +1,6 @@
 import { expect, test } from "vitest";
 import {
+  applicantsIn,
   cityIn,
   cleanTitle,
   datesIn,
@@ -161,4 +162,16 @@ test("“West Java” bukan keahlian Java", () => {
   const skillsIn = (text: string) => readFields("Web Intern", text, now).skills;
   expect(skillsIn("Bandung, West Java, Indonesia")).toEqual([]);
   expect(skillsIn("Bandung, West Java. Menulis Java")).toEqual(["Java"]);
+});
+
+test.each([
+  ["Mahasiswa aktif jurusan IT", ["student"]],
+  ["Minimal semester 5", ["student"]],
+  ["Currently enrolled in an IT degree", ["student"]],
+  ["No experience needed, fresh graduates are welcome", ["fresh_graduate"]],
+  ["Mahasiswa/i aktif atau lulusan baru", ["student", "fresh_graduate"]],
+  ["Mahasiswa aktif. Tidak menerima fresh graduate", ["student"]],
+  ["Aplikasi kami membantu mahasiswa belajar", []],
+])("peserta terbaca dari “%s”", (text, applicants) => {
+  expect(applicantsIn(text)).toEqual(applicants);
 });

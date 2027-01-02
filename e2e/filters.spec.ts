@@ -58,6 +58,29 @@ test("tautan lama dengan parameter bayaran tetap terbuka", async ({ page }) => {
   ).toBeVisible();
 });
 
+test("lowongan untuk mahasiswa dan fresh graduate muncul di kedua pilihan", async ({
+  page,
+}) => {
+  const both = cards(page).filter({ hasText: "Backend Developer Intern" });
+  const studentOnly = cards(page).filter({
+    hasText: "Frontend Developer Intern",
+  });
+  await page.goto("/?cari=lumbung");
+  await choose(page, "Peserta", "Mahasiswa aktif");
+  await expect(page).toHaveURL("/?cari=lumbung&peserta=student");
+  await expect(both).toHaveCount(1);
+  await expect(studentOnly).toHaveCount(1);
+
+  await page.goto("/?cari=lumbung&peserta=fresh_graduate");
+  await expect(both).toHaveCount(1);
+  await expect(studentOnly).toHaveCount(0);
+
+  await both.getByRole("link").first().click();
+  await expect(
+    page.getByText("Mahasiswa aktif atau Fresh graduate"),
+  ).toBeVisible();
+});
+
 test("Jabodetabek mencakup Depok", async ({ page }) => {
   await page.goto("/");
   await choose(page, "Kota", "Jabodetabek");
@@ -119,6 +142,7 @@ test("semua saringan bisa dipakai dengan keyboard", async ({ page }) => {
     [/^Kota/, /^Jabodetabek/, "kota=Jabodetabek"],
     [/^Tayang/, /^30 hari/, "tayang=30"],
     [/^Lama magang/, /^4–6/, "lama=4-6"],
+    [/^Peserta/, /^Fresh graduate/, "peserta=fresh_graduate"],
   ] as const) {
     // Sebelum JavaScript siap, spasi belum memilih apa pun
     await page.goto("/", { waitUntil: "networkidle" });
@@ -133,7 +157,7 @@ test("semua saringan bisa dipakai dengan keyboard", async ({ page }) => {
 
   await focusOn(/^Tanpa LinkedIn/);
   await page.keyboard.press("Space");
-  await expect(page).toHaveURL("/?lama=4-6&loker=sembunyi");
+  await expect(page).toHaveURL("/?peserta=fresh_graduate&loker=sembunyi");
 });
 
 test("Tanpa LinkedIn hanya menyembunyikan yang dilamar lewat LinkedIn", async ({

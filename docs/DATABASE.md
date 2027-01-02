@@ -30,6 +30,7 @@ Ini rancangan awal dari bagian "Data" di PRD. Nama tabel dan kolom boleh disesua
 | `company_id`, `title` | Judul tidak diterjemahkan |
 | `role_groups` | Daftar dari 11 kelompok di PRD, boleh kosong |
 | `city`, `work_mode` | Mode: `wfo`, `hybrid`, `wfh_id`, `wfh_global`, `unknown`. Jabodetabek dihitung dari kota |
+| `applicants` | Daftar dari `student` dan `fresh_graduate`. Kosong kalau tidak tertulis |
 | `duration_min_months`, `duration_max_months` | Boleh kosong |
 | `pay_min`, `pay_max`, `pay_currency`, `pay_period` | Angkanya boleh kosong. Tanpa angka, tampil "Dibayar" |
 | `source_language` | `id` atau `en` |

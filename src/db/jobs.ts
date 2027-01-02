@@ -58,6 +58,10 @@ const filters: Record<
       "4-6": sql`${shortest} <= 6 and ${longest} >= 4`,
       "lebih-6": sql`${longest} > 6`,
     })[value],
+  peserta: (value) =>
+    arrayContains(jobs.applicants, [
+      value as (typeof jobs.applicants._.data)[number],
+    ]),
   loker: () =>
     or(ne(jobs.applyVia, "job_board"), ne(jobs.sourceName, "LinkedIn")),
 };
@@ -98,7 +102,7 @@ const orders = {
 const countIf = (condition: SQL | undefined) =>
   sql`count(*) filter (where ${condition})`.mapWith(Number);
 
-const countedGroups = ["posisi", "mode", "tayang", "lama"] as const;
+const countedGroups = ["posisi", "mode", "tayang", "lama", "peserta"] as const;
 
 // Angka di setiap pilihan mengikuti saringan lain, tetapi tidak saringannya sendiri
 async function countOptions(query: JobQuery) {
@@ -141,6 +145,7 @@ async function countOptions(query: JobQuery) {
     kota: cities,
     tayang: counted("tayang"),
     lama: counted("lama"),
+    peserta: counted("peserta"),
   };
 }
 
@@ -216,6 +221,7 @@ export async function getPublishedJob(slug: string) {
   const [job] = await db
     .select({
       ...cardColumns,
+      applicants: jobs.applicants,
       sourceLanguage: jobs.sourceLanguage,
       description: jobs.description,
       descriptionOriginal: jobs.descriptionOriginal,

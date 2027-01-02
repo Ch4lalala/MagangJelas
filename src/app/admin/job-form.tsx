@@ -10,6 +10,7 @@ import { cleanLine, parseAmount, parseDuration } from "@/lib/job-input";
 import { durationText, workModeText } from "@/lib/job-text";
 import { dateInWib } from "@/lib/wib";
 import { submitJob } from "./actions";
+import { ApplicantPicker } from "./applicant-picker";
 import { ApplyFields } from "./apply-fields";
 import { currencyText } from "./currencies";
 import {
@@ -230,6 +231,15 @@ export function JobForm({
               defaultValue={job?.workMode}
               error={errors.workMode}
             />
+          </div>
+          <div className="flex flex-col">
+            <p aria-hidden className="font-bold text-small">
+              Terbuka untuk
+            </p>
+            <ApplicantPicker defaultValue={job?.applicants ?? []} />
+            <p className="text-ink-muted text-small">
+              Kosongkan kalau tidak ditulis.
+            </p>
           </div>
           <div className="flex flex-col gap-1">
             <div className={fieldRow}>

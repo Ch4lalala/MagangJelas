@@ -1062,6 +1062,34 @@ test("WFH Indonesia dan WFH global bisa dipilih di antrean", async ({
     .toMatchObject({ status: "published", workMode: "wfh_id" });
 });
 
+test("peserta bisa dipilih di antrean dan diubah setelah tampil", async ({
+  page,
+}) => {
+  const job = await insertJob("Peserta", { applicants: ["student"] });
+  const applicants = async () => (await savedJob(job.id)).applicants;
+  const student = page.getByLabel("Mahasiswa aktif");
+  const freshGraduate = page.getByLabel("Fresh graduate");
+  await signIn(page);
+  await page.goto(`/admin?lowongan=${job.id}`);
+  await expect(student).toBeChecked();
+  await freshGraduate.check();
+  await expect.poll(applicants).toEqual(["student", "fresh_graduate"]);
+  await approve(page);
+  await expect
+    .poll(async () => await savedJob(job.id))
+    .toMatchObject({
+      status: "published",
+      applicants: ["student", "fresh_graduate"],
+    });
+
+  await page.goto(`/admin/lowongan/${job.id}`);
+  await student.uncheck();
+  await page.getByLabel("peserta tidak membayar apa pun").check();
+  await page.getByRole("button", { name: "Simpan perubahan" }).click();
+  await expect(page).toHaveURL(`/admin/tampil?lowongan=${job.id}`);
+  expect(await applicants()).toEqual(["fresh_graduate"]);
+});
+
 test("lowongan yang sudah tampil bisa diubah tanpa ditarik, dan alamatnya tetap", async ({
   page,
 }) => {

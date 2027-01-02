@@ -113,6 +113,7 @@ export type JobInput = Pick<
   | "roleGroups"
   | "city"
   | "workMode"
+  | "applicants"
   | "durationMinMonths"
   | "durationMaxMonths"
   | "payMin"
@@ -246,7 +247,10 @@ export async function setJobShown(id: number, isShown: boolean) {
   return changed.length > 0;
 }
 
-export type JobChoices = Pick<NewJob, "roleGroups" | "workMode"> &
+export type JobChoices = Pick<
+  NewJob,
+  "roleGroups" | "workMode" | "applicants"
+> &
   Partial<Pick<NewJob, "applyVia" | "applyEmail" | "applySubject">> & {
     formUrl?: string | null;
   };

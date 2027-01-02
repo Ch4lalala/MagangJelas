@@ -8,6 +8,7 @@ import {
   IconExternalLink,
   IconMail,
   IconMapPin,
+  IconSchool,
 } from "@tabler/icons-react";
 import Link from "next/link";
 import { CompanyLogo } from "@/components/company-logo";
@@ -18,6 +19,7 @@ import type { JobDetail } from "@/db/jobs";
 import { reportReason } from "@/db/schema";
 import { isGoogleReady } from "@/lib/auth";
 import {
+  applicantText,
   closedDateText,
   dateText,
   daysLeftText,
@@ -225,6 +227,17 @@ export function JobArticle({
       Icon: IconApps,
       text: `Lamar lewat ${applyViaText(job)}`,
     },
+    ...(job.applicants.length > 0
+      ? [
+          {
+            Icon: IconSchool,
+            text: job.applicants
+              .map((applicant) => applicantText[applicant])
+              .join(" atau ")
+              .toLowerCase(),
+          },
+        ]
+      : []),
   ];
 
   return (
